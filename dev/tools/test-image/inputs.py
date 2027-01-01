@@ -42,8 +42,8 @@ WHOLE = ('dev/tools/test-image/Dockerfile', 'dev/tools/test-image/prepare.sh', '
 
 
 def takes_in(root=ROOT):
-    """What the image's build takes from the page, the studies and Claudinite: the libraries the page pins, each study's
-    Python and services, and the engine and its installer."""
+    """What the image's build takes from the page, the studies and Claudinite: the libraries the page pins and those the site
+    serves itself, each study's Python and services, and the engine and its installer."""
     studies = {}
     for path in sorted(glob.glob(os.path.join(root, 'studies', '*', 'study.json'))):
         m = json.load(open(path))
@@ -52,7 +52,7 @@ def takes_in(root=ROOT):
     settings = open(os.path.join(root, '.claudinite', 'settings.yaml')).read()
     claudinite = {'installer': re.findall(r'@claudinite/setup@[0-9.]+', tests)[:1],
                   'engine': re.search(r'^engine:\n(?:  .*\n)*', settings, re.M).group(0)}
-    return {'libraries': page_libraries.libraries(root), 'studies': studies, 'claudinite': claudinite}
+    return {'libraries': page_libraries.libraries(root), 'served': page_libraries.vendored.LIBRARIES, 'studies': studies, 'claudinite': claudinite}
 
 
 def tag(root=ROOT):

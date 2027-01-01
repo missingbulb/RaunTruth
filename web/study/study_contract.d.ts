@@ -1,33 +1,24 @@
-// The contract between the shell (shell.js) and a study's page code: req/shell/study/parts, req/shell/study/watched,
-// req/shell/study/layout, req/shell/study/layers.
+// A study's study.json and its ground truth's actions as the page reads them (req/shell/study/layout), and the page's own
+// shapes its modules share. What the shell offers a study's code, all of it in the sandbox, is the messages it may send and
+// be sent (web/sandbox/protocol.js), as the sandbox's side puts them to the study (web/sandbox/inside/).
 
-import type { ListedFile, StoreSource } from "../storage/store_contract.js";
+import type { StoreSource } from "../storage/store_contract.js";
 import type { StudyStore } from "../storage/study_store.js";
 import type { StudyChannel } from "../formats/channels.js";
 import type { openImage } from "../formats/image_open.js";
 import type { SummaryRow } from "../models/summary_download.js";
 import type { viewer3d } from "./image/viewer3d.js";
-import type { el, html, attrs, setHTML, nodeOf, Markup } from "../base/dom.js";
-import type { put, redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../base/redrawn.js";
-import type { svgEl } from "../base/svg.js";
-import type { drag } from "../base/drag.js";
-import type { keptChildren } from "../base/kept_children.js";
-import type { popup } from "../base/placement.js";
-import type { still, timing } from "../base/motion.js";
-import type { settle } from "../base/pacing.js";
-import type { work } from "../base/pending.js";
-import type { Query } from "../shell/page.js";
+import type { Markup } from "../base/dom.js";
+import type { PanelPlaces } from "../storage/study_layout.js";
 
 // ---------- shared shapes ----------
 
 export type { Json } from "./json.js";
 import type { Json } from "./json.js";
+import type { StudyPython } from "./study_python.js";
 
 // a box of the image, in its pixels
 export type Box = readonly [x0: number, y0: number, x1: number, y1: number];
-
-// a value frozen through, as deepFrozen leaves the page module's shared (req/shell/study/parts)
-export type Frozen<T> = T extends (...a: never[]) => unknown ? T : T extends object ? { readonly [K in keyof T]: Frozen<T[K]> } : T;
 
 // where an image came from
 export type ImageSource = StoreSource | { readonly kind: "local"; readonly id?: undefined };
@@ -97,13 +88,16 @@ export interface ViewerActionSpec extends ActionSpec {
 // the toolbar's Model menu (req/shell/image/toolbar)
 export type MenuShows = "viewing" | "annotating";
 export type MenuControl =
-  | { readonly kind: "group"; readonly items: readonly MenuControl[]; readonly id?: string; readonly layout?: "column"; readonly title?: string; readonly hidden?: boolean; readonly shows?: MenuShows }
+  | { readonly kind: "group"; readonly items: readonly MenuControl[]; readonly id?: string; readonly layout?: "column"; readonly title?: string; readonly hidden?: boolean; readonly shows?: MenuShows;
+      // shown only while each choice of the menu it names, by key, is one of these
+      readonly when?: { readonly [key: string]: readonly string[] } }
   | { readonly kind: "choice"; readonly key: string; readonly label?: string; readonly value?: string; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows;
       readonly options: readonly { readonly value: string; readonly label: string; readonly title?: string }[] }
   | { readonly kind: "toggle"; readonly key: string; readonly label: string; readonly on?: boolean; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows }
   | { readonly kind: "colour"; readonly key: string; readonly label?: string; readonly value?: string; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows }
   | { readonly kind: "range"; readonly key: string; readonly label?: string; readonly min?: number; readonly max?: number; readonly step?: number; readonly value?: number;
-      readonly readout?: boolean; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows };
+      // unit: what the readout says after the number
+      readonly readout?: boolean; readonly unit?: string; readonly title?: string; readonly disabled?: boolean; readonly shows?: MenuShows };
 
 // a colour and width the study draws over the image (req/setup/settings/looks)
 export interface StudyLook {
@@ -128,7 +122,6 @@ export interface StudyJson {
   readonly results?: { readonly measures: StudyMeasure[] };
   readonly phases?: StudyPhase[];
   readonly python?: { readonly entry: string; readonly packages: string[]; readonly wheels?: string[] };
-  readonly services?: { readonly [name: string]: string | string[] };
   readonly offline?: string[];
   readonly root?: string;
   readonly files: { readonly from?: ("store" | "local")[]; readonly accept: string };
@@ -139,16 +132,21 @@ export interface StudyJson {
   readonly actions?: readonly DeclaredAction[];
   readonly cursors?: readonly StudyCursor[];
   readonly modelMenu?: readonly MenuControl[];
+  // what the browser keeps of the study's: its panels' settings under this key, in these words in Settings; the words there
+  // for its Model menu's toggles, which Settings lists where it has them; and its keys of before, deleted as it opens, one
+  // ending in ":" with every key that begins so (req/shell/ground-truth/old-stores)
+  readonly keeps?: { readonly settings?: { readonly key: string; readonly label: string }; readonly toggles?: string; readonly old?: readonly string[] };
   // req/shell/image/tips: the study's own tips for the empty viewer, numbered from 101
   readonly tips?: readonly import("../base/tips.js").Tip[];
   // req/setup/settings/looks: each colour and width the study draws over the image, with its default
   readonly looks?: readonly StudyLook[];
-  // req/shell/report/action-log: the codes the study's code may write to the page's log, each with the words a report shows, {v} its value
-  readonly logCodes?: { readonly [code: string]: string };
+  // req/shell/study/sandbox/panels: the panels of the left bar the study has in frames of their own, and its image browser
+  // in the Open Image dialog, style where one has a style sheet
+  readonly panels?: { readonly tasks?: { readonly style?: true }; readonly summary?: { readonly style?: true }; readonly browser?: { readonly style?: true } };
 }
 
 // the study.json with what its folder fixes (req/shell/study/layout), and what its settings file sets on it (req/shell/study/settings)
-export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" | "stage" | "title" | "channels" | "phases" | "files" | "summary" | "actions"> {
+export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" | "panels" | "stage" | "title" | "channels" | "phases" | "files" | "summary" | "actions"> {
   readonly phases: StudyPhase[];
   readonly files: { readonly from: ("store" | "local")[]; readonly accept: string };
   readonly summary: { readonly mask: boolean };
@@ -156,7 +154,8 @@ export interface StudyManifest extends Omit<StudyJson, "python" | "groundTruth" 
   readonly id: string;
   readonly icon: string;
   readonly poster: string;
-  readonly page: string;
+  readonly logic: string;
+  readonly panels?: PanelPlaces;
   readonly python?: { readonly entry: string; readonly packages: string[]; readonly wheels: string[]; readonly paths: string[] };
   readonly algorithms?: { readonly list: string; readonly metrics: string; readonly history: string };
   title: string;
@@ -213,6 +212,7 @@ export interface PageValues {
   modelShown: boolean;
   imageView: "alone" | null;
   flat: boolean;
+  framed: boolean;
   analysis?: "none" | "view" | "edit";
   tags?: { readonly of: string; readonly tags: readonly string[] };
 }
@@ -226,16 +226,9 @@ export interface PageState {
   watch(keys: (keyof PageValues)[], fn: () => void, opts?: { signal?: AbortSignal }): void;
 }
 
-// a part's page state: read and watched alone (req/shell/study/parts)
-export type PartPageState = Pick<PageState, "get" | "watch">;
-
-// the painter of an image's bytes as they arrive, the channel display's (req/shell/study/parts)
-export type Push = ((buffer: ArrayBuffer, got: number) => boolean) & { stop?(): void; redraw(): void };
-export type Painter = (canvas: HTMLCanvasElement, shown: () => boolean[], onSize: (W: number, H: number) => void) => Push;
-
 // the shell's own fields, shell.state, read alone (req/shell/study/watched)
 export interface ShellState {
-  worker: Worker | null;
+  worker: StudyPython | null;
   H: number;
   W: number;
   um: number | null;
@@ -253,8 +246,6 @@ export interface ShellState {
   held: KeptFile | null;
   kept: KeptFile | null;
   busySince: number;
-  peeked: boolean;
-  peek: Push | null;
   pictured: string | null;
   notHere: boolean;
   unkept: boolean;
@@ -274,15 +265,12 @@ export interface ResultMessage {
   readonly action: string;
   readonly meta: Json;
   readonly bytes: Uint8Array | null;
-  readonly echo?: unknown;
 }
 
 export interface OpenedMessage {
   readonly type: "opened";
   readonly meta: OpenedMeta;
 }
-
-export type WorkerAnswer = ResultMessage | OpenedMessage;
 
 // ---------- the GT log (req/shell/ground-truth/history) ----------
 
@@ -304,24 +292,6 @@ export interface GtBaseFrom {
   readonly blank?: boolean;
 }
 
-// shell.gt as the page module has it
-export interface GtLog<Model, Action extends GtAction, Doc extends object> {
-  act(action: Action): Model | null;
-  ran(run: GtRun): void;
-  model(): Model | null;
-  // req/shell/processing/runner
-  blank(): boolean;
-  document(): Doc | null;
-  count(): number;
-  on(fn: (model: Model | null, why: GtWhy, action: Action | undefined) => void, signal?: AbortSignal): void;
-  base(doc: Doc, from?: GtBaseFrom): void;
-  goto(n: number): void;
-  clear(): void;
-}
-
-// shell.gt as a part has it (req/shell/study/parts)
-export type PartGtLog<Model, Action extends GtAction, Doc extends object> = Pick<GtLog<Model, Action, Doc>, "act" | "model" | "document" | "count" | "blank">;
-
 // the study's model/gt_actions.js (req/shell/study/layout, req/shell/study/model-schema)
 export interface GtActionsModule<Model, Action extends GtAction, Doc extends object, Output = unknown> {
   start(output: Output, carried?: readonly Action[]): Model;
@@ -332,8 +302,10 @@ export interface GtActionsModule<Model, Action extends GtAction, Doc extends obj
   work?(model: Model): Json;
   // req/shell/ground-truth/final
   final?(model: Model): boolean;
-  // how much of the study's tasks a model has done, 0 to 1 (req/setup/images-models/model-column)
+  // the tasks of the study's done on a model out of all its tasks, 0 to 1 (req/setup/images-models/model-column)
   progress?(model: Model): number;
+  // what a thumbnail draws of a model (req/shell/extractions/summary): {size: [w, h], dots}, or null
+  summary?(model: Model): unknown;
   describe?(action: Action, count?: number, model?: Model | null): string;
   where?(action: Action, model: Model): Box | null;
   readonly COLUMNS?: { readonly [type: string]: readonly string[] };
@@ -461,6 +433,23 @@ export interface TaskStep {
   readonly done?: boolean;
 }
 
+// what the open task's row offers for the step at hand, drawn by the page (req/shell/ground-truth/task-tools): Back and
+// Skip, true where it can be pressed, false where not; its options' cogwheel, whether they are open and its hover help. One
+// left out is not there. Options that are a menu are opened by the page.
+export interface TaskTools {
+  readonly back?: boolean;
+  readonly skip?: boolean;
+  readonly options?: { readonly title: string; readonly open?: boolean; readonly menu?: readonly { readonly key: string; readonly label: string }[] };
+}
+
+// options(open): asked to open or to shut, which the study does and says again; option(key): the one chosen in their menu
+export interface TaskToolHooks {
+  back?(): void;
+  skip?(): void;
+  options?(open: boolean): void;
+  option?(key: string): void;
+}
+
 // req/shell/ground-truth/areas
 export interface TaskAreas {
   count(): number | null;
@@ -475,6 +464,7 @@ export interface StudyTasks<Thing = unknown> {
   count(key: string, did: number | null, of: number | null, done?: boolean, shown?: string): void;
   open(key: string | null): HTMLLIElement | null;
   steps(key: string | null, steps?: readonly TaskStep[] | null, now?: string | null, pick?: (key: string) => void): void;
+  tools(tools: TaskTools | null, hooks?: TaskToolHooks): void;
   tagging(now?: boolean): boolean;
   picked(thing: Thing | null | undefined): boolean;
   current(): TaskNow | null;
@@ -496,16 +486,6 @@ export interface StudyAlgorithm {
   readonly stamp?: { readonly version?: string; readonly dataset_sha256: string; readonly frozen: string; readonly commit?: string } | null;
 }
 
-export interface AlgorithmChoice {
-  readonly ready: Promise<readonly StudyAlgorithm[]>;
-  readonly key: string | undefined;
-  readonly title: string | undefined;
-  readonly list: readonly StudyAlgorithm[];
-  readonly default: string | undefined;
-  choose(key: string): void;
-  on(fn: (key: string) => void): void;
-}
-
 // req/shell/summary/download
 export interface StudySummary {
   readonly over?: string;
@@ -513,22 +493,10 @@ export interface StudySummary {
 }
 
 // req/shell/extractions/save
-export interface StudyTable {
-  readonly key: string;
-  readonly label: string;
-  readonly suffix: string;
-  head(): readonly (string | number | null | undefined)[];
-  rows(): readonly (readonly (string | number | null | undefined)[])[];
-}
-
-// req/shell/summary/mask, req/shell/data/damaged
-
-export interface SummaryMask {
-  polygons(): [x: number, y: number][][];
-  inside(x: number, y: number): boolean;
-  damaged(): [x: number, y: number][][];
-  on(fn: () => void, signal?: AbortSignal): void;
-}
+export type TableRow = readonly (string | number | null | undefined)[];
+// one whose study keeps its panels in frames is read whole, its head first
+export type StudyTable = { readonly key: string; readonly label: string; readonly suffix: string; readonly linked?: boolean }
+  & ({ head(): TableRow; rows(): readonly TableRow[]; read?: undefined } | { read(): Promise<readonly TableRow[] | null> });
 
 // req/shell/image/keys
 export interface StudyActions {
@@ -549,163 +517,55 @@ export interface TruthSubmission {
   readonly items: readonly TruthCheck[];
   readonly empty: string;
   readonly doc?: object;
+  // from a study's panel: the shell adds that only images from the store can be uploaded, and whether this one is
+  readonly fromStore?: boolean;
 }
 
-// what a study's own image browser draws and opens through (req/shell/study/parts, req/viewer/image-browser)
-export interface ImageBrowser {
-  list(at: { readonly id: string; readonly name: string }, all: readonly (ListedFile & { readonly path?: readonly string[] })[]): Promise<void>;
-  msg(text: string, err?: boolean): void;
-  /** says that a pasted text is no link the page opens, with an email asking for the storage system it is of, where it is of one */
-  notLink(text: string): void;
-  clear(): void;
-  open(id: string, opts?: { readonly name?: string; readonly path?: readonly string[]; readonly sha?: string | null }): Promise<void>;
-  kept(): Promise<void>;
-  throttled(): boolean;
-  throttle(): void;
-  accept(): string;
-  offline(): boolean;
-  signedIn(): boolean;
-  /** in a click: the store connected to where it has a connection of its own; false where the person puts it aside */
-  connected(): Promise<boolean>;
-  lastLink(): string;
-  keepLink(link: string): void;
+// what a study's own image browser is told, and asks of the shell (req/shell/study/sandbox/image-browser): a folder by
+// the ref the shell named it by
+export interface BrowserOpened {
+  readonly words: { readonly placeholder: string; readonly label: string; readonly hint: string };
+  readonly held: boolean;
+  /** a folder of the dialog's rows opened, to go down into */
+  readonly folder?: { readonly ref: string; readonly name: string };
+  /** offline, the images kept here are listed */
+  readonly kept?: true;
+  /** the link last pasted, where it is of the store, and the folder it names */
+  readonly link?: string;
+  readonly linked?: string;
+}
+export interface BrowserShell {
+  link(text: string): Promise<{ readonly folder?: { readonly ref: string; readonly name: string }; readonly kept?: true }>;
+  show(trail: readonly string[]): Promise<object>;
+  up(ref: string): Promise<{ readonly folder?: { readonly ref: string; readonly name: string } }>;
 }
 
 export type StudyViewer = ReturnType<typeof viewer3d>;
 export type RemoteStore = StudyStore;
 
-// ---------- the shell a study receives (req/shell/study/parts) ----------
+// ---------- what the shell calls of the study on show ----------
 
-export interface ShellCommon<View extends object, Model, Action extends GtAction, Keys extends ShellKeys, Thing> {
-  readonly $: Query;
-  readonly state: Readonly<ShellState>;
-  readonly watched: Watched<View, Model, Action, Keys>;
-  readonly drag: typeof drag;
-  readonly still: typeof still;
-  status(text: string, err?: boolean, more?: import("../shell/status_line.js").More): void;
-  /** a failure said on the status line: what failed, and why, the store's in the page's words (req/shell/status-bar/short) */
-  failed(lead: string, e: unknown): void;
-  // req/shell/report/action-log: the page's log, for a code the study's study.json declares in logCodes
-  readonly log: { log(code: string, value?: string | number): void; count(code: string): void };
-  busy(on: boolean, text?: string): void;
-  statusBar(): void;
-  // req/shell/steps
-  step(key: string, done: boolean): void;
-  notice(text: string, opts?: { signOut?: boolean }): void;
-  slow(button: HTMLElement): void;
-  until(kind: "opened"): Promise<OpenedMessage>;
-  until(kind: `result:${string}`): Promise<ResultMessage>;
-  call(action: string, args?: object, echo?: unknown): void;
-  readJSON<T = Json>(key: string, fallback?: T): Json | T;
-  // req/setup/settings/looks: a look the study declares, as drawn now
-  look(key: string): { readonly colour: string | null; readonly width: number | null };
-  // req/setup/settings/tagging: the Ring colour, the item being judged's, as drawn now
-  ring(): string;
-  writeJSON(key: string, value: unknown): void;
-  saveFile(name: string, text: BlobPart, type?: string): Promise<void>;
-  submitTruth(gt: TruthSubmission): void;
-  icon(name: "done" | "part" | "todo", cls?: string): SVGSVGElement;
-  readonly remote: RemoteStore;
-  showImage(): void;
-  outline(text: string | string[]): DocumentFragment;
-  readonly svg: typeof svgEl;
-  readonly el: typeof el;
-  // req/shell/rendering/outside-text: markup with every value escaped for its place, and what takes it
-  readonly html: typeof html;
-  readonly attrs: typeof attrs;
-  readonly setHTML: typeof setHTML;
-  readonly nodeOf: typeof nodeOf;
-  readonly timing: typeof timing;
-  // req/shell/kept-lists
-  readonly kept: typeof keptChildren;
-  // req/shell/rendering/no-rebuild
-  readonly redraw: typeof redraw;
-  readonly redrawHTML: typeof redrawHTML;
-  readonly replaceChanged: typeof replaceChanged;
-  readonly replaceChangedHTML: typeof replaceChangedHTML;
-  readonly put: typeof put;
-  template(name: string): DocumentFragment;
-  readonly imageBrowser: ImageBrowser;
-  // req/shell/image/screen-layers
-  hint(text: string | null, giveUp?: (() => void) | null): void;
-  // req/shell/popups/placement
-  readonly popup: typeof popup;
-  readonly work: Pick<typeof work, "during" | "counting">;
-  readonly settle: typeof settle;
-  readonly tasks: StudyTasks<Thing>;
-  readonly algorithm: AlgorithmChoice;
-  // req/shell/image/views-2d
-  readonly views: {
-    get(): { content: "alone" | null; flat: boolean };
-    set(v: { content?: "alone" | null; flat?: boolean }): void;
-  };
-  // req/shell/analysis/area-key
-  readonly area: {
-    current(frame: ((on: boolean) => void) | null): void;
-    readonly framed: boolean;
-  };
-  readonly summary: { set(summary: StudySummary | null): void };
-  readonly tables: { set(list: readonly StudyTable[] | null): void };
-  readonly mask: SummaryMask;
-  readonly actions: StudyActions;
-  readonly viewer: StudyViewer;
-  readonly study: StudyManifest;
-  readonly signal: AbortSignal;
-  readonly makesTruth: boolean;
-}
-
-// the shell as the page module's mount receives it
-export interface StudyShell<View extends object = {}, Model = unknown, Action extends GtAction = GtAction, Doc extends object = object,
-  Keys extends ShellKeys = ShellKeys, Thing = unknown> extends ShellCommon<View, Model, Action, Keys, Thing> {
-  readonly page: PageState;
-  readonly gt: GtLog<Model, Action, Doc>;
-}
-
-// the shell narrowed for a part (req/shell/study/parts)
-export interface PartShell<View extends object = {}, Model = unknown, Action extends GtAction = GtAction, Doc extends object = object,
-  Keys extends ShellKeys = ShellKeys, Thing = unknown> extends ShellCommon<View, Model, Action, Keys, Thing> {
-  readonly page: PartPageState;
-  readonly gt: PartGtLog<Model, Action, Doc>;
-}
-
-// ---------- what a study's modules export and return (req/shell/study/parts) ----------
-
-export interface StoredSetting {
-  readonly group: "settings";
-  readonly what: string;
-}
-
-export interface StoredImage {
-  readonly group: "images";
-  readonly image: string;
-  readonly what: string;
-}
-
-export interface MemoryHolding {
-  readonly name: string;
-  readonly what: string;
-  readonly size: number;
-}
-
-export type ServeAnswer = { readonly meta?: Json; readonly bytes?: Uint8Array | null } | null | undefined;
-
-// the page module's hooks, returned from its mount
-export interface StudyHooks<Shared extends object = {}> {
-  readonly shared?: Shared;
-  ready?(info: Json): void;
-  opening?(name: string, source: ImageSource): void;
-  opened?(meta: OpenedMeta): void;
-  result?(action: string, meta: Json, bytes: Uint8Array | null, echo: unknown): void;
-  error?(): void;
-  // req/shell/processing/runner
-  starting?(action: string): object | void | Promise<object | void>;
-  settled?(): Promise<void> | void;
-  holds?(message: WorkerAnswer): boolean;
-  idle?(): void;
-  serve?(service: string, meta: Json, bytes: Uint8Array | null): ServeAnswer | Promise<ServeAnswer>;
+// what the study's keeps, its logic and its panels answer (shell.js)
+export interface StudyAnswers<Thing = unknown, Doc extends object = object> {
+  // the words for a setting of the study's kept under this key, null for a key not its own (req/shell/storage/manage)
+  stored?(key: string): string | null;
   // req/shell/resources-dialog
-  stored?(key: string): StoredSetting | StoredImage | null;
-  memory?(): readonly MemoryHolding[];
+  memory?(): readonly { readonly name: string; readonly what: string; readonly size: number }[];
+  // req/shell/processing/runner
+  starting?(action: string, algorithm: { readonly key: string; readonly title?: string }): object | Promise<object>;
+  result?(action: string, meta: Json, bytes: Uint8Array | null): void;
+  settled?(): Promise<void>;
+  blank?(): Promise<Doc | null>;
+  // the image swiped sideways, on (1) or back (-1)
+  step?(dir: number): void;
+  // what the pointer is on over the image, and what a click and a double click there do
+  pickAt?(event: MouseEvent): Thing | null | undefined;
+  pick?(thing: Thing | null): void;
+  open?(thing: Thing): void;
+  menuAt?(event: MouseEvent): readonly MenuItem[] | Promise<readonly MenuItem[]> | null | undefined;
+  // req/shell/analysis/modes
+  showTruth?(doc: Doc): string | Promise<string>;
+  dropTruth?(): void;
 }
 
 // req/shell/image/menu
@@ -713,53 +573,3 @@ export type MenuItem =
   | { readonly label: string; run(): void }
   | { readonly label: string; readonly why: string }
   | { readonly note: string };
-
-// each part's hooks, taken from that part alone
-export interface PartHooks<Thing = unknown, Doc extends object = object> {
-  "channel-display": { readonly painter?: Painter; order?(image: OpenedImage): number[] | null | undefined };
-  "model-view-layer": {
-    pickAt?(event: MouseEvent): Thing | null | undefined;
-    pick?(thing: Thing | null): void;
-    open?(thing: Thing): void;
-    zoomed?(): void;
-    // req/shell/analysis/modes
-    showTruth?(doc: Doc): string;
-    dropTruth?(): void;
-  };
-  "model-edit-layer": { capturesPointer?(): boolean };
-  "ground-truth-tasks": { blank?(): Doc | null | undefined; step?(dir: number): void };
-  "context-menu": { menuAt?(event: MouseEvent): readonly MenuItem[] | null | undefined };
-  "toolbar-controls": {};
-  "summary-box": {};
-  "image-browser": {
-    browserOpened?(folder?: { readonly id: string; readonly name?: string }): void;
-    browserOnline?(online: boolean): void;
-    browserHeld?(on: boolean): void;
-    browserLeft?(): void;
-  };
-}
-
-export type PartName = keyof PartHooks;
-
-// a part's module, in the folder named by its part
-export interface StudyPartModule<Hooks extends object, Shell, Shared extends object = {}> {
-  readonly panels?: string;
-  readonly style?: string;
-  // req/shell/study/viewer-choice: the model layers' alone
-  readonly on3d?: boolean;
-  mount(shell: Shell, shared: Frozen<Shared>): Hooks | void | Promise<Hooks | void>;
-}
-
-export type StudyParts<Shell = PartShell, Shared extends object = {}, Thing = unknown, Doc extends object = object> = {
-  readonly [P in PartName]?: StudyPartModule<PartHooks<Thing, Doc>[P], Shell, Shared>;
-};
-
-// a study's page module, web/<id>.js
-export interface StudyPageModule<View extends object = {}, Model = unknown, Action extends GtAction = GtAction, Doc extends object = object,
-  Keys extends ShellKeys = ShellKeys, Thing = unknown, Shared extends object = {}> {
-  readonly viewState: View;
-  readonly parts?: StudyParts<PartShell<View, Model, Action, Doc, Keys, Thing>, Shared, Thing, Doc>;
-  readonly panels?: string;
-  readonly style?: string;
-  mount?(shell: StudyShell<View, Model, Action, Doc, Keys, Thing>): StudyHooks<Shared> | void | Promise<StudyHooks<Shared> | void>;
-}

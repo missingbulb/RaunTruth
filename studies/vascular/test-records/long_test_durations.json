@@ -50,7 +50,6 @@
 "studies/vascular/web-tests/test_model_js.py::test_model_js[test_vessel_model_edits.mjs]": 0.4,
 "studies/vascular/web-tests/test_model_js.py::test_model_js[test_vessel_summary.mjs]": 0.3,
 "studies/vascular/web-tests/test_model_page.py::test_model_page": 18.6,
-"studies/vascular/web-tests/test_overlay_look_page.py::test_overlay_look": 2.3,
 "studies/vascular/web-tests/test_stack_page.py::test_a_single_channel_stack_is_cd31_and_its_recorded_spacing_comes_through": 0.3,
 "studies/vascular/web-tests/test_stack_page.py::test_a_tiff_that_names_no_axes_is_a_stack_of_its_pages": 0.3,
 "studies/vascular/web-tests/test_stack_page.py::test_a_two_channel_original_comes_cd31_first_flattened_then_slice_by_slice": 0.3,

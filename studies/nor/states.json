@@ -2,61 +2,62 @@
   "about": "The NoR Finder's own elements in the shell's states (req/checks/shell-states, req/checks/spec-layout): each graft puts its tree under the shell's element `under`, after its child `after` or first, in the tree of dev/requirements/shell-states.json, whose rules they follow; its roots and paths open this study. `samples` names the module writing the image or z-stack its paths load; `differ` says where a shell element shows otherwise in this study. `counted` is its first step, Run algorithm, done. `settings` is what its root's settings file says on its paths (req/shell/study/settings).",
   "settings": {"groundTruth": {"areas": 4}, "article": "https://example.org/article"},
   "grafts": [
-    {"under": "Summary", "tree": [
-      {"name": "The NoR summary", "select": "#nor-summary", "req": "req/nor/summary/density",
-        "children": [
-          {"name": "Summary's text", "select": "#summary", "req": "req/nor/summary/density"}
-        ]
-      }
+    {"under": "Study's summary", "tree": [
+      {"name": "Summary's text", "select": "#summary", "req": "req/nor/summary/density"}
     ]},
-    {"under": "Analysis Tasks", "tree": [
-      {"name": "The NoR tasks", "select": "#nor-tasks", "req": "req/nor/truth/tasks"},
-      {"name": "Missed NoRs check", "select": "#area-check", "req": "req/nor/truth/order",
+    {"under": "Tasks", "tree": [
+      {"name": "Task tools", "select": "#task-tools", "made": "by the page, as the study says its step offers them", "req": "req/shell/ground-truth/task-tools",
         "children": [
-          {"name": "No missed NoRs here", "select": "#area-ok", "control": true, "req": "req/nor/truth/order"}
-        ]
-      },
-      {"name": "Task tools", "select": "#task-tools", "req": "req/nor/truth/order",
-        "children": [
-          {"name": "Back", "select": "#task-back", "control": true, "req": "req/nor/truth/order",
+          {"name": "Card options button", "select": "#task-options", "made": "by the page, as the study says its step offers them", "control": true, "req": "req/nor/cards/options",
+            "unwalked": "shows only with a task's card, and the finders find no node on the walked image",
+            "rule": [
+              {"is": "hidden", "about": "it opens a task's card options, beside the open task's Back and Skip"}
+            ]
+          },
+          {"name": "Back", "select": "#task-back", "made": "by the page, as the study says its step offers them", "control": true, "req": "req/nor/truth/order",
             "rule": [
               {"is": "disabled", "about": "at the first task, the only one a path reaches"}
             ]
           },
-          {"name": "Skip", "select": "#task-skip", "control": true, "req": "req/nor/truth/order"}
-        ]
-      },
-      {"name": "The task now", "select": "#task-now", "req": "req/nor/truth/tasks", "unwalked": "shows a node to decide, and the finders find none on the walked image",
-        "rule": [
-          {"is": "hidden", "about": "approved by the owner on 2026-12-20"}
-        ],
-        "children": [
-          {"name": "The task's stage", "select": "#task-stage", "req": "req/nor/truth/tasks",
-            "children": [
-              {"name": "The task's card", "select": "#task-card", "req": "req/nor/truth/tasks"}
-            ]
-          }
-        ]
-      },
-      {"name": "Card menu", "select": "#card-menu", "req": "req/nor/cards/options", "unwalked": "shows only on a task's card, and the finders find no node on the walked image",
-        "rule": [
-          {"is": "hidden", "about": "it holds a task's card options, under the open task"}
+          {"name": "Skip", "select": "#task-skip", "made": "by the page, as the study says its step offers them", "control": true, "req": "req/nor/truth/order"}
         ]
       }
     ]},
-    {"under": "Image view", "after": "3D view", "tree": [
-      {"name": "Selected item", "select": "#selected-box", "req": "req/nor/nodes/decide", "unwalked": "shows only once a node is picked",
-        "rule": [
-          {"is": "hidden"}
-        ],
+    {"under": "Study's tasks", "tree": [
+      {"name": "The NoR tasks", "select": "#nor-tasks", "req": "req/nor/truth/tasks",
         "children": [
-          {"name": "Node stepper", "select": "#sel-step", "req": "req/nor/nodes/decide",
+          {"name": "Card options", "select": "#card-pop", "req": "req/nor/cards/options",
+            "unwalked": "shows only with a task's card, and the finders find no node on the walked image",
+            "rule": [
+              {"is": "hidden", "about": "it holds a task's card options, over its card"}
+            ],
             "children": [
-              {"name": "Previous node", "select": "#sel-prev", "control": true, "req": "req/nor/nodes/decide"},
-              {"name": "Next node", "select": "#sel-next", "control": true, "req": "req/nor/nodes/decide"}
+              {"name": "Context padding", "select": "#opt-pad", "control": true, "req": "req/nor/cards/options"},
+              {"name": "Align to horizon", "select": "#opt-align", "control": true, "req": "req/nor/cards/options"},
+              {"name": "NoR borders", "select": "#opt-borders", "control": true, "req": "req/nor/cards/options"},
+              {"name": "Measurement bars", "select": "#opt-bars", "control": true, "req": "req/nor/cards/options"},
+              {"name": "Lengths on the image", "select": "#opt-len-img", "control": true, "req": "req/nor/cards/options"},
+              {"name": "Lengths on the card", "select": "#opt-len-card", "control": true, "req": "req/nor/cards/options"},
+              {"name": "Length adjusters", "select": "#opt-adjust", "control": true, "req": "req/nor/cards/options"}
             ]
           },
-          {"name": "The node", "select": "#selected", "req": "req/nor/nodes/decide"}
+          {"name": "The task now", "select": "#task-now", "req": "req/nor/truth/tasks", "unwalked": "shows a node to decide, and the finders find none on the walked image",
+            "rule": [
+              {"is": "hidden", "about": "approved by the owner on 2026-12-20"}
+            ],
+            "children": [
+              {"name": "The task's stage", "select": "#task-stage", "req": "req/nor/truth/tasks",
+                "children": [
+                  {"name": "The task's card", "select": "#task-card", "req": "req/nor/truth/tasks"}
+                ]
+              }
+            ]
+          },
+          {"name": "Missed NoRs check", "select": "#area-check", "req": "req/nor/truth/order",
+            "children": [
+              {"name": "No missed NoRs here", "select": "#area-ok", "control": true, "req": "req/nor/truth/order"}
+            ]
+          }
         ]
       }
     ]}

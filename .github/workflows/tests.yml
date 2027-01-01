@@ -81,6 +81,10 @@ jobs:
         with:
           path: ${{ steps.claudinite-checks.outputs.dir }}
           key: claudinite-checks-${{ runner.os }}-${{ runner.arch }}-${{ steps.claudinite-checks.outputs.key }}
+      # the old contents of every changed file in one download: the checks ask git for them one at a time, and a change of
+      # hundreds of files takes longer that way than the checks wait
+      - name: fetch what the change replaces
+        run: git diff --no-renames origin/main...HEAD > /dev/null
       - name: cn check work-and-world
         env:
           GITHUB_TOKEN: ${{ github.token }}

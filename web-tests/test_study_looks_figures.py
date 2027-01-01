@@ -35,7 +35,7 @@ LOOKING = [p for p in STUDIES if own(p).get('looks')]
 
 
 def test_the_looks_sweep_covers_the_studies_with_looks():
-    assert len(LOOKING) >= 6, [os.path.basename(os.path.dirname(p)) for p in LOOKING]
+    assert len(LOOKING) >= 5, [os.path.basename(os.path.dirname(p)) for p in LOOKING]
 
 
 @pytest.mark.parametrize('path', LOOKING, ids=lambda p: os.path.basename(os.path.dirname(p)))

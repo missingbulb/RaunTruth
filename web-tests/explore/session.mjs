@@ -40,6 +40,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { walk } from "./explore.mjs";
 import { look } from "./page_look.mjs";
+import { panels } from "../page_panel.mjs";
 import { keptOn } from "../world.mjs";
 import { kindOf, leavesTheApp } from "./actions.mjs";
 import { filePicker } from "../fakes/file_picker.mjs";
@@ -94,7 +95,17 @@ const drawn = (job) => new Promise((ok) => {
 // ---------- what a person sees of each control ----------
 
 // each control the walk's look found, by its key, as a person would describe it: its words, where it is, how it stands
-const describe = (page, keys, helped) => page.evaluate(([keys, helped]) => {
+// those of a study's panel, in a frame of its own (page_look.mjs's `in`), where that frame puts them
+async function describe(page, controls) {
+  const some = (of, which) => describeIn(of, controls.filter((c) => c.in === which).map((c) => c.key), controls.filter((c) => c.in === which && c.helped).map((c) => c.key));
+  const all = await some(page);
+  for (const [which, own] of await panels(page)) {
+    const at = await page.evaluate((k) => { const r = document.querySelector(`#${k}-panel iframe`).getBoundingClientRect(); return { x: r.x, y: r.y }; }, which);
+    all.push(...(await some(own, which)).map((d) => d && { ...d, x: d.x + at.x, y: d.y + at.y }));
+  }
+  return all;
+}
+const describeIn = (page, keys, helped) => page.evaluate(([keys, helped]) => {
   const clean = (s) => (s || "").replace(/\s+/g, " ").trim();
   const heading = (box) => {
     if (!box) return "";
@@ -380,7 +391,7 @@ async function serve(flags) {
     const grey = now.controls.filter((c) => c.disabled && c.inScope);
     // what is no control and yet says more under the pointer, to hover alone
     const helped = now.helped.map((c) => ({ ...c, helped: true }));
-    const all = await describe(page, [...usable, ...helped, ...out, ...grey].map((c) => c.key), helped.map((c) => c.key));
+    const all = await describe(page, [...usable, ...helped, ...out, ...grey]);
     const of = (c) => all.find((d) => d && d.key === c.key);
     // a control keeps the number it was first given for the session, listed where it stands now
     const numbered = [...usable, ...helped].map((c) => ({ c, d: of(c) })).filter((x) => x.d).sort((a, b) => (Math.abs(a.d.y - b.d.y) > 6 ? a.d.y - b.d.y : a.d.x - b.d.x))
@@ -496,7 +507,7 @@ async function serve(flags) {
       const x = control(words[0]);
       if (!x) return refuse(`there is no number ${words[0]} in the last look; look again.`);
       if (x.c.helped) return refuse("that is nothing to press: it says more under the pointer, with  hover N --expect \"...\"");
-      const kinds = kindOf(x.c), base = { key: x.c.key, text: x.c.text, file: flags.file in SAMPLES ? flags.file : "png", confirm: !!flags.confirm, ...(flags.holding ? { holding: flags.holding } : {}) };
+      const kinds = kindOf(x.c), base = { key: x.c.key, in: x.c.in, text: x.c.text, file: flags.file in SAMPLES ? flags.file : "png", confirm: !!flags.confirm, ...(flags.holding ? { holding: flags.holding } : {}) };
       const holding = flags.holding ? `, holding ${flags.holding}` : "";
       if (flags.right || flags.double) {
         const at = point(flags.at ?? "0.5,0.5");
@@ -535,7 +546,7 @@ async function serve(flags) {
       const x = control(words[0]);
       if (!x) return refuse(`there is no number ${words[0]} in the last look; look again.`);
       if (x.c.helped || kindOf(x.c)[0] !== "fill") return refuse("that is not a field to type into.");
-      return step({ kind: "fill", key: x.c.key, text: x.c.text, value: words[1] ?? "", enter: !!flags.enter }, `typed "${words[1] ?? ""}" into ${called(x.d)}${flags.enter ? " and pressed Enter" : ""}`, flags.expect);
+      return step({ kind: "fill", key: x.c.key, in: x.c.in, text: x.c.text, value: words[1] ?? "", enter: !!flags.enter }, `typed "${words[1] ?? ""}" into ${called(x.d)}${flags.enter ? " and pressed Enter" : ""}`, flags.expect);
     },
     async key({ flags, words }) {
       if (!words[0]) return refuse("name the key: key Escape --expect \"...\"");
@@ -547,12 +558,12 @@ async function serve(flags) {
       if (flags.on === undefined) return step({ kind: "key", press: words[0] }, `pressed the ${words[0]} key`, flags.expect);
       const x = control(flags.on);
       if (!x || kindOf(x.c)[0] !== "range") return refuse("--on takes the number of a slider from the last look.");
-      return step({ kind: "range", key: x.c.key, text: x.c.text, press: words[0] }, `pressed ${words[0]} on ${called(x.d)}`, flags.expect);
+      return step({ kind: "range", key: x.c.key, in: x.c.in, text: x.c.text, press: words[0] }, `pressed ${words[0]} on ${called(x.d)}`, flags.expect);
     },
     async hover({ flags, words }) {
       const x = control(words[0]);
       if (!x) return refuse(`there is no number ${words[0]} in the last look; look again.`);
-      return step({ kind: "hover", key: x.c.key, text: x.c.text }, `moved the pointer over ${called(x.d)}`, flags.expect);
+      return step({ kind: "hover", key: x.c.key, in: x.c.in, text: x.c.text }, `moved the pointer over ${called(x.d)}`, flags.expect);
     },
     back: ({ flags }) => step({ kind: "event", event: "returnToApp" }, "went back to the app", flags.expect),
     tab({ flags }) {

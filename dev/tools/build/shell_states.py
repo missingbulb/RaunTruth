@@ -8,7 +8,6 @@ paths open it, and are kept apart (req/checks/shell-states/per-study).
     python3 dev/tools/build/shell_states.py --json   # print every study's expectations
 """
 import copy
-import glob
 import json
 import os
 import re
@@ -17,7 +16,7 @@ import sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 RULES = os.path.join(ROOT, 'dev', 'requirements', 'shell-states.json')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build import study_dirs, study_layout, web_files
+from build import study_dirs, study_layout
 
 # what each action leaves changed; the browser test does the same action on the page
 # an image coming in ends annotation mode: Start and Load are offered for it again (req/shell/annotate/choice)
@@ -283,15 +282,13 @@ def graft(rules, study):
 
 
 def opens3d(d):
-    """Whether the study opens a stack in 3D (req/shell/study/viewer-choice): one of its layers draws there, or it has none."""
-    said = [open(f, encoding='utf-8').read() for part in ('model-view-layer', 'model-edit-layer')
-            for f in glob.glob(os.path.join(d, 'web', part, '*.js'))]
-    return not said or any(re.search(r'^export const on3d = true;', t, re.M) for t in said)
+    """Whether the study opens a stack in 3D (req/shell/study/viewer-choice): unless its logic says it draws over none there."""
+    with open(os.path.join(d, 'web', 'logic.js'), encoding='utf-8') as f:
+        return not re.search(r'^export const on3d = false;', f.read(), re.M)
 
 
 def load():
-    """(the shell's rules, {id: what each study's states.json says, with its study.json as 'study' and its
-    panels' HTML as 'panels'})."""
+    """(the shell's rules, {id: what each study's states.json says, with its study.json as 'study'})."""
     with open(RULES, encoding='utf-8') as f:
         rules = json.load(f)
     studies = {}
@@ -303,9 +300,6 @@ def load():
                 open(os.path.join(d, 'study.json'), encoding='utf-8') as g:
             studies[i] = {**json.load(f), 'study': study_layout.complete(json.load(g), d), 'dir': d}
         studies[i]['opens3d'] = opens3d(d)
-        panels = web_files(d, 'panels')
-        if panels:
-            studies[i]['panels'] = ''.join(open(os.path.join(d, f), encoding='utf-8').read() for f in panels)
     return rules, studies
 
 

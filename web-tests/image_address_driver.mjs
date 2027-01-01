@@ -6,7 +6,7 @@
 // How it works: an init script wraps the History API to record every address the page pushes or replaces, beside a marker
 // no navigation could leave standing, and the address's hash is set in the page as a person typing it would; what the
 // page keeps is counted through the store_cells instrument; the rest arranges, acts and reads through the world.
-import { standIn, openFromDrive, idle, fromScratch, loadStored, expecting, NETWORK_GONE, modelBytes, held, look, answersDialog, clockSkips } from "./world.mjs";
+import { standIn, openFromDrive, idle, fromScratch, loadStored, expecting, NETWORK_GONE, modelBytes, held, look, answersDialog, clockSkips, panel } from "./world.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -124,7 +124,7 @@ await idle(page);
 at = await where(page);
 await check(at.hash === H2 + "+model" && at.analysis === "edit" && at.entries === viewed.entries && at.pushes === viewed.pushes,
   "Enter Edit Mode on the model loaded leaves the address #<number>+model, with no entry added", { viewed, at });
-await page.click("#fx-add"); await page.click("#fx-add");
+await panel(page, "tasks").click("#fx-add"); await panel(page, "tasks").click("#fx-add");
 await idle(page);
 await goes(page, "back", H2);
 at = await where(page);
@@ -158,7 +158,7 @@ await deviceOf(page).close();
 page = await open(true, { email: OTHER, prepare: recording });
 await opened(page, second);
 await fromScratch(page, "#run");
-await page.click("#fx-add"); await page.click("#fx-add");
+await panel(page, "tasks").click("#fx-add"); await panel(page, "tasks").click("#fx-add");
 await idle(page);
 await goes(page, "back", "");
 await noImage(page);

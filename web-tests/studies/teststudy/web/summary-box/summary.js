@@ -1,19 +1,15 @@
-// TestStudy's summary: the count, in its Analysis Tasks line and the Summary box, and the shell's summary rows.
-// the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
-export const panels = "summary.html";
+// TestStudy's summary panel, in a frame of its own (req/shell/study/sandbox/panels): the count, and the rows of its
+// download; and Pins, a toggle of the study's own, pressed or not, ready once an image is open.
+export const watches = { summary: ["result", "page.image"] };
+
 export function mount(shell) {
-  const $ = shell.$, w = shell.watched;
-  w.watch("counts", (s) => (s.result ? { count: s.result.count, threshold: s.result.threshold, read: !!s.read } : null), (c) => {
-    if (!c) {
-      for (const e of [$("#fx-result"), $("#fx-sum")]) shell.put(e, { textContent: "Nothing counted yet." });
-      shell.summary.set(null);
-      return;
-    }
-    // a document shown read-only keeps the line its drawing gave
-    for (const e of c.read ? [$("#fx-sum")] : [$("#fx-result"), $("#fx-sum")]) shell.put(e, { textContent: `${c.count} pixels ${shell.algorithm.title} the threshold` });
-    shell.summary.set({ over: "the whole image", rows: [
+  const w = shell.watched, sum = shell.$("#fx-sum"), pins = shell.$("#fx-pins");
+  w.watch("pins", (s) => !!s.page.image, (open) => { pins.disabled = !open; });
+  pins.onclick = () => pins.setAttribute("aria-pressed", String(pins.getAttribute("aria-pressed") !== "true"));
+  w.watch("counts", (s) => (s.result ? { count: s.result.count, threshold: s.result.threshold } : null), (c) => {
+    shell.put(sum, { textContent: c ? `${c.count} pixels ${shell.algorithm.title} the threshold` : "Nothing counted yet." });
+    shell.summary.set(c && { over: "the whole image", rows: [
       { measurement: "Pixels above the threshold", unit: "pixels", value: c.count },
       { measurement: "Threshold", unit: "grey level", value: c.threshold }] });
   }, { same: w.shallow });
-  return {};
 }

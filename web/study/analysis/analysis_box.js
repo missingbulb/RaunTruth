@@ -148,7 +148,7 @@ export function analysisBox(shell) {
     try { doc = await calls.during("store", "the common model", () => readStored(/** @type {string} */ (c.id), true)); } catch (e) { return shell.failed("Common model not read", e); } finally { holdView(false); }
     const held = doc;
     doc = await shell.gtSession.withWork(doc);
-    if (mine !== shell.listing || shell.annotating || !st.img) return;
+    if (!doc || mine !== shell.listing || shell.annotating || !st.img) return;
     showRead(doc, `the common model${c.locked ? ", locked" : ""}`, /** @type {string} */ (c.id), "stored", held);
     if (shell.manifest && st.sha) keepModel(signIn, shell.manifest.id, st.sha, /** @type {string} */ (c.id));
   }
@@ -164,8 +164,10 @@ export function analysisBox(shell) {
    * @param {ModelDoc} held
    */
   function showRead(doc, label, id, from, held) {
-    const counts = shell.study.showTruth ? shell.study.showTruth(withoutHistory(doc)) : "";
-    shell.viewing = { label, doc, id, counts, from, held };
+    const says = shell.study.showTruth?.(withoutHistory(doc)) ?? "";
+    /** @type {Viewing} */
+    const viewing = shell.viewing = { label, doc, id, counts: typeof says === "string" ? says : "", from, held };
+    if (typeof says !== "string") says.then((counts) => { viewing.counts = counts; if (shell.viewing === viewing) drawAnnotate(); });
     showBoxes(); drawAnnotate();
     status(`Loaded ${label}, read-only.`);
     log.add("analysis.view", from);
@@ -183,7 +185,7 @@ export function analysisBox(shell) {
     if (of && of !== st.sha) return status(ofFile(file.name, "not loaded: it is for another image"), true, { full: `${file.name} is the analysis of another image${/** @type {Record<string, unknown>} */ (doc.image).name ? `, ${/** @type {Record<string, unknown>} */ (doc.image).name}` : ""}: nothing was loaded.` });
     const held = doc;
     doc = await shell.gtSession.withWork(doc);
-    if (!st.img || shell.annotating) return;
+    if (!doc || !st.img || shell.annotating) return;
     showRead(doc, file.name, null, "file", held);
   });
   $("#annotate-file").onclick = () => $("#annotate-file-input").click();
@@ -273,10 +275,10 @@ export function analysisBox(shell) {
   function startEditing() {
     if (!st.img || shell.annotating) return;
     if (!stageAllows("annotate")) return startAnalysis();
-    enterAnnotating("scratch", () => {
-      const doc = shell.study.blank?.();
-      if (doc && !shell.gtSession.api.model()) shell.gtSession.api.base(doc, { note: "the image alone, before any run", blank: true });
-    });
+    enterAnnotating("scratch", () => work.during((async () => {
+      const image = st.sha, doc = await shell.study.blank?.();
+      if (doc && st.sha === image && shell.annotating && !shell.gtSession.api.model()) shell.gtSession.api.base(doc, { note: "the image alone, before any run", blank: true });
+    })(), "the study's empty model"));
   }
   // a button pressed for the user as soon as it can be, while the study on show stays
   /** @param {HTMLButtonElement} b */
@@ -475,12 +477,16 @@ export function analysisBox(shell) {
   // uploaded, by this user or of this image, that is the last step
   const imageStem = () => st.fileName.replace(/\.[^.]*$/, "");
 
-  const downloadsNow = () => [
+  const allDownloads = () => [
     ...((shell.viewing || (shell.gtSession.on() && !!shell.gtSession.api.model())) && st.img ? [{ key: "analysis", label: "Analysis (JSON)", save: () => working(/** @type {HTMLButtonElement} */ ($("#analysis-dl")), saveAnalysis) }] : []),
-    ...(st.img ? shell.studyTables : []).map((t) => ({ key: t.key, label: t.label, save() {
-      saveFile(imageStem() + t.suffix, [t.head(), ...t.rows()].map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");
+    ...(st.img ? shell.studyTables : []).map((t) => ({ key: t.key, label: t.label, linked: !!t.linked, save: () => working(/** @type {HTMLButtonElement} */ ($("#analysis-dl")), async () => {
+      const stem = imageStem(), rows = t.read ? await t.read() : [t.head(), ...t.rows()];
+      if (!rows) return;
+      saveFile(stem + t.suffix, rows.map((r) => r.map(csvCell).join(",")).join("\n"), "text/csv");
       log.add("download.table", t.key);
-    } }))];
+    }) }))];
+  // but for a table its panel alone links to
+  const downloadsNow = () => allDownloads().filter((d) => !("linked" in d && d.linked));
   const dlMenu = $("#analysis-dl-menu");
   popup(dlMenu, { anchor: $("#analysis-dl"), align: "end", gap: 2 });
   // the (?) beside Run algorithm: how the algorithm works and how it is scored, under the button (req/shell/processing/algorithms)
@@ -514,5 +520,5 @@ export function analysisBox(shell) {
   $("#gt-close").onclick = () => /** @type {HTMLDialogElement} */ ($("#gt-dlg")).close();
 
   $("#edit-mode").onclick = () => toggleEdit();
-  return { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations };
+  return { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, saveTable: (/** @type {string} */ key) => allDownloads().find((d) => d.key === key)?.save(), submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations };
 }

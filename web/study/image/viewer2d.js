@@ -1,17 +1,19 @@
 // The 2D viewer: the opened image on a canvas, the study's drawing over it in an SVG in image
 // coordinates, zoom (buttons, the wheel), pan (dragging), the minimap that shows and moves the part in view,
 // each channel's row (shown or not, its black and white points) and the ruler. It draws from the
-// page's state: the image open, and the minimap's mode and opacity. A study reaches it as shell.viewer; another
-// viewer (3D, say) is a module with the same interface.
+// page's state: the image open, and the minimap's mode and opacity. The 3D viewer has the same interface.
 //
-// The study's hooks it calls: pickAt(event) -> what was clicked, or null; pick(it) when a click, not a
-// drag, landed on it, pick(null) when it landed on nothing; open(it) when a double click did; step(dir) on a sideways swipe; capturesPointer() while the study's own tool (a
-// lasso, say) takes the pointer; zoomed() after every zoom; menuAt(event) -> the items of the right-click menu at that point,
-// each {label, run()}, {label, why} greyed saying why it does not apply there, or {note} a plain line; none for no menu
-// (req/shell/image/menu). openMenu(event) opens that menu at the event's point, as a right-click does, and closeMenu() closes it. A study's press listener that calls preventDefault()
-// takes that press, which then never pans the view nor picks.
+// The hooks it calls, which the page answers for the study's code in its sandbox (sandboxed_view.js): pickAt(event) ->
+// what was clicked, or null; pick(it) when a click, not a drag, landed on it, pick(null) when it landed on nothing;
+// open(it) when a double click did; step(dir) on a sideways swipe; capturesPointer() while a stroke tool of the
+// study's takes the pointer; press(event) -> what a gesture of the study's does with that press ({move, up, cancel},
+// up answering true for one let go in place, a click of the view's still), or null for a press of the view's,
+// clicked(event) whether a click is a gesture's, and follows() while one follows the pointer from click to click;
+// menuAt(event) -> the items of the right-click menu at that point, each {label, run()}, {label, why} greyed saying
+// why it does not apply there, or {note} a plain line; none for no menu, or a promise of them (req/shell/image/menu).
+// openMenu(event) opens that menu at the event's point, as a right-click does, and closeMenu() closes it.
 //
-// layer(name, kind) is a group of the overlay for a study to draw into, inside its kind's group (req/shell/image/layers):
+// layer(name, kind) is a group of the overlay for the study's drawings, inside its kind's group (req/shell/image/layers):
 // "tools", "model" or "edit", bottom to top, which the shell shows or hides; a layer with no kind, or another, is refused.
 // ring(box | null, {pan}) rings a box of the image, [x0, y0, x1, y1] in its pixels, in a tools layer of its own that no zoom
 // thins below two screen pixels (the Edit History window's hover, req/shell/ground-truth/history); pan scrolls to it when
@@ -33,17 +35,18 @@ import { put, redraw as drawAgain } from "../../base/redrawn.js";
 /** @import { Query } from "../../shell/page.js" */
 /** @import { StudyChannel } from "../../formats/channels.js" */
 /** @import { RowChannel } from "../../formats/channel_rows.js" */
-/** @import { Box, MenuItem, PageImage, PageState, PartHooks, Painter, Push, ShellState, StudyActions, StudyManifest } from "../study_contract.js" */
+/** @import { Box, MenuItem, PageImage, PageState, ShellState, StudyAnswers, StudyActions, StudyManifest } from "../study_contract.js" */
 /** @import { AreaMap } from "./gt_area_map.js" */
+/** @import { Held } from "./gestures.js" */
 /** @import { LayerKind } from "./image_layers.js" */
 
 // what the viewers need of the shell: its lookup, its own fields, the page's state and the study on show
 /** @typedef {{ $: Query, state: ShellState, page: Pick<PageState, "get" | "watch">, study: StudyManifest | null, actions: Pick<StudyActions, "add" | "refresh"> }} ViewerShell */
 // the study's hooks the viewers call
 /**
- * @typedef {PartHooks["model-view-layer"] & PartHooks["model-edit-layer"] & PartHooks["context-menu"]
- *   & Pick<PartHooks["ground-truth-tasks"], "step">} ViewerHooks
+ * @typedef {Pick<StudyAnswers, "pickAt" | "pick" | "open" | "menuAt" | "step"> & GestureHooks} ViewerHooks
  */
+/** @typedef {{ press(e: PointerEvent): Held | null, clicked(e: PointerEvent): boolean, follows(): boolean, capturesPointer(): boolean }} GestureHooks a study's gestures in the sandbox (gestures.js) */
 // a channel's row as the viewers draw from it, in plane order
 /** @typedef {RowChannel} ViewChannel */
 // where the view looks: the image point at its middle, and its zoom
@@ -114,7 +117,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
   // none before an image shows (req/shell/channels/rows)
   function rows() {
     channelRows({
-      host: $("#channels"), channels: listed() && (st.img || st.peeked) ? chans : [], el, added,
+      host: $("#channels"), channels: listed() && st.img ? chans : [], el, added,
       onChange: (_, { soon }) => { keys.draw(); if (soon) later(); else redraw(); },
       withRow: (c, k, { row, pick }) => withRow?.(c, k, { row, pick, redraw }),
     });
@@ -145,7 +148,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     if (st.img) draw();
   }
   const shown = () => chans.map((c) => c.on);
-  const redraw = () => (st.img ? draw() : st.peeked && /** @type {Push} */ (st.peek).redraw());
+  const redraw = () => { if (st.img) draw(); };
   // who hears each redraw of the channels: the 3D viewer, which draws from the same rows
   const /** @type {(() => void)[]} */ drawnHeard = [];
   let frame = 0;
@@ -158,19 +161,16 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
   function show(im) {
     const held = Math.floor(im.planes.length / (im.W * im.H));
     const n = Math.min(held, im.channels ? im.channels.length : declared.length || held);
-    st.peek?.stop?.();
-    const previewed = st.peeked && st.W === im.W && st.H === im.H;
-    st.W = im.W; st.H = im.H; st.img = { planes: im.planes, n, file: im.channels || null }; st.plain = null; st.peeked = false;
+    st.W = im.W; st.H = im.H; st.img = { planes: im.planes, n, file: im.channels || null }; st.plain = null;
     choose(n, st.img.file);
     ruler.reset(); draw();
     $("#empty").hidden = true; $("#stage").hidden = false;
-    if (previewed) setZoom(st.zoom); else fit();
+    fit();
     tools();
   }
   // no image: the page as before any
   function blank() {
-    st.peek?.stop?.();
-    st.img = null; st.plain = null; st.peeked = false; st.W = st.H = 0;
+    st.img = null; st.plain = null; st.W = st.H = 0;
     asBuilt();
     ruler.reset(); clear();
     const c = /** @type {HTMLCanvasElement} */ ($("#base")); c.width = c.height = 0; shrinkLater();
@@ -308,7 +308,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     svg.style.fontSize = 12 / st.zoom + "px";
     sc.scrollLeft = ix * st.zoom - ax; sc.scrollTop = iy * st.zoom - ay;
     $("#zoom-label").textContent = Math.round(st.zoom * 100) + "%";
-    ruler.draw(); ringDraw(); hooks.zoomed?.(); minimap.place(); shrinkLater(); showView();
+    ruler.draw(); ringDraw(); minimap.place(); shrinkLater(); showView();
   }
   // the whole image in view, at most at 100%; a view another one covers (the 3D view, say) has no size, and the
   // image is fitted once it has
@@ -372,7 +372,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     g.dataset.box = ringAt.join(",");
     /** @param {Record<string, string | number>} attrs */
     const one = (attrs) => make("ellipse", { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, rx: (x1 - x0) / 2 * 1.2 + pad, ry: (y1 - y0) / 2 * 1.2 + pad, fill: "none", "vector-effect": "non-scaling-stroke", ...attrs });
-    drawAgain(g, one({ "stroke-opacity": 0.3, "stroke-width": 7 }), one({ "stroke-width": 2 }));
+    drawAgain(g, one({ class: "edge" }), one({}));
   }
   // whether the middle of a box of the image is in view
   /** @param {readonly number[]} box */
@@ -437,11 +437,24 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     return g;
   }
 
+  let menuHeld = false;
   // drag to move, scroll up and down to zoom, sideways to step
   {
     // a press, until it moves far enough to be a pan or is let go as a click
     const sc = $("#scroller"); let /** @type {Press | null} */ press = null;
+    // a press let go where it was, on it
+    const click = (/** @type {PointerEvent} */ e, /** @type {unknown} */ it) => { if (!hooks.clicked?.(e)) hooks.pick?.(it); };
     sc.addEventListener("pointerdown", (e) => {
+      menuHeld = false;
+      const g = st.img && (!ruler.armed || hooks.capturesPointer?.()) ? hooks.press?.(e) : null;
+      if (g) {
+        const it = hooks.pickAt?.(e) ?? null;
+        // the menu of a right press a gesture may be comes where it is let go, as over a stack in 3D
+        menuHeld = e.button === 2; press = null;
+        e.preventDefault();
+        drag(sc, e, { move: g.move, cancel: g.cancel, drop: (ev) => { if (g.up(ev)) { if (e.button === 2) openMenu(ev); else click(ev, it); } } });
+        return;
+      }
       if (e.button !== 0 || !st.img || hooks.capturesPointer?.() || ruler.armed) return;
       press = { x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop, c: hooks.pickAt?.(e) ?? null, down: e };
     });
@@ -457,10 +470,10 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
       drag(sc, p.down, { move: to, drop: over, cancel: () => { over(); sc.scrollTo(p.l, p.t); }, view: true });
       to(e);
     });
-    sc.addEventListener("pointerup", () => { if (!taken()) hooks.pick?.(/** @type {Press} */ (press).c); press = null; });
+    sc.addEventListener("pointerup", (e) => { if (!taken()) click(e, /** @type {Press} */ (press).c); press = null; });
     sc.addEventListener("pointercancel", () => { press = null; });
     sc.addEventListener("dblclick", (e) => {
-      if (!st.img || hooks.capturesPointer?.() || ruler.armed) return;
+      if (!st.img || hooks.capturesPointer?.() || hooks.follows?.() || ruler.armed) return;
       const it = hooks.pickAt?.(e);
       if (it != null) hooks.open?.(it);
     });
@@ -480,12 +493,24 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
 
   // the study's menu at the point right-clicked (req/shell/image/menu); a move of the view of the page's own leaves it open, the user's
   // own wheel closes it
-  const menu = $("#point-menu"), closeMenu = () => { menu.hidden = true; menu.replaceChildren(); }, menuAt = popup(menu, { gap: 0 });
-  // the study's items at the event's point opened at the pointer, the first that acts focused; false where it offers none
+  const menu = $("#point-menu"), menuAt = popup(menu, { gap: 0 });
+  // the items a study was asked for and has not answered yet: what closes a menu has them open none
+  let /** @type {Promise<readonly MenuLine[]> | null} */ asked = null;
+  const closeMenu = () => { asked = null; menu.hidden = true; menu.replaceChildren(); }, menuDue = () => !menu.hidden || !!asked;
+  // the study's items at the event's point opened at the pointer; false where it offers none, true where they are still to come
   /** @param {MouseEvent} e */
   function openMenu(e) {
     closeMenu();
-    const /** @type {readonly MenuLine[]} */ items = hooks.menuAt?.(e) || [];
+    const items = hooks.menuAt?.(e) || [];
+    if (!(items instanceof Promise)) return showMenu(e, items);
+    asked = items;
+    items.then((list) => { if (asked === items) showMenu(e, list); });
+    return true;
+  }
+  // the first that acts focused
+  /** @param {MouseEvent} e @param {readonly MenuLine[]} items */
+  function showMenu(e, items) {
+    asked = null;
     if (!items.length) return false;
     menu.append(...items.map(({ label, run, why, note }) => {
       if (note != null) return el("div", { className: "note", textContent: note });
@@ -503,11 +528,12 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
   {
     const sc = $("#scroller");
     sc.addEventListener("contextmenu", (e) => {
+      if (menuHeld && e.button === 2) return e.preventDefault();
       if (st.img ? openMenu(e) : (closeMenu(), false)) e.preventDefault();
     });
-    document.addEventListener("pointerdown", (e) => { if (!menu.hidden && !menu.contains(/** @type {Node | null} */ (e.target))) closeMenu(); }, true);
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) closeMenu(); });
-    sc.addEventListener("wheel", () => { if (!menu.hidden) closeMenu(); }, { passive: true });
+    document.addEventListener("pointerdown", (e) => { if (menuDue() && !menu.contains(/** @type {Node | null} */ (e.target))) closeMenu(); }, true);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menuDue()) closeMenu(); });
+    sc.addEventListener("wheel", () => { if (menuDue()) closeMenu(); }, { passive: true });
   }
   // the ruler: its button arms it, a drag from a point shows the reach around it, and on release the ruler
   // stays between the two points with their distance, in µm when the file gives the pixel's width and height
@@ -558,19 +584,6 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
   $("#zoom-in").onclick = () => (zoomer ? zoomer(1.25) : setZoom(st.zoom * 1.25));
   $("#zoom-out").onclick = () => (zoomer ? zoomer(1 / 1.25) : setZoom(st.zoom / 1.25));
 
-  // the screen while the image's bytes arrive, before Python has read it: the study's painter draws them
-  /**
-   * @param {Painter} painter
-   * @returns {Push}
-   */
-  function preview(painter) {
-    st.peek?.stop?.(); st.peeked = false;
-    return (st.peek = painter(/** @type {HTMLCanvasElement} */ ($("#base")), shown, (W, H) => {
-      st.img = null; st.plain = null; st.W = W; st.H = H; st.peeked = true; ruler.reset(); rows();
-      $("#overlay").replaceChildren(); ringAt = null; $("#empty").hidden = true; $("#stage").hidden = false;
-      fit(); tools();
-    }));
-  }
   function clear() { $("#overlay").replaceChildren(); ringAt = null; closeMenu(); minimap.areas(null); }
 
 
@@ -604,7 +617,7 @@ export function viewer(shell, { zoomed = () => {} } = {}) {
     // the minimap's picture in place of the image, null for the image again
     /** @param {HTMLCanvasElement | null} c */
     minimapPicture(c) { minimap.picture(c); },
-    draw, setZoom, fit, frame: frameBox, focus, look, lookAt, ring, inView, toImage, layer, channelList: () => chans.map(({ name, colour }) => ({ name, colour })), minimapView: () => minimap.place(), preview, clear, shown, picture,
+    draw, setZoom, fit, frame: frameBox, focus, look, lookAt, ring, inView, toImage, layer, channelList: () => chans.map(({ name, colour }) => ({ name, colour })), minimapView: () => minimap.place(), clear, shown, picture,
     get overlay() { return $("#overlay"); }, get scroller() { return $("#scroller"); },
   };
 }

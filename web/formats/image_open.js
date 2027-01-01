@@ -450,23 +450,3 @@ function order(slices, count) {
   all.sort();
   return (k) => all[k];
 }
-
-// the image's channels in a study's own order, where its rule (order(im) -> the file's channel for each of the study's
-// channels) says which holds what (req/shell/image/open); the ones it leaves out after them, as the file has them
-/**
- * @param {OpenedImage} im
- * @param {((im: OpenedImage) => number[] | null | undefined) | null} [rule]
- * @returns {OpenedImage}
- */
-export function inOrder(im, rule) {
-  const C = im.channels.length, want = rule?.(im) || [];
-  const order = [...want.filter((k) => k >= 0 && k < C), ...Array.from({ length: C }, (_, k) => k).filter((k) => !want.includes(k))];
-  if (order.every((k, i) => k === i)) return im;
-  const n = im.W * im.H, per = n * im.Z, images = new Uint8Array(im.images.length), planes = images.subarray(0, im.planes.length);
-  const volume = im.volume && images.subarray(im.planes.length);
-  order.forEach((k, i) => {
-    planes.set(im.planes.subarray(k * n, (k + 1) * n), i * n);
-    volume?.set(/** @type {Uint8Array} */ (im.volume).subarray(k * per, (k + 1) * per), i * per);
-  });
-  return { ...im, channels: order.map((k) => im.channels[k]), raw: order.map((k) => im.raw[k]), images, planes, volume };
-}

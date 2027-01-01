@@ -3,7 +3,8 @@
 // means the same item after the model is saved and read again. An action is recorded in the image's own units, pixels
 // and slices to the thousandth, as its file is (`recorded`); the page hands one in µm, as the model is in the page.
 import * as Mo from './model.js';
-import { build, inBox } from './model_items.js';
+import { asksWidth, build, inBox, judged, widthsSaid } from './model_items.js';
+/** @import { Vessel } from "./model_items.js" */
 /** @import { GtActionsModule } from "../../../../web/study/study_contract.js" */
 /** @import { Graph, LegacyFile, Model, ModelFile, Place, Region, UmBox, Width, MeasuredHow, End } from "./model.js" */
 
@@ -133,22 +134,37 @@ export function final(m) {
   const all = fieldPieces(m);
   return !!all.length && all.every((p) => p.done);
 }
-// how much of the field is done, by its area (req/setup/images-models/model-column)
+// its tasks done out of all of them (req/setup/images-models/model-column): a verdict on each doubt and each junction, a
+// width at every point of each vessel kept, and the field looked over for missed vessels and done, each one task counted
+// by the share of it so; all that lies where the field is done is done with it
 /** @type {NonNullable<GtActions['progress']>} */
 export function progress(m) {
-  const all = fieldPieces(m), area = all.reduce((n, p) => n + p.area, 0);
-  return area ? all.reduce((n, p) => n + (p.done ? p.area : 0), 0) / area : 0;
+  const { vessels, junctions } = build(m, 1), W = m.size_px[0] * m.um_per_px, H = m.size_px[1] * m.um_per_px;
+  const inField = (/** @type {number} */ v, /** @type {number} */ L) => Math.min(Math.max(v, 0), hundredths(L));
+  const settled = (/** @type {Place} */ p) => isDone(m, inField(p.x, W), inField(p.y, H));
+  const middle = (/** @type {Vessel} */ v) => v.path[v.path.length >> 1];
+  const tasks = [...junctions.map((j) => judged(m, j.id) || settled(j)),
+    ...vessels.flatMap((v) => [...(Mo.doubtful(v) ? [v.verdict != null || settled(middle(v))] : []),
+      ...(asksWidth(v) ? [v.verdict === 'rejected' || widthsSaid(m, v.segments) || settled(middle(v))] : [])])];
+  const pieces = fieldPieces(m), all = pieces.reduce((n, p) => n + p.area, 0);
+  const share = (/** @type {'done' | 'looked'} */ how) => (all ? pieces.reduce((n, p) => n + (p[how] ? p.area : 0), 0) / all : 0);
+  return (tasks.filter(Boolean).length + share('looked') + share('done')) / (tasks.length + 2);
 }
-// the field's pieces, each its area and whether it is done; none while no region is kept
-/** @param {Parameters<NonNullable<GtActions['final']>>[0]} m @returns {{ area: number, done: boolean }[]} */
+// whether the point (x, y), in µm, lies where the field is done
+/** @param {Model} m @param {number} x @param {number} y */
+const isDone = (m, x, y) => within(m, STEP, x, y) || STEPS_BEFORE.every((s) => within(m, s, x, y));
+// the field's pieces, each its area, whether it is done and whether it was looked over; none while no region is kept
+/** @param {Parameters<NonNullable<GtActions['final']>>[0]} m @returns {{ area: number, done: boolean, looked: boolean }[]} */
 function fieldPieces(m) {
   const W = hundredths(m.size_px[0] * m.um_per_px), H = hundredths(m.size_px[1] * m.um_per_px), all = (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2);
   if (!all.length) return [];
   const cuts = (/** @type {'x' | 'y'} */ k, /** @type {number} */ L) => [...new Set([0, L, ...all.flatMap((g) => g[k]).filter((v) => v > 0 && v < L)])].sort((p, q) => p - q);
   const xs = cuts('x', W), ys = cuts('y', H);
-  const done = (/** @type {number} */ x, /** @type {number} */ y) => within(m, STEP, x, y) || STEPS_BEFORE.every((s) => within(m, s, x, y));
   const pieces = [];
-  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) pieces.push({ area: (xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j]), done: done((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2) });
+  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) {
+    const x = (xs[i] + xs[i + 1]) / 2, y = (ys[j] + ys[j + 1]) / 2, done = isDone(m, x, y);
+    pieces.push({ area: (xs[i + 1] - xs[i]) * (ys[j + 1] - ys[j]), done, looked: done || within(m, 'missed', x, y) });
+  }
   return pieces;
 }
 
@@ -226,7 +242,7 @@ const indices = (m, ids) => { const k = ids.map((id) => m.segments.findIndex((s)
  * @returns {End | null}
  */
 function end(m, t) {
-  if (typeof t === 'number') return m.nodes.has(t) ? { node: t } : null;
+  if (typeof t === 'number') return Mo.nodesOf(m).has(t) ? { node: t } : null;
   if (t.length === 2) { const i = m.segments.findIndex((s) => s.id === t[0]); return i < 0 ? null : { segment: i, t: t[1] }; }
   return { point: { x: t[0] * m.um_per_px, y: t[1] * m.um_per_px, z: t[2] } };
 }
@@ -293,15 +309,15 @@ function apply(m, a) {
   const decided = (/** @type {readonly SegmentId[]} */ ids, /** @type {Verdict | null} */ verdict) => { const idx = indices(m, ids); return idx ? Mo.decide(m, idx, verdict) : GONE_VESSEL; };
   switch (a.type) {
     case 'move': {
-      const n = m.nodes.get(a.node), to = { x: a.x * m.um_per_px, y: a.y * m.um_per_px, z: a.z };
+      const n = Mo.nodesOf(m).get(a.node), to = { x: a.x * m.um_per_px, y: a.y * m.um_per_px, z: a.z };
       if (!n) return GONE_POINT;
       return n.x === to.x && n.y === to.y && n.z === to.z ? m : Mo.moveNode(m, a.node, to);
     }
     case 'attach': {
-      if (!m.nodes.has(a.node)) return GONE_POINT;
+      if (!Mo.nodesOf(m).has(a.node)) return GONE_POINT;
       const onto = end(m, a.onto), to = { x: a.x * m.um_per_px, y: a.y * m.um_per_px, z: a.z };
       if (!onto) return typeof a.onto === 'number' ? GONE_POINT : GONE_VESSEL;
-      const moved = Mo.moveNode(m, a.node, to), joined = Mo.attach(moved, a.node, onto), at = /** @type {Mo.Point} */ (m.nodes.get(a.node));
+      const moved = Mo.moveNode(m, a.node, to), joined = Mo.attach(moved, a.node, onto), at = /** @type {Mo.Point} */ (Mo.nodesOf(m).get(a.node));
       // a tip dropped where it cannot attach has only moved
       return joined === moved && at.x === to.x && at.y === to.y && at.z === to.z ? m : joined;
     }
@@ -312,8 +328,8 @@ function apply(m, a) {
     }
     case 'split': { const [i] = vessel() ?? []; return i == null ? GONE_VESSEL : Mo.splitSegment(m, i, a.t)[0]; }
     case 'cut': { const [i] = vessel() ?? []; return i == null ? GONE_VESSEL : Mo.cutSegment(m, i, a.ta, a.tb); }
-    case 'remove-bend': return m.nodes.has(a.node) ? Mo.removeBend(m, a.node) : GONE_POINT;
-    case 'delete-node': return m.nodes.has(a.node) ? Mo.deleteNode(m, a.node) : GONE_POINT;
+    case 'remove-bend': return Mo.nodesOf(m).has(a.node) ? Mo.removeBend(m, a.node) : GONE_POINT;
+    case 'delete-node': return Mo.nodesOf(m).has(a.node) ? Mo.deleteNode(m, a.node) : GONE_POINT;
     case 'delete-segment': {
       const idx = indices(m, a.segments);
       if (!idx) return GONE_VESSEL;
@@ -321,16 +337,16 @@ function apply(m, a) {
       for (const i of [...idx].sort((p, q) => q - p)) o = Mo.deleteSegment(o, i);
       return o;
     }
-    case 'split-junction': return m.nodes.has(a.node) ? Mo.splitJunction(m, a.node, a.zScale) : GONE_POINT;
+    case 'split-junction': return Mo.nodesOf(m).has(a.node) ? Mo.splitJunction(m, a.node, a.zScale) : GONE_POINT;
     case 'review': { const [i] = vessel() ?? []; return i == null ? GONE_VESSEL : Mo.review(m, i, a.verdict); }
     // the shell's approve: of vessels, by the list of their segments, or of a junction, by its id
-    case 'approve': return Array.isArray(a.id) ? decided(a.id, 'accepted') : m.nodes.has(a.id) ? Mo.checkJunction(m, a.id, true) : GONE_POINT;
-    case 'unapprove': return Array.isArray(a.id) ? decided(a.id, null) : m.nodes.has(a.id) ? Mo.checkJunction(m, a.id, false) : GONE_POINT;
+    case 'approve': return Array.isArray(a.id) ? decided(a.id, 'accepted') : Mo.nodesOf(m).has(a.id) ? Mo.checkJunction(m, a.id, true) : GONE_POINT;
+    case 'unapprove': return Array.isArray(a.id) ? decided(a.id, null) : Mo.nodesOf(m).has(a.id) ? Mo.checkJunction(m, a.id, false) : GONE_POINT;
     case 'decline': return decided(a.segments, 'rejected');
     case 'undecide': return decided(a.segments, null);
-    case 'unclear': return m.nodes.has(a.node) ? Mo.markUnclear(m, a.node, a.on !== false) : GONE_POINT;
+    case 'unclear': return Mo.nodesOf(m).has(a.node) ? Mo.markUnclear(m, a.node, a.on !== false) : GONE_POINT;
     case 'width': {
-      if (!a.points.every(([id]) => m.nodes.has(id))) return GONE_POINT;
+      if (!a.points.every(([id]) => Mo.nodesOf(m).has(id))) return GONE_POINT;
       const o = Mo.setWidths(m, a.points.map(([id, w, how]) => [id, said(m, w, how)]));
       return sameWidth(m, o, a.points.map(([id]) => id)) ? m : o;
     }
@@ -423,7 +439,7 @@ const PAD_PX = 5;
  */
 export function where(given, m) {
   const a = recorded(m, given), um = m.um_per_px;
-  const point = (/** @type {number} */ id) => { const n = m.nodes.get(id); return n ? { x: n.x / um, y: n.y / um, z: n.z } : null; };
+  const point = (/** @type {number} */ id) => { const n = Mo.nodesOf(m).get(id); return n ? { x: n.x / um, y: n.y / um, z: n.z } : null; };
   const segmentPoints = (/** @type {readonly SegmentId[]} */ ids) => { const k = indices(m, ids); return k && k.flatMap((i) => [point(m.segments[i].a), point(m.segments[i].b)]); };
   const at = (/** @type {RecordedEnd} */ t) => (typeof t === 'number' ? point(t) : t.length === 2 ? segmentPoints([t[0]])?.[0] : { x: t[0], y: t[1], z: t[2] });
   /** @type {({ x: number, y: number, z: number } | null | undefined)[] | null} */

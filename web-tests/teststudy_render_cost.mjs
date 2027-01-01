@@ -1,14 +1,15 @@
 // TestStudy's render-cost scenarios (req/checks/render-cost), for render_cost_driver.mjs and model_edit_bench.mjs: its
 // page opened on a model of 100 marks, or `times` that, in edit mode, and what a person does there, each scenario on a
 // mark of the first hundred, so the page does the same at every size.
-import { EARLY } from "./early_messages.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 import { serveSite } from "./site_server.mjs";
 import { world } from "./world.mjs";
 import { image } from "./images.mjs";
 import { openFromDrive } from "./drive_open.mjs";
-import { frames } from "./page_frames.mjs";
+import { frames, studyAnswersApart } from "./page_frames.mjs";
+import { panel } from "./page_panel.mjs";
 import { idle } from "./page_until.mjs";
-import { centreOf as centre, screenOf, drag, presses, tap, truthActionsOf } from "./instruments/page_counts.mjs";
+import { centreOf as centre, screenOf, drag, presses, tap, truthActionsOf, REST } from "./instruments/page_counts.mjs";
 import { studyTag } from "../web/models/model_file.js";
 import { createHash } from "node:crypto";
 
@@ -37,21 +38,16 @@ export const actionsOf = (model) => [
   { type: "check", on: true },
 ];
 
-// a stand-in worker that opens the image as the study's Python would: its one grey plane
-const standIn = (W, H, plane) => `
-const plane = Uint8Array.from(atob(${JSON.stringify(Buffer.from(plane).toString("base64"))}), (c) => c.charCodeAt(0));
-postMessage({ type: "ready", info: {}, heap: 0, files: 0 });
-onmessage = ({ data: m }) => {
-  if (m.type === "open") { const images = plane.slice(); postMessage({ type: "opened", meta: { W: ${W}, H: ${H}, um: null, um_y: null, info: [] }, images }, [images.buffer]); }
-};`;
+// the study's Python as these scenarios need it: it takes the image and is asked nothing else
+const STAND_IN = `
+postMessage({ type: "ready", info: {} });
+onmessage = ({ data: m }) => { if (m.type === "open") postMessage({ type: "held" }); };`;
 
 // prepare(context): what a test sets on the device's browser context before the page opens (a route, say)
 export async function open(browser, times, [studies], { prepare } = {}) {
   const { image: png, model } = sized(times);
-  const plane = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) plane[y * W + x] = ((x >> 4) + (y >> 4)) % 2 ? 40 : 60;
   const { origin, server } = await serveSite({
-    "/web/worker.js": EARLY + standIn(W, H, plane),
+    "/web/python_worker.js": pythonStandIn(STAND_IN),
     "/web/vendor/wheels.json": "[]",
     "/web/studies.json": { file: studies },
   });
@@ -60,6 +56,7 @@ export async function open(browser, times, [studies], { prepare } = {}) {
   const doc = actions.document(model);
   await data.holdsWithModel(png, { ...doc, study: studyTag(id, doc), image: { name: png.name, sha256: createHash("sha256").update(png.bytes).digest("hex") } });
   const device = w.device().signedInAs(tagger).countsDrawing();
+  await (await device.context()).addInitScript(studyAnswersApart);
   await prepare?.(await device.context());
   const page = await device.opens(id);
   await openFromDrive(page, png, { in: data });
@@ -67,7 +64,7 @@ export async function open(browser, times, [studies], { prepare } = {}) {
   await page.click("#annotate-load");
   await page.waitForFunction(() => window.shellForTests.page.get("analysis") === "view" && $("#edit-mode").checkVisibility());
   await page.click("#edit-mode");
-  await page.waitForFunction((n) => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && window.teststudy.model()?.marks.length === n, items(times));
+  await page.waitForFunction((n) => document.documentElement.hasAttribute("data-annotating") && $("#busy").hidden && window.shellForTests?.watched?.get().model?.marks.length === n, items(times));
   await idle(page);
   return { page, close: () => server.close() };
 }
@@ -75,25 +72,40 @@ export async function open(browser, times, [studies], { prepare } = {}) {
 export const regions = { layer: "#overlay", tasks: "#tasks-box", summary: "#summary-box", menu: "#point-menu" };
 
 // where a mark, or an element, is on the screen now
-const markAt = (page, id) => page.evaluate((id) => { const r = document.querySelector(`#fx-marks circle[data-mark="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
+const markAt = (page, id) => page.evaluate((id) => { const r = document.querySelector(`[data-layer="study:marks"] circle[data-id="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
 const undo = (page, n = 1) => presses(page, "Control+z", n);
+// where Delete mark is on the screen, in the tasks' panel; read in the page, since a driver's handle on an element is
+// a node more until the next press, which the leak scenario would count
+const del = async (page) => {
+  const [x, y] = await page.evaluate(() => { const r = document.querySelector("#tasks-panel iframe").getBoundingClientRect(); return [r.x, r.y]; });
+  const [dx, dy] = await centre(panel(page, "tasks"), "#fx-del");
+  return [x + dx, y + dy];
+};
 const pick = async (page, id) => { await tap(page, await markAt(page, id)); await idle(page); };
+// as drag() is, but each move let be answered by the study, which draws the mark there, before the next
+async function dragMark(page, from, by, phase) {
+  await page.mouse.move(...from); await page.mouse.down(); await idle(page);
+  for (let k = 1; k <= 10; k++) { await page.mouse.move(from[0] + (by[0] * k) / 10, from[1] + (by[1] * k) / 10); await idle(page); }
+  await phase("moving");
+  await page.mouse.up(); await page.mouse.move(...REST);
+}
 
 export const scenarios = [
   // a verdict: the mark picked deleted
-  { name: "verdict", before: async (page) => { await pick(page, "m1"); return centre(page, "#fx-del"); },
+  { name: "verdict", before: async (page) => { await pick(page, "m1"); return del(page); },
     act: (page, del) => tap(page, del), after: (page) => undo(page) },
-  { name: "undo", follows: "verdict", before: async (page) => { await pick(page, "m1"); await tap(page, await centre(page, "#fx-del")); await idle(page); },
+  { name: "undo", follows: "verdict", before: async (page) => { await pick(page, "m1"); await tap(page, await del(page)); await idle(page); },
     act: (page) => page.keyboard.press("Control+z") },
   { name: "select", before: async (page) => { await pick(page, "m1"); return markAt(page, "m2"); }, act: (page, at) => tap(page, at) },
-  { name: "drag", last: "drop", before: (page) => markAt(page, "m1"), act: (page, at, phase) => drag(page, at, [5, 4], phase), after: (page) => undo(page) },
-  { name: "sweep", before: async (page) => ({ marks: await Promise.all(Array.from({ length: 5 }, (_, k) => markAt(page, "m" + (k + 1)))), del: await centre(page, "#fx-del") }),
+  // the mark picked already, so the drag picks nothing, and each of the ten moves past what makes a press a drag
+  { name: "drag", last: "drop", before: async (page) => { await pick(page, "m1"); return markAt(page, "m1"); }, act: (page, at, phase) => dragMark(page, at, [50, 40], phase), after: (page) => undo(page) },
+  { name: "sweep", before: async (page) => ({ marks: await Promise.all(Array.from({ length: 5 }, (_, k) => markAt(page, "m" + (k + 1)))), del: await del(page) }),
     act: async (page, { marks, del }) => { for (const at of marks) { await tap(page, at); await idle(page); await tap(page, del); await idle(page); } },
     after: (page) => undo(page, 5) },
   { name: "zoom", before: async (page) => [await centre(page, "#zoom-in"), await centre(page, "#zoom-out")],
     act: (page, [zoomIn]) => tap(page, zoomIn), after: async (page, [, zoomOut]) => { await tap(page, zoomOut); await idle(page); } },
   { name: "pan", before: (page) => screenOf(page, 16, 12), act: (page, at) => drag(page, at, [-60, -40]), after: async (page, at) => { await drag(page, [at[0] - 60, at[1] - 40], [60, 40]); await idle(page); } },
   { name: "idle", act: (page) => frames(page, 10) },
-  { name: "leak", before: async (page) => ({ at: await markAt(page, "m1"), del: await centre(page, "#fx-del") }),
+  { name: "leak", before: async (page) => ({ at: await markAt(page, "m1"), del: await del(page) }),
     act: async (page, { at, del }) => { for (let k = 0; k < 2; k++) { await tap(page, at); await idle(page); await tap(page, del); await idle(page); await page.keyboard.press("Control+z"); await idle(page); } } },
 ];

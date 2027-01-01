@@ -3,9 +3,9 @@
 // sub-network it belongs to; then how the network branches at its points, and how evenly its vessels fill the field.
 // Plain data in, data out, so it can be tested without a browser.
 import * as Mo from '../model/model.js';
-import { branches, counted, stats, tissueRuns, withDamaged, withRadii } from './summary.js';
+import { branches, counted, stats, tissueRuns, withDamaged, withRadii } from './numbers.js';
 /** @import { Model, Point } from "../model/model.js" */
-/** @import { BranchEnd, Mask, Over, RadiusBranch, RadiusPoint, Stats } from "./summary.js" */
+/** @import { BranchEnd, Mask, Over, RadiusBranch, RadiusPoint, Stats } from "./numbers.js" */
 
 /** @typedef {Map<number, { to: number, length: number, b: RadiusBranch }[]>} Adjacency */
 /**
@@ -161,7 +161,7 @@ export function networks(m, { mask = [], damaged = [], zStepUm, cellUm = CELL_UM
   /** @type {{ [degree: string]: number }} */
   const degrees = { 1: 0, 2: 0, 3: 0, '4+': 0 };
   for (const [id, d] of Mo.degrees(m)) {
-    const p = /** @type {Point} */ (m.nodes.get(id));
+    const p = /** @type {Point} */ (Mo.nodesOf(m).get(id));
     if (d >= 1 && counted(m, mask, p.x, p.y)) degrees[d >= 4 ? '4+' : d]++;
   }
 

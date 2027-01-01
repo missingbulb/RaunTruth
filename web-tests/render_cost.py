@@ -136,7 +136,7 @@ def judged(now, base):
         why = b.get('why')
         if b.get('scales') and '1x' in s and '10x' in s:
             for p in flat(s['1x']):
-                if not scaled(p):
+                if not scaled(p) or kind(p) in unsteady:
                     continue
                 one, ten = flat(s['1x']).get(p), flat(s['10x']).get(p)
                 if one != ten:

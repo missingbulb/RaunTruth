@@ -16,14 +16,16 @@
  */
 /** @import { StudySummary } from "../study/study_contract.js" */
 const COLUMNS = ["image", "study", "counted_over", "measurement", "unit", "value", "n", "mean", "sd", "median", "min", "max"];
+// words a spreadsheet would work out as a formula, and run, where they are a study's or a file's own: all but a number
+const FORMULA = /^[=@\t\r]|^[+-](?!$|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$)/;
 /**
  * @param {unknown} v
  * @returns {string}
  */
 export const cell = (v) => {
   if (v == null || (typeof v === "number" && !Number.isFinite(v))) return "";
-  const t = typeof v === "number" ? String(Number(v.toPrecision(6))) : String(v);
-  return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  const t = typeof v === "number" ? String(Number(v.toPrecision(6))) : String(v).replace(FORMULA, "'$&");
+  return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 };
 
 // the CSV's text for a summary of the image `image` in the study `study`

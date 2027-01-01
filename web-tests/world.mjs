@@ -74,7 +74,7 @@
 //   world(browser, origin)              the world of a browser already launched
 //   foldersOn(drive)                    Drive's folders said as a test means them, on a Drive fake of its own
 //   standIn({ answers, rootDir })       the stand-in kit: TestStudy on a stand-in Drive, its open() (stand_in_drive.mjs)
-//   standInWorker({ runs })             the stand-in worker's script, in place of the study's Python
+//   standInWorker({ answers, runs })    the stand-in worker's script, in place of the study's Python
 //   modelBytes(doc)                     a model's file as the page writes it
 //   DRIVE_FILE                          Google's drive.file scope
 //   TAGGER                              the address of someone who may save a study's ground truth
@@ -90,6 +90,7 @@
 //   idle(page)                          until the page's own work has ended and been drawn
 //   orMissed(wait)                      a wait that may miss, saying so rather than failing
 //   untilHeard(fn, wake)                until fn, run in the test, gives something, looking again at each wake()
+//   panel(page, "tasks" | "summary" | "browser")  a study's panel in its own frame, acted on and read as the page is (page_panel.mjs)
 //   unsettled(page)                     the page's acts not waiting for its work to end
 //   bounded(what, () => call, o)        a call to the browser bounded, a hang naming it (page_bound.mjs)
 //   held()                              an answer held back, released when the test says (held.mjs)
@@ -156,7 +157,6 @@
 //   testStudyFile(file)                 a file of TestStudy's as the repo holds it
 //   studyModel(page, study)             the model a study's page holds, or null
 //   untilModeled(page, study, said)     that model once it holds one (and one said holds of)
-//   studySays(page, study, part)        another read of a study's own test surface
 //   focusedNow(page)                    the element holding the keyboard, kept() saying whether it still does
 import { driveIn, settingsOf } from "./fakes/google_drive.mjs";
 import { dropboxIn } from "./fakes/dropbox.mjs";
@@ -170,13 +170,14 @@ import { logKeptInTheBrowser } from "./fakes/log_storage.mjs";
 export { realWorldClock } from "./fakes/real_world_clock.mjs";
 import { pw, launch, keptContext, worldOf, atRest } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
-import { EARLY } from "./early_messages.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 import { record as recordMotions } from "./page_motions.mjs";
 import { CLIPBOARD } from "./engine.mjs";
 import { filePicker } from "./fakes/file_picker.mjs";
 import { googlePicker } from "./fakes/google_picker.mjs";
 export { check, mustHold, expecting, atRest, NETWORK_GONE } from "./harness.mjs";
 export { until, idle, orMissed, untilHeard } from "./page_until.mjs";
+export { panel } from "./page_panel.mjs";
 export { unsettled } from "./page_acts.mjs";
 export { bounded } from "./page_bound.mjs";
 export { held } from "./held.mjs";
@@ -415,7 +416,7 @@ export const look = (page, fn, arg) => page.evaluate(fn, arg);
 // a person's act made in the page, where no verb of Playwright's makes it, ending once the work it set off has
 export async function act(page, fn, arg) {
   const r = await page.evaluate(fn, arg);
-  await settled(page);
+  await settled(page.page?.() ?? page);
   return r;
 }
 
@@ -535,14 +536,12 @@ export const recordsKept = (page, name, store) => page.evaluate(([name, store]) 
 
 // every question the page asks from here on (a confirm, an alert) accepted
 export const acceptsDialogs = (page) => page.on("dialog", (d) => d.accept());
-// the model a study's page holds, as the study's own test surface gives it (window[study].model()), null for none yet;
+// the model the page holds for the study on show, null for none yet;
 // untilModeled: that model once it holds one, and, given said (a function of the model, or its source, run in the
 // page), one said holds of
-export const studyModel = (page, study) => page.evaluate((s) => window[s]?.model() ?? null, study);
-// another read of a study's own test surface (window[study][part](), e.g. its walk's place: current())
-export const studySays = (page, study, part) => page.evaluate(([s, p]) => window[s][p](), [study, part]);
-export const untilModeled = (page, study, said = () => true, o) =>
-  untilShown(page, `(() => { const m = window[${JSON.stringify(study)}]?.model(); return m && (${said})(m) ? m : null; })()`, undefined, o);
+export const studyModel = (page, _study) => page.evaluate(() => window.shellForTests?.watched?.get().model ?? null);
+export const untilModeled = (page, _study, said = () => true, o) =>
+  untilShown(page, `(() => { const m = window.shellForTests?.watched?.get().model; return m && (${said})(m) ? m : null; })()`, undefined, o);
 // the page's clock skipped ms ahead, as after the computer slept, its timers left as they were (Date.now)
 export const clockSkips = (page, ms) => page.evaluate((ms) => { const was = Date.now; Date.now = () => was() + ms; }, ms);
 // the instant of h:m:s on the device's clock, days before today
@@ -557,43 +556,43 @@ export async function focusedNow(page) {
     active: document.activeElement?.outerHTML.slice(0, 80) })) };
 }
 
-// The stand-in worker the page runs in place of the study's Python: it says the study ready as ANSWERS has it
-// (web-tests/test_study_runs.py's write_answers), answers a run from runs by the study's id where given, a call of a
-// study ANSWERS names live from that study's own Python (through /py, which standIn serves), and any other call with
-// ANSWERS' count and mask; an image handed it is kept as self.lastOpen. opensImages: it answers an image handed it as
-// opened, with ANSWERS' opened and its planes, rather than holding it for a call of the study's Python
-export const standInWorker = ({ runs = {}, opensImages = false } = {}) => EARLY + `
-const A = await (await fetch("answers.json")).json();
-const RUNS = ${JSON.stringify(runs)};
+// The stand-in the page runs in place of a study's Python: with answers, a file (web-tests/test_study_runs.py's
+// write_answers), it says the study ready as they have it, answers a run from runs by the study's id where given, a call
+// of a study they name live with what the study's own Python said (livePython, which standIn serves), and any other
+// call with their count and mask, the mask laid in the top left of an image of another size; with none, it never answers
+export const standInWorker = ({ answers, runs = {} } = {}) => pythonStandIn(answers && `
+const A = ${fs.readFileSync(answers, "utf8")}, RUNS = ${JSON.stringify(runs)};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-let id = new URL(self.location.href).searchParams.get("study");
-postMessage({ type: "ready", info: A.ready[id], heap: 0, files: 0, code: "standin0" });
-onmessage = async ({ data: m }) => {
-  if (m.type === "study") { id = m.id; postMessage({ type: "ready", info: A.ready[id], heap: 0, files: 0, code: "standin0" }); }
-  else if (m.type === "open") {
-    self.lastOpen = { name: m.name, bytes: new Uint8Array(m.bytes) };
-    if (${opensImages}) { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
-    else postMessage({ type: "held" });
-  }
-  else if (m.type === "call" && m.action === "run" && RUNS[id]) postMessage({ type: "result", action: "run", meta: RUNS[id], bytes: null, echo: m.echo });
-  else if (m.type === "call" && A.live?.includes(id)) try {
-    let s = ""; for (let k = 0; k < self.lastOpen.bytes.length; k += 32768) s += String.fromCharCode(...self.lastOpen.bytes.subarray(k, k + 32768));
-    const r = await (await fetch("/py", { method: "POST", body: JSON.stringify({ id, name: self.lastOpen.name, bytes: btoa(s), action: m.action, args: m.args, damaged: m.damaged }) })).json();
-    if (r.error) throw new Error(r.error);
-    const b = r.bytes == null ? null : bytes(r.bytes);
-    postMessage({ type: "result", action: m.action, meta: r.meta, bytes: b, echo: m.echo }, b ? [b.buffer] : []);
-  } catch (e) { postMessage({ type: "error", text: String(e.message || e) }); }
-  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
-};`;
+// a PNG's or a TIFF's width and height, off its header
+const sizeOf = (file) => {
+  const v = new DataView(file.buffer), order = v.getUint16(0), le = order === 0x4949;
+  if (v.getUint32(0) === 0x89504e47) return [v.getUint32(16), v.getUint32(20)];
+  if (!le && order !== 0x4d4d) return null;
+  const at = v.getUint32(4, le), tags = Array.from({ length: v.getUint16(at, le) }, (_, k) => at + 2 + 12 * k);
+  return [256, 257].map((tag) => { const t = tags.find((x) => v.getUint16(x, le) === tag); return v.getUint16(t + 2, le) === 3 ? v.getUint16(t + 8, le) : v.getUint32(t + 8, le); });
+};
+const laid = (mask, { W: w }, size) => {
+  if (!size) return mask;
+  const [W, H] = size, all = new Uint8Array(W * H);
+  mask.forEach((b, i) => { const x = i % w, y = Math.floor(i / w); if (b && x < W && y < H) all[y * W + x] = b; });
+  return all;
+};
+let size = null;
+postMessage({ type: "ready", info: A.ready[STUDY] });
+onmessage = ({ data: m }) => {
+  if (m.type === "open") { size = sizeOf(new Uint8Array(m.bytes)); postMessage({ type: "held" }); }
+  else if (m.action === "run" && RUNS[STUDY]) postMessage({ type: "result", meta: RUNS[STUDY] });
+  else if (m.args?.live) { const { error, meta, bytes: b } = m.args.live; postMessage(error ? { type: "error", text: error } : { type: "result", meta, bytes: b == null ? null : bytes(b) }); }
+  else postMessage({ type: "result", meta: A.count, bytes: laid(bytes(A.mask), A.opened, size) });
+};`);
 
 // The site served for a page test, a browser launched on it and its world: answers, the stand-in worker's (above), or
 // a worker that never answers; studies: the list of studies the site serves, a file of the test's; runs: the stand-in's
-// answers to a run, by study; opensImages: the stand-in's, as standInWorker takes it; serves: more addresses the test answers
+// answers to a run, by study; serves: more addresses the test answers
 // itself, as serveSite takes them
-export async function testWorld({ answers, studies, runs, opensImages, serves = {} } = {}) {
+export async function testWorld({ answers, studies, runs, serves = {} } = {}) {
   const asked = [], served = {
-    "/web/worker.js": answers ? standInWorker({ runs, opensImages }) : "",
-    ...(answers ? { "/web/answers.json": { file: answers } } : {}),
+    "/web/python_worker.js": standInWorker({ answers, runs }),
     ...(studies ? { "/web/studies.json": { file: studies } } : {}),
     ...serves,
   };
@@ -831,7 +830,7 @@ export function world(browser, origin) {
         // Python's heavy files served whole from jsDelivr, for a case that keeps or runs Python; else each comes empty
         keepsPython() { python = true; return device; },
         keepsItsLog() { keepsLog = true; return device; },
-        // TestStudy's view layer served to this device drawing in 3D as well as 2D, so a stack opens in 3D there
+        // TestStudy's logic served to this device as one drawing in 3D as well as 2D, so a stack opens in 3D there
         // (req/shell/study/viewer-choice)
         drawsTestStudyIn3d() { in3d = true; return device; },
         // each text the parts the selectors name show, while shown, kept from the page's first script (textsSaid())
@@ -895,9 +894,9 @@ export function world(browser, origin) {
               for (const s of sels) { const n = document.querySelector(s); if (n && !n.hidden) (window.textsSaid[s] ??= []).push(n.textContent); }
             }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
           }, texts);
-          for (const [file, body] of testStudyFiles) await ctx.route(`**/studies/teststudy/${file}`, (route) => route.fulfill({ contentType: "text/javascript", body }));
-          if (in3d) await ctx.route("**/studies/teststudy/web/model-view-layer/layer.js", (route) => route.fulfill({ contentType: "text/javascript",
-            body: fs.readFileSync(path.join(REPO, TEST_STUDIES, "teststudy/web/model-view-layer/layer.js"), "utf8").replace(/^export const on3d = false;$/m, "export const on3d = true;") }));
+          if (in3d && !testStudyFiles.some(([file]) => file === "web/logic.js")) testStudyFiles.push(["web/logic.js", testStudyFile("web/logic.js")]);
+          for (const [file, body] of testStudyFiles) await ctx.route(`**/studies/teststudy/${file}`, (route) => route.fulfill({ contentType: "text/javascript",
+            headers: { "Access-Control-Allow-Origin": "*" }, body: in3d && file === "web/logic.js" ? body.replace(/^export const on3d = false;$/m, "export const on3d = true;") : body }));
           for (const [id, keys] of served) studiesOf(ctx).edit(id, (m) => ({ ...m, ...keys }));
           for (const [address, answer] of answering) await ctx.route(address, (route) => route.fulfill(answer));
           for (const fn of hearing) ctx.on("request", (r) => fn(r.url()));

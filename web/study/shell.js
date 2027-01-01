@@ -1,29 +1,17 @@
-// The page's shell: it runs the study the address names (/<id>, the default at the bare address), and knows
-// none of them; the header's switcher offers the ones the build lists and swaps one in without a reload. What it gives a study, as shell in mount(shell): loading images (from the
-// computer or the remote store), Python (the study's own, run in worker.js), the viewer the study asks for,
-// the page's state its controls are drawn from (page: get, set, watch(key, fn, {signal}), or watch([keys], fn) for several), the status line and the busy screen, the steps whose button shines (step(key, done) for the study's own), the algorithm chosen among the study's own (algorithm: ready, key, title, on(fn)), the ground-truth tasks listed in the left bar (tasks), the keys of the actions its study.json declares (actions: handle, report) and the boxes' titles (boxDone(box, summary) once a box's task is done), a Markdown outline as HTML (outline(text)), an SVG element to draw over the image with (svg(tag, attrs)), every drag the study makes (drag, so Escape cancels it: req/shell/drag/escape), notices, the user's saved settings, downloads and ground-truth
-// submission; and around them the theme, the left bar, foldable boxes, the resources dialog (storage, memory,
-// network and CPU) and the version history.
-//
-// The study's hooks, all optional, returned from mount: ready(info) once its Python is loaded;
-// opening(name, source) when an image starts to load; opened(meta) once it is shown; result(action,
-// meta, bytes, echo) for each call; error() when Python failed; settled() a promise for the study's own
-// work still running, holds(message) while a result is not the last of its kind, and idle() once a held
-// button is free again; painter, a preview
-// painter for an image's bytes as they arrive; stored(key), what one of the study's browser keys holds, for the Storage tab:
-// {group: "settings", what} or {group: "images", image, what}, null for a key not its own; memory(), the
-// study's own large holdings for the Memory tab, [{name, what, size}]; and the viewer's hooks (viewer2d.js).
-// A listener a study adds outside its own panels takes shell.signal, which ends it when the study leaves.
+// The page's shell: it runs the study the address names (/<id>, the default at the bare address), and knows none of them;
+// the header's switcher offers the ones the build lists and swaps one in without a reload. The study's code, its logic, its
+// panels and its Python, runs in the sandbox (web/sandbox/), and what it asks of the page or is asked by it is a message: of
+// its state and its ground truth (sandboxed_state.js), of the image's view (sandboxed_view.js, sandboxed_stack.js) and of its
+// panels (panels.js). Around it the shell keeps the image open, the store, the theme, the left bar, foldable boxes, the
+// resources dialog (storage, memory, network and CPU) and the version history.
 "use strict";
 import { storedPart } from "../formats/vsi.js";
 import { drag, dragging, cancellable, whenCancellable } from "../base/drag.js";
-import { svgEl } from "../base/svg.js";
-import { looksOf, looksSheet, lookNow } from "../formats/looks.js";
-import { el, html, attrs, setHTML, nodeOf, fragment, parseDocument, trusted } from "../base/dom.js";
-import { keptChildren } from "../base/kept_children.js";
-import { put, redraw, redrawHTML, replaceChanged, replaceChangedHTML } from "../base/redrawn.js";
+import { looksOf, looksSheet } from "../formats/looks.js";
+import { el, html, attrs, setHTML, nodeOf, fragment } from "../base/dom.js";
+import { put, redraw, redrawHTML } from "../base/redrawn.js";
 import { viewer as viewer2d } from "./image/viewer2d.js";
-import { within, after, settle as settling } from "../base/pacing.js";
+import { within, after } from "../base/pacing.js";
 import { work } from "../base/pending.js";
 import { complete } from "../storage/study_layout.js";
 import { popup, menusIn } from "../base/placement.js";
@@ -56,6 +44,7 @@ import { CONNECTION, holdOwns } from "../base/connection.js";
 import { welcome, WELCOME } from "../shell/welcome.js";
 import { signInDialog } from "../shell/sign_in_dialog.js";
 import { guide } from "../shell/guide.js";
+import { SHELLS, anothers, isOld } from "./old_keys.js";
 import { actionLog, LOG_ENTRY, LOG_LABEL } from "../base/action_log.js";
 import { dbName } from "../base/client_log.js";
 import { problemReport } from "../shell/problem_report.js";
@@ -72,10 +61,11 @@ import { lockIcon } from "../models/lock.js";
 import { studyPlace, readFolders } from "../storage/study_root.js";
 import { readKept } from "../shell/remembered_files.js";
 import { imageStudyData } from "./image/image_study_data.js";
-import { openImage, inOrder } from "../formats/image_open.js";
+import { openImage } from "../formats/image_open.js";
 import { NotSupported } from "../formats/not_supported.js";
 import { emailFor } from "../shell/support_request.js";
 import { CORE, PYODIDE, NOT_HERE, SHORT, packagesOf } from "./python_files.js";
+import { studyPython } from "./study_python.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { actions } from "./actions.js";
 import { imageCursor } from "./image/cursor.js";
@@ -88,7 +78,7 @@ import { imageDialog, standingOf, STUDY_INDEX } from "../shell/image_dialog.js";
 import { DIRECTORY } from "../shell/study_directory.js";
 import { loadBox, LOCAL_RECENT, RECENT_TAGS } from "./image/load_box.js";
 import { FOLLOWS, THEME, TIPS, TIPS_OFF, SEEN_VERSION, MEMORY_TIP, UPDATE_BUBBLE, MOTION, RESOURCES, KEYS_LOOK, KEYS_SIZE, KEYS_CLEAR, REMOTE_LINK, RECENT } from "../base/follows.js";
-import { motionOn, showMotion, still, pauseOffscreen, timing } from "../base/motion.js";
+import { motionOn, showMotion, still, pauseOffscreen } from "../base/motion.js";
 import { tips, addTips, pageTips } from "../base/tips.js";
 import { idleTips } from "./image/idle_tips.js";
 import { tipPopup } from "./image/tip_card.js";
@@ -102,16 +92,23 @@ import { statusResources } from "./status_resources.js";
 import { REPO } from "../storage/github.js";
 import { imageAddress } from "../shell/image_address.js";
 import { hostLoad } from "../formats/package_host.js";
+import { studyFiles as sandboxFiles, studyRealm } from "../sandbox/realm.js";
+import { sandboxedStack } from "./sandboxed_stack.js";
+import { sandboxedState } from "./sandboxed_state.js";
+import { sandboxedView } from "./sandboxed_view.js";
+import { studyPanels } from "./panels.js";
+import { ended as unanswered } from "../sandbox/protocol.js";
 import layout from "../storage/study_layout.json" with { type: "json" };
 /** @import { Query } from "../shell/page.js" */
+/** @import { ViewerShell } from "./image/viewer2d.js" */
 /** @import { CallEnd } from "../shell/network_calls.js" */
-/** @import { StoreError, StoreSource, StoreFile } from "../storage/store_contract.js" */
+/** @import { StoreSource, StoreFile } from "../storage/store_contract.js" */
 /** @import { StudyIndex } from "../storage/study_root.js" */
 /**
- * @import { StudyShell, PartShell, StudyManifest, StudyJson, StudyHooks, PartHooks, PartName, StudyPageModule, StudyParts, PageValues, Json,
- *   ShellState as ShellFields, KeptFile, ImageSource, OpenedMeta, ResultMessage, OpenedMessage, WorkerAnswer, StudyTable, StudyViewer,
- *   ViewPatch, ShellView, Frozen, Watched, GtAction, StudyPhase } from "./study_contract.js"
- * @import { BridgeMessage, ServiceReply } from "./bridge.js"
+ * @import { StudyAnswers, StudyManifest, StudyJson, PageValues, Json,
+ *   ShellState as ShellFields, ImageSource, ResultMessage, OpenedMessage, StudyTable, StudyViewer,
+ *   Watched, StudyPhase } from "./study_contract.js"
+ * @import { PythonSaid, PythonStudy, StudyPython } from "./study_python.js"
  * @import { Viewing, StoreList, Route, Listed } from "./analysis/analysis_shell.js"
  * @import { ModelDoc } from "../models/model_file.js"
  */
@@ -120,30 +117,14 @@ import layout from "../storage/study_layout.json" with { type: "json" };
  * @typedef {ShellFields} ShellState
  */
 /**
- * Every hook the study hands over: its page module's and those its parts gave
- * @typedef {PartHooks<unknown, ModelDoc>} Hooks
+ * Every hook the study on show answers, its own image browser's among them
+ * @typedef {StudyAnswers<unknown, ModelDoc> & Partial<import("../shell/image_dialog.js").BrowserHooks>} AllHooks
  */
 /**
- * @typedef {StudyHooks & Hooks["channel-display"] & Hooks["model-view-layer"] & Hooks["model-edit-layer"]
- *   & Hooks["ground-truth-tasks"] & Hooks["context-menu"] & Hooks["image-browser"]} AllHooks
+ * What is said beside each message of Python's: how busy it is, and what it holds
+ * @typedef {{ busy?: { ms: number, since: number | null }, heap?: number | null, files?: number }} PythonNews
  */
-/**
- * What the worker says beside each message: whose study, how busy Python is, what it downloaded and holds
- * @typedef {{ study?: string, busy?: { ms: number, since: number | null }, net?: number, heap?: number, files?: number }} WorkerNews
- */
-/**
- * What went wrong in Python: its text for the status line; pyType, trace: a Python error's class and traceback; stack: the worker's; logged: already in the log
- * @typedef {{ type: "error", text: string, short?: string, ask?: string, offline?: boolean, pyType?: string, trace?: string, stack?: string, logged?: boolean }} ErrorMessage
- */
-/**
- * An error the worker met that nothing caught, described there
- * @typedef {{ type: "log-error", error: ReturnType<typeof import("../base/error_capture.js").describeError> }} LogErrorMessage
- */
-/**
- * @typedef {{ type: "ready", info: Json, code?: string | null, secs?: number }} ReadyMessage
- * @typedef {{ type: "busy" }} BusyMessage
- * @typedef {(BridgeMessage | ReadyMessage | ErrorMessage | LogErrorMessage | BusyMessage | (OpenedMessage & { images?: Uint8Array })) & WorkerNews} WorkerMessage
- */
+/** @typedef {(PythonSaid | (OpenedMessage & { images?: Uint8Array })) & PythonNews} WorkerMessage */
 /**
  * A step of the study's, in order (req/shell/steps)
  * @typedef {{ key: string, name: string, button?: string, done: boolean, action?: string }} Step
@@ -195,10 +176,9 @@ const { of: SYSTEM_CODES, codes } = storeCodes(systems.all);
 const log = actionLog({ codes, page: "study", store: remote.short, version: document.getElementById("site-version")?.title.replace(/^version /, "") });
 remote.tells((kind, v, system) => log.add(SYSTEM_CODES[system.kind][kind], v));
 log.watch();
-// the study's own log, its codes as its study.json declares them (req/shell/report/action-log)
-const studyLog = log.forStudy();
 const DEFAULT_STUDY = "viewer";
 // the browser keys the shell saves under; their names predate studies, and a user's saved state lives in them
+const TOGGLES = "rauntruth-model-toggles"; // {study: {key: on}}: the Model menu's toggles, each as last left
 const BARS = "rauntruth-bars-v1"; // {left}: the left bar's width in pixels (a right bar's, or whether it was collapsed, from before they went, is ignored)
 // "on" | "off": whether an image downloaded from the remote store is kept on this device
 const AUTO_SAVE = "rauntruth-drive-autosave";
@@ -336,17 +316,18 @@ function forgetReadSignedIn() {
 // the page's state: the shell's fields below, and whatever the study keeps beside them
 /** @type {ShellFields} */
 const st = { worker: null, H: 0, W: 0, um: null, umY: null, img: null, plain: null, zoom: 2, fileName: "", sha: "", source: null, heap: 0, files: 0,
-  ready: false, readyInfo: null, held: null, kept: null, busySince: 0, peeked: false, peek: null, pictured: null, notHere: false, unkept: false, failed: false };
+  ready: false, readyInfo: null, held: null, kept: null, busySince: 0, pictured: null, notHere: false, unkept: false, failed: false };
 // What the shell's controls are drawn from (page_state.js): image, the image open ({name, source, W, H, um, umY,
 // info, planes, channels, Z, spacing}: Z slices, spacing µm between them or null) or null; opening, the one being read ({name}) or null;
 // modelShown, whether the user has the model drawn over the image (req/shell/image/layers); imageView, the 2D viewer's view
-// over it, null or "alone" (the model alone, req/shell/image/views-2d); and the viewer's own fields.
-const page = pageState(/** @type {PageValues} */ ({ image: null, opening: null, modelShown: true, imageView: null, flat: false }), { changed: () => watched?.touch() });
+// over it, null or "alone" (the model alone, req/shell/image/views-2d); framed, whether the area being worked is alone in view;
+// and the viewer's own fields.
+const page = pageState(/** @type {PageValues} */ ({ image: null, opening: null, modelShown: true, imageView: null, flat: false, framed: false }), { changed: () => watched?.touch() });
 // the study's view state and its model, watched (watched_state.js): built as a study mounts, null between studies
 /** @type {ReturnType<typeof watchedState<{}, object>> | null} */
 let watched = null;
-// what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for Python's thread and
-// what it measures, which stay
+// what a study leaving leaves of the state: the shell's own fields, each as the page loaded, but for its Python and
+// what it measures, which stay for the study mounted again
 const SHELL_STATE = new Set(/** @type {(keyof ShellFields)[]} */ (Object.keys(st))), ST_LOADED = { ...st }, PYTHON_STATE = ["worker", "heap", "files", "busySince"];
 // the shell's own popups, placed as every popup is (req/shell/popups/placement): the header's (header.js), the list of recent images as
 // wide as its selector, and every other menu under its button, before the page as it loaded is taken
@@ -372,10 +353,43 @@ let studyCode = null;
 // said: the last thing the page said, {text, err}; loading: what the remote files dialog's thumbnails say while they
 // load, in its place unless that was an error (req/shell/drive/dialog)
 let /** @type {{ text: string, err: boolean, more?: import("../shell/status_line.js").More } | null} */ said = null, loading = "";
-const line = statusLine({ $, fixes: { "sign-in": () => storeUser.restore(), allow: () => signIn.allow() }, fixed: () => status("Ready.") });
+const line = statusLine({ $, fixes: { "sign-in": () => storeUser.restore(), allow: () => signIn.allow(), restart: async () => { if (realm?.now.state === "stopped") realm.restart(); pythonStopped = false; } }, fixed: () => status("Ready.") });
+// the study's code in the sandbox, for a study that runs there; once it stopped, the line says so until it is started
+// again, but for an error of the page's own (req/shell/study/sandbox/unanswering)
+/** @type {ReturnType<typeof studyRealm> | null} */
+let realm = null;
+// what that study draws over the stack in 3D
+/** @type {ReturnType<typeof sandboxedStack> | null} */
+let stack3d = null;
+// its state for that study's code (req/shell/study/sandbox/state), asking the realm once it is made
+/** @typedef {ReturnType<typeof sandboxedState> & { at: ReturnType<typeof studyRealm> | null, view: ReturnType<typeof sandboxedView> | null }} SandboxState view: what it draws over the image, once the study's parts are in */
+let sandboxed = /** @type {SandboxState | null} */ (null);
+// and its panels in frames of their own (req/shell/study/sandbox/panels)
+let framed = /** @type {ReturnType<typeof studyPanels> | null} */ (null);
+/** @returns {SandboxState} */
+function sandboxState() {
+  /** @type {SandboxState} */
+  const state = Object.assign(sandboxedState({ watched: () => /** @type {NonNullable<typeof watched>} */ (watched), gt: gtSession.api, makesTruth,
+    ask: async (role, kind, p) => { if (!state.at) throw unanswered("left"); return state.at.ask(role, kind, p); }, tell: (role, kind, p) => state.at?.tell(role, kind, p),
+    looks: () => state.view?.looks() ?? {}, toggles: menus.toggles, choices: menus.choices, algorithm: chosen, mask: () => ({ areas: summaryMasks.api.polygons(), damaged: summaryMasks.api.damaged() }), failed: (e, kind) => state.at?.failed(e, kind),
+    page: { step, status: (text) => status(text), busy: studyBusy, draws3d: logicDraws3d },
+    zoom3d: () => stack3d?.zoom() ?? null }), { at: /** @type {SandboxState["at"]} */ (null), view: /** @type {SandboxState["view"]} */ (null) });
+  return state;
+}
+// the algorithm chosen, the same object until another is
+let choice = /** @type {{ key: string, title: string } | null} */ (null);
+function chosen() {
+  const { key, title } = algorithms.api;
+  if (choice?.key !== key) choice = key ? Object.freeze({ key, title: title ?? "" }) : null;
+  return choice;
+}
+const STOPPED = "This study stopped answering.";
+// the study's Python stopped answering, which the line says too until its next start
+let pythonStopped = false;
 const counted = logPill({ $ });
 const say = () => {
   said ||= { text: $("#status").textContent, err: false };
+  if ((realm?.now.state === "stopped" || pythonStopped) && !said.err) return line(STOPPED, true, { fix: "restart" });
   if (loading && !said.err) line(loading, false); else line(said.text, said.err, said.more);
 };
 /**
@@ -393,17 +407,16 @@ function status(text, err, more = {}) {
 /** @param {string} lead @param {unknown} e */
 function failed(lead, e) { const { text, ...more } = failure(lead, e, { label: remote.label, words: remote.words }); status(text, true, more); }
 // the spinner and elapsed time shown while Python loads or works. look "scan": work over an image shows a
-// photocopier's light sweeping across it instead of the spinner; "peek": the image painting as it arrives
-// stays in view, the text in a pill below it
+// photocopier's light sweeping across it instead of the spinner
 /**
  * @param {boolean} on
  * @param {string} [text]
- * @param {"scan" | "peek" | null | false} [look]
+ * @param {"scan" | null | false} [look]
  */
 function busy(on, text, look) {
   st.busySince = on ? st.busySince || Date.now() : 0;
   $("#spin").classList.toggle("on", on); $("#busy").hidden = !on;
-  $("#busy").classList.toggle("scan", on && look === "scan"); $("#busy").classList.toggle("peek", on && look === "peek");
+  $("#busy").classList.toggle("scan", on && look === "scan");
   if (!on) return;
   $("#busy-text").textContent = text || $("#status").textContent;
 }
@@ -472,7 +485,7 @@ async function diskBarNow() {
 const showDisk = (/** @type {number} */ n) => showNumber($("#sb-disk"), sizeText(n));
 $("#sb-disk").onclick = () => usage("storage");
 
-const { showNumber, tabOn, usage, cpu, net, showResources } = statusResources({ $, remote, storageTab, ramList, readJSON, RESOURCES, writeJSON, memoryNow, still, sizeText, entry });
+const { showNumber, tabOn, usage, cpu, showResources } = statusResources({ $, remote, storageTab, ramList, readJSON, RESOURCES, writeJSON, memoryNow, still, sizeText, entry });
 // ---------- animations: on unless the user turned them off in the CPU tab (motion.js) ----------
 const motion = /** @type {HTMLInputElement} */ ($("#motion"));
 const drawMotion = () => { motion.checked = motionOn(); showMotion(); };
@@ -627,7 +640,7 @@ function drawSteps() {
 /** @type {{ [kind: string]: Waiter[] }} */
 const waiting = {};
 const kindOf = (/** @type {WorkerMessage} */ m) => (m.type === "result" ? "result:" + m.action : m.type);
-const until = /** @type {StudyShell["until"]} */ ((/** @type {string} */ kind) => /** @type {Promise<WorkerMessage>} */ (new Promise((ok, bad) => (waiting[kind] ||= []).push({ ok, bad }))));
+const until = /** @type {{ (kind: "opened"): Promise<OpenedMessage>, (kind: `result:${string}`): Promise<ResultMessage> }} */ ((/** @type {string} */ kind) => /** @type {Promise<WorkerMessage>} */ (new Promise((ok, bad) => (waiting[kind] ||= []).push({ ok, bad }))));
 // a wait that working() takes up a frame later: its failure counted as handled from the start, so the study leaving
 // within that frame is no uncaught error
 /** @type {<P extends Promise<unknown>>(p: P) => P} */
@@ -635,7 +648,7 @@ const taken = (p) => { p.catch(() => {}); return p; };
 /** @param {WorkerMessage} m */
 function settle(m) {
   if (m.type === "error") for (const w of Object.values(waiting)) w.splice(0).forEach((x) => x.bad(new Error(m.text)));
-  else if (waiting[kindOf(m)] && !study.holds?.(/** @type {WorkerAnswer} */ (m))) waiting[kindOf(m)].splice(0).forEach((x) => x.ok(m));
+  else if (waiting[kindOf(m)]) waiting[kindOf(m)].splice(0).forEach((x) => x.ok(m));
 }
 // a frame after the button is disabled, so it shows before the work holds the page
 const painted = () => /** @type {Promise<void>} */ (new Promise((ok) => requestAnimationFrame(() => after(0, ok))));
@@ -664,14 +677,16 @@ async function holding(btn, action) {
     // the study leaving ends the wait on purpose: nothing went wrong
     if (!(/** @type {{ cancelled?: boolean } | null | undefined} */ (e))?.cancelled) console.warn(e);
   } finally {
-    hold.disconnect(); btn.classList.remove("working"); btn.disabled = false; study.idle?.();
+    hold.disconnect(); btn.classList.remove("working"); btn.disabled = false;
   }
 }
 // The study's algorithm run (req/shell/processing/runner): each step its study.json names a Python action for, in order,
 // with the default algorithm, each waiting for the one before it to answer; the study's code may add to a call's
-// arguments (starting(action)), and hears each answer in its result hook as ever
+// arguments (starting(action, algorithm)), and hears each answer in its result hook as ever
 const runs = () => !!manifest?.phases.some((p) => p.action);
-const menus = imageMenus($);
+// the Model menu's toggles as the person left them, by study (req/shell/image/toolbar)
+const togglesKept = () => /** @type {{ [study: string]: import("./image/image_menus.js").Toggles }} */ (readJSON(TOGGLES));
+const menus = imageMenus($, { turned: () => watched?.touch(), keep: { read: (id) => togglesKept()[id] ?? {}, write: (id, on) => writeJSON(TOGGLES, { ...togglesKept(), [id]: on }) } });
 page.watch("analysis", (a) => menus.modelled(!!a && a !== "none"));
 async function runAlgorithm() {
   await algorithms.api.ready;
@@ -679,7 +694,7 @@ async function runAlgorithm() {
   if (!algorithm) return status("The study names no default algorithm, so nothing ran.", true);
   for (const p of /** @type {StudyManifest} */ (manifest).phases.filter((x) => x.action)) {
     studyBusy(true, /** @type {StudyManifest} */ (manifest).progress?.[/** @type {string} */ (p.action)] || `${p.name}…`);
-    const args = { ...((await study.starting?.(/** @type {string} */ (p.action))) || {}), algorithm };
+    const args = { ...((await study.starting?.(/** @type {string} */ (p.action), { key: algorithm, title: algorithms.api.title })) || {}), algorithm };
     const answered = taken(until(`result:${p.action}`));
     call(/** @type {string} */ (p.action), args);
     // a step that fails ends the run: the page has said why, on the status line, as for any of Python's errors
@@ -751,15 +766,18 @@ async function keepPythonNow() {
   }
 }
 const notHere = () => { st.notHere = true; status(SHORT[NOT_HERE], false, { full: NOT_HERE }); };
-// Python's thread, on the study the address names, in place of any before it
+// the study's Python, in place of any before it
 function pythonWorker() {
-  st.worker?.terminate();
+  endPython();
+  pythonLoads(true);
+  st.heap = null; // its memory, unknown until it says
+  st.worker = studyPython(/** @type {PythonStudy} */ (manifest), onWorker);
+}
+// Python shut down, whatever it is doing, with what it held; what it was asked is over
+function endPython() {
+  st.worker?.end(); pythonLoads(false); pythonStopped = false;
   for (const asked of pyCalls.splice(0)) asked.end();
-  st.heap = null; // Python's memory, unknown until it says (Python not started holds none)
-  st.worker = new Worker("worker.js?study=" + encodeURIComponent(studyOf(location)), { type: "module" });
-  st.worker.onmessage = (e) => onWorker(e.data);
-  st.worker.onerror = (e) => { log.error({ name: "WorkerError", message: e.message || "Python stopped.", stack: e.filename ? `at ${e.filename}:${e.lineno}:${e.colno}` : "" }, { src: "worker" }); onWorker({ type: "error", text: e.message || "Python stopped.", logged: true }); };
-  st.worker.onmessageerror = () => log.error({ name: "MessageError", message: "a message from Python could not be read" }, { src: "worker" });
+  Object.assign(st, { worker: null, held: null, ready: false, failed: false, heap: 0, files: 0 });
 }
 // What the study keeps of the image opened from its store (req/shell/data/annotations): its tags (req/shell/image/file-info),
 // from its study index, the one kept on this device offline, and the study's areas (req/shell/data/damaged,
@@ -801,26 +819,22 @@ function readAreasOf(source) {
 }
 // the calls of Python's waiting for that read, in the order asked
 let posting = Promise.resolve(), waitingToPost = 0;
-// one of the study's Python actions; its answer reaches the study's result hook. Python starts with the first, and is
+// one of the study's Python actions; its answer reaches the study's logic. Python starts with the first, and is
 // handed the image's file as it is stored before any (req/shell/python/file-bytes)
-/**
- * @param {string} action
- * @param {object} [args]
- * @param {unknown} [echo]
- */
-function call(action, args, echo) {
-  if (!st.worker) { pythonLoads(true); pythonWorker(); }
+/** @param {string} action @param {object} [args] */
+function call(action, args) {
+  // one still at work for a study the person left, or in a loop there, is not waited for
+  if (!st.worker || pyCalls.some((asked) => asked.left)) pythonWorker();
   pyCalls.push({ end: work.begin(`Python ${action}`), left: false });
-  const worker = /** @type {Worker} */ (st.worker);
+  const worker = /** @type {StudyPython} */ (st.worker);
   const post = () => {
     if (worker !== st.worker) return;
     if (st.kept && st.held !== st.kept) {
-      const bytes = st.kept.bytes.slice(0);
-      worker.postMessage({ type: "open", name: st.kept.name, bytes }, [bytes]);
+      worker.open(st.kept.name, st.kept.bytes);
       st.held = st.kept;
     }
     // the study's damaged areas of the image, for the study's Python to leave out (req/shell/data/damaged)
-    worker.postMessage({ type: "call", action, args, echo, damaged: summaryMasks.api.damaged() });
+    worker.call(action, args, summaryMasks.api.damaged());
   };
   if (!reading && !waitingToPost) return post();
   // Python is handed the image's damaged areas only once they are read (req/shell/data/damaged)
@@ -833,7 +847,7 @@ function call(action, args, echo) {
 const started = [];
 function pythonReady() {
   if (st.ready) return Promise.resolve();
-  if (!st.worker) { pythonLoads(true); pythonWorker(); }
+  if (!st.worker) pythonWorker();
   return /** @type {Promise<void>} */ (new Promise((ok, bad) => started.push({ ok, bad })));
 }
 // the run a batch waits on, ended by this when Python answers it with an error
@@ -867,12 +881,9 @@ function onWorker(m) {
   if (asked?.left) { statusBar(); return ended(m); }
   if (m.heap != null) { st.heap = m.heap; st.files = m.files || 0; }
   if (m.busy) cpu.py = m.busy;
-  if (m.net != null) net.worker = m.net;
-  // a late answer for a study that has left, or a word from one still coming in
-  if (m.study && m.study !== manifest?.id) { statusBar(); return ended(m); }
   // the page opens images itself (req/shell/image/open): Python only holds the file
   if (m.type === "opened") return statusBar();
-  if (m.type === "log-error") return log.error(null, { src: "worker", s: "st", described: m.error });
+  if (m.type === "stopped") return pythonGone();
   handle(m); settle(m); statusBar(); ended(m);
 }
 const ended = (/** @type {WorkerMessage} */ m) => (m.type === "result" || m.type === "error") && unloadIfDone();
@@ -880,8 +891,16 @@ const ended = (/** @type {WorkerMessage} */ m) => (m.type === "result" || m.type
 // memory freed, and the next call starts it again and hands it the image again
 function unloadIfDone() {
   if (!unloading.checked || !st.worker || pyCalls.length) return;
-  st.worker.terminate(); pythonLoads(false);
-  Object.assign(st, { worker: null, held: null, ready: false, heap: null, files: 0 });
+  endPython(); st.heap = null;
+  statusBar();
+}
+// Python stopped answering: what it was asked is over, and the next thing asked starts it again
+function pythonGone() {
+  const e = new Error(STOPPED);
+  for (const w of started.splice(0)) w.bad(e);
+  runFailed?.(e); settle({ type: "error", text: STOPPED });
+  endPython(); pythonStopped = true;
+  status(STOPPED, true, { fix: "restart" });
   statusBar();
 }
 /** @param {WorkerMessage} m */
@@ -889,28 +908,20 @@ function handle(m) {
   if (m.type === "progress") status(m.text);
   else if (m.type === "error") {
     // the request that failed is over: its button can be pressed again
-    study.error?.();
     if (!st.ready) { st.failed = true; pythonLoads(false, true); }
     for (const w of started.splice(0)) w.bad(new Error(m.text));
     runFailed?.(new Error(m.text));
     // what being offline stops is said plainly: the online icon already says why (req/shell/offline/default)
     // what failed, whole: Python's traceback or the worker's stack, the study's part where it was the study's
-    if (!m.offline && !m.logged) log.error({ name: m.pyType ? "PythonError" : "WorkerError", type: m.pyType, message: m.trace || m.text, stack: m.stack || "" }, { src: m.pyType ? "python" : "worker", s: "st" });
+    if (!m.offline) log.error({ name: m.pyType ? "PythonError" : "WorkerError", type: m.pyType, message: m.trace || m.text, stack: m.stack || "" }, { src: m.pyType ? "python" : "worker", s: "st" });
     if (m.offline) status(SHORT[m.text] ?? m.text, false, { full: m.text }); else status(m.short ?? "Error: " + m.text, true, { logged: true, full: "Error: " + m.text, ask: m.ask });
     if (OUT_OF_MEMORY.test(m.text)) memoryTip(true);
   } else if (m.type === "ready") {
-    st.ready = true; st.readyInfo = m.info; studyCode = m.code ?? null; pythonLoads(false);
+    st.ready = true; st.readyInfo = m.info; studyCode = m.code; pythonLoads(false);
     for (const w of started.splice(0)) w.ok();
-    study.ready?.(m.info); statusBar(); diskBar();
+    statusBar(); diskBar();
   } else if (m.type === "result") {
-    study.result?.(m.action, m.meta, m.bytes, m.echo);
-  } else if (m.type === "ask") {
-    // a version asking for a service only the page has: the study answers it ({meta, bytes}), and the version goes on
-    const worker = st.worker, reply = (/** @type {ServiceReply} */ r) => worker?.postMessage(r, r.bytes ? [r.bytes.buffer] : []);
-    Promise.resolve().then(() => /** @type {NonNullable<AllHooks["serve"]>} */ (study.serve)(m.service, m.meta, m.bytes))
-      .then((r) => reply({ type: "reply", value: r?.meta ?? null, bytes: r?.bytes ?? null }),
-        (e) => reply({ type: "reply", error: String(/** @type {Error | null | undefined} */ (e)?.message || e) }));
-
+    study.result?.(m.action, m.meta, m.bytes);
   }
 }
 // the image the page has read, shown: in the page's state, the viewer, the steps and the study
@@ -928,7 +939,6 @@ function imageOpened(m) {
   status("Image loaded."); // the study's opened hook says what comes next, if anything
   summaryMasks.opened(); readAreasOf(st.source);
   truth.draw();
-  study.opened?.(m.meta);
   // annotation mode lasts as long as the image: this one is in it only when the choice that entered it brought it here
   const resumed = resume; resume = null;
   if (!resumed) { annotating = false; route = null; editBase = null; }
@@ -952,7 +962,7 @@ function imageOpened(m) {
 const { tip, closeTip } = tips({ readJSON, writeJSON });
 
 // ---------- loading ----------
-const { loadButton, loadHolder, noteSha, remember, recentHere, recentAll, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, remote, readJSON, page, st, peek, status, storeUser, restudyHeld: unloadImageHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds,
+const { loadButton, loadHolder, noteSha, remember, recentHere, recentAll, agoTag, agoWords, showRecent, placeLoad } = loadBox({ $, remote, readJSON, page, st, status, storeUser, restudyHeld: unloadImageHeld, closeTip, writeJSON, noteJSON, truth, standing, notice, drawSteps, keptIds,
   // read only while a study is on show
   get manifest() { return /** @type {StudyManifest} */ (manifest); }, get openBytes() { return openBytes; }, get openRemote() { return openRemote; },
   get gtSession() { return gtSession; }, get offlineCopy() { return offlineCopy; }, get putTruthTag() { return putTruthTag; },
@@ -978,14 +988,13 @@ async function openNow(name, bytes, source) {
   const kept = st.kept = { name, source, bytes };
   tasks.tagging(false);
   summaryCsv.clear(); summaryMasks.left();
-  study.opening?.(name, source);
   st.sha = await sha256(storedPart(bytes));
   if (remote.owns(source)) noteSha(/** @type {StoreSource} */ (source).id, st.sha);
   page.set({ opening: { name } }); statusBar();
   /** @type {StudyViewer} */ (view).clear();
-  busy(true, "Reading the image…", st.peeked && "peek");
+  busy(true, "Reading the image…");
   let im;
-  try { im = inOrder(await openImage(bytes, /** @type {StudyManifest} */ (manifest).view || {}), study.order); } catch (e) {
+  try { im = await openImage(bytes, /** @type {StudyManifest} */ (manifest).view || {}); } catch (e) {
     busy(false); page.set({ opening: null });
     return onWorker({ type: "error", short: ofFile(name, "could not be opened"), text: `${name} could not be read: ${/** @type {Error} */ (e).message || e}`,
       ...(e instanceof NotSupported ? { ask: emailFor(e.what) } : {}) });
@@ -999,12 +1008,6 @@ async function openNow(name, bytes, source) {
 async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-// a painter for the image's bytes as they arrive, shown until the page's own drawing replaces it; the study's,
-// when it has one
-function peek() {
-  st.peeked = false;
-  return study.painter ? /** @type {StudyViewer} */ (view).preview(study.painter) : () => false;
-}
 // settings retired: from before each study loaded from one place (req/shell/load/from), and the folders listed and the
 // links pasted per study from before Open Image picked by tag (req/shell/drive/dialog), and Show thumbnails, the thumbnails
 // now always shown (req/shell/account/settings)
@@ -1012,9 +1015,19 @@ const RETIRED_LISTINGS = "nor-drive-listings";
 const RETIRED_LINKS = "nor-drive-links";
 const RETIRED_THUMBS = "rauntruth-drive-thumbs";
 try { for (const k of ["nor-load-source", "nor-role", RETIRED_LISTINGS, RETIRED_LINKS, RETIRED_THUMBS]) localStorage.removeItem(k); } catch { /* nothing kept */ }
+// what study own kept in this browser before, by its study.json's keeps (req/shell/ground-truth/old-stores): nothing where the
+// other studies are not known, whose keys it may name
+function forgetOld(/** @type {string} */ own, /** @type {readonly string[]} */ old) {
+  const studies = selector.listed.map((s) => s.id), whose = { own, studies, shells: [SHELLS, ...Object.keys(OWN_SETTINGS), summaryMasks.startOf(own)] };
+  if (!studies.length) return;
+  const wrong = old.filter((o) => anothers(o, whose));
+  if (wrong.length) console.warn(`an old key the study names may be another's, so it stays: ${wrong.join(", ")}`);
+  const its = old.filter((o) => !wrong.includes(o));
+  try { for (const k of Object.keys(localStorage)) if (its.some((o) => isOld(k, o))) localStorage.removeItem(k); } catch { /* nothing kept */ }
+}
 // no image open, and Python, if it holds it, letting it go
 function dropImage() {
-  if (st.held && st.worker) st.worker.postMessage({ type: "close" });
+  if (st.held && st.worker) st.worker.close();
 
   Object.assign(st, { kept: null, held: null, fileName: "", source: null, sha: "", um: null, umY: null });
   page.set({ image: null, opening: null });
@@ -1030,7 +1043,7 @@ function restudy(again = true) {
     dropImage();
     leaveStudy();
     try { await mountStudy(id); } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
-    if (ready) { st.ready = true; st.readyInfo = readyInfo; study.ready?.(readyInfo); }
+    if (ready) { st.ready = true; st.readyInfo = readyInfo; }
     statusBar(); status(READY);
     if (image) await openBytes(image.name, image.bytes, image.source);
     if (ruler && st.kept?.name === image?.name) view?.rulerBack(ruler);
@@ -1090,10 +1103,10 @@ const putTruthTag = (tag, g) => {
   Object.assign(tag.dataset, { help: title, state });
 };
 
-const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, remoteDialog, imageBrowser } = imageDialog({ $, remote, readJSON, writeJSON, peek, remember, picture, tip, openBytes, busy, page, showImage, idOf, sizeText,
+const { throttle, throttled, openRemote, openRecent, openStored, remoteLeft, reopenRemote, remoteDialog, ownBrowser } = imageDialog({ $, remote, readJSON, writeJSON, remember, picture, tip, openBytes, busy, idOf, sizeText,
   thumbUrl, keptIds, recentHere, RECENT, place, agoTag, agoWords, truth, standing, storeUser, say, turning,
   // read only while a study is on show
-  get manifest() { return /** @type {StudyManifest} */ (manifest); }, get offlineCopy() { return offlineCopy; }, get view() { return view; }, get loading() { return loading; },
+  get manifest() { return /** @type {StudyManifest} */ (manifest); }, get offlineCopy() { return offlineCopy; }, get loading() { return loading; },
   set loading(v) { loading = v; }, get base() { return base; }, get study() { return study; },
   get studyIn() { return studyIn; }, opens: true });
 
@@ -1110,6 +1123,7 @@ const OWN_SETTINGS = {
   [RECENT_TAGS]: "Each recent image's lock and tags as last read, shown at once",
   [STUDY_INDEX]: "Each study's index of its images as last read, for working offline",
   ...Object.fromEntries(systems.all.flatMap((s) => [[s.wait.key, `Wait after ${s.short} downloads were throttled`], ...Object.entries(s.keeps ?? {})])),
+  [TOGGLES]: "Each study's Model menu, its toggles as you left them",
   [TIPS]: "Tips you closed",
   [TIPS_OFF]: "Tips in the empty viewer turned off",
   [SEEN_VERSION]: "Version you saw last",
@@ -1182,11 +1196,7 @@ async function inventory() {
       } else sectionOf(masked.study).entries.push({ kind: "selections", name: masked.image, what: "Your selections: summary mask", size: bytesOf(k), del: () => drop(k), held: true, ask: true });
       continue;
     }
-    const s = study.stored?.(k);
-    if (s && s.group === "images") {
-      const im = selections.get(s.image) || { name: s.image, whats: new Set(), keys: [], size: 0 };
-      im.whats.add(s.what); im.keys.push(k); im.size += bytesOf(k); selections.set(s.image, im);
-    } else if (s) settings += bytesOf(k);
+    if (study.stored?.(k)) settings += bytesOf(k);
     else overhead += bytesOf(k);
   }
   // a draft of ground truth kept in IndexedDB joins its image's selections, in its study's section (req/shell/ground-truth/save-draft)
@@ -1365,15 +1375,21 @@ const settingsHere = () => (signIn.signedIn() ? [...signIn.settings.joined().map
   .map(({ p, on }) => ({ id: p.id, ...personWords(p), on }));
 // the settings kept here of everyone but who the page shows, each to be forgotten
 const OF = "settings-of:";
+// the Model menu's toggles of the study on show, in its own words, where it has any for them (its study.json's keeps)
+const TOGGLES_OF = "toggles-of:";
+const togglesListed = () => {
+  const words = manifest?.keeps?.toggles, id = manifest?.id ?? "", on = togglesKept()[id];
+  return words && on ? [{ key: TOGGLES_OF + id, label: words, size: sizeText(2 * JSON.stringify(on).length) }] : [];
+};
 const othersKept = () => signIn.settings.others().filter((p) => p.accounts.length).map((p) => ({ key: OF + p.id, label: `Settings of ${personWords(p).name}`, size: "" }));
 function deviceSettings() {
   /** @type {string[]} */
   let keys = [];
   try { keys = Object.keys(localStorage); } catch { /* no storage */ }
   return /** @type {{ key: string, label: string, size: string }[]} */ (keys.map((k) => {
-    const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && ![...companies.map((c) => c.key), SETTINGS_FILES, AUTO_SAVE, WELCOME, APP_ASKED].includes(k) ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? /** @type {NonNullable<ReturnType<NonNullable<AllHooks["stored"]>>>} */ (/** @type {NonNullable<AllHooks["stored"]>} */ (study.stored)(k)).what : null;
+    const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && ![...companies.map((c) => c.key), TOGGLES, SETTINGS_FILES, AUTO_SAVE, WELCOME, APP_ASKED].includes(k) ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k);
     return label && { key: k, label, size: sizeText(bytesOf(k)) };
-  }).filter(Boolean).concat(log.bytes() ? [{ key: LOG_ENTRY, label: LOG_LABEL, size: sizeText(log.bytes()) }] : [], othersKept())).sort((a, b) => a.label.localeCompare(b.label));
+  }).filter(Boolean).concat(log.bytes() ? [{ key: LOG_ENTRY, label: LOG_LABEL, size: sizeText(log.bytes()) }] : [], togglesListed(), othersKept())).sort((a, b) => a.label.localeCompare(b.label));
 }
 // Settings (req/shell/account/settings): the settings that follow the user, as the shell keeps them, and those kept on this device only
 const sampled = sampleKeys(), sampleStage = el("div", { className: "keys-sample" });
@@ -1425,6 +1441,7 @@ const settings = settingsDialog({
   set: (k, v) => {
     // the log listed is the Study page's; Study Setup's goes with it
     if (k === LOG_ENTRY) { if (v === null) { log.clear(); try { indexedDB.deleteDatabase(dbName("setup")); } catch { /* none kept */ } } return; }
+    if (k.startsWith(TOGGLES_OF)) { if (v === null) { const { [k.slice(TOGGLES_OF.length)]: _, ...left } = togglesKept(); writeJSON(TOGGLES, left); } return; }
     if (k.startsWith(OF)) { if (v === null) signIn.settings.forget(k.slice(OF.length)); return; }
     try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode: this page only */ }
     signIn.changed(k);
@@ -1481,7 +1498,7 @@ const icon = (/** @type {string} */ name, /** @type {string} */ cls = "") => {
 // listedFor: what the store has said of the image open, by its SHA-256: found, what it holds of the image or null for none, once its
 // opening asked; locked, whether its owner locked its model; a save, or another opening, lets it go
 let listing = 0, /** @type {Listed | null} */ listedFor = null;
-const { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, remote, icon, outline, status, failed, REPO, signIn: user, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
+const { drawAnnotate, wantList, lookEarly, tasks, drawWaiting, algorithms, runsFirst, drawDownloads, saveTable, submitTruth, othersModel, startAnalysis, loadCommon, clearAnnotations } = analysisBox({ $, remote, icon, outline, status, failed, REPO, signIn: user, st, truth, stageAllows, showBoxes, log, restudyHeld, editing, page, makesTruth, drawSteps, notice, readJSON,
   writeJSON, noteSaved, savedHere, maySave, mayManage, readStage, step, working, saveFile, drawEdges, drawMode, analysisNow, calls,
   holdView: (on, text) => busy(on, text), held: (patch) => { if ("tagging" in patch) menus.framing(framing()); watched?.setByShell(patch); }, get manifest() { return manifest; }, get steps() { return steps; },
   get view() { return view; }, get memberIds() { return selector.memberIds; },
@@ -1745,7 +1762,7 @@ addEventListener(CONNECTION, (e) => {
   offlineCopy.keepSite().then(diskBar, () => {});
   if (!st.worker) keepPython();
   if (!st.failed || st.ready || !st.worker || !manifest) return;
-  st.failed = false; status("Loading Python in the background…"); pythonLoads(true);
+  status("Loading Python in the background…");
   pythonWorker();
 });
 function swap() {
@@ -1766,21 +1783,19 @@ function swap() {
     annotating = false; route = null; resume = null; editBase = null;
     dropImage();
     leaveStudy();
+    // a study's Python is its own: the one coming in may find nothing of the one leaving
+    endPython();
     try {
       await mountStudy(id, read);
     } catch (e) { return status("Error: " + (/** @type {Error} */ (e).message || e), true); }
     status(READY);
-    // Python, not started, starts on this study at its first Run; its files are kept meanwhile
-    if (!st.worker) return keepPython();
-    pythonLoads(true);
-    st.worker.postMessage({ type: "study", id: /** @type {StudyManifest} */ (manifest).id });
+    // its Python starts at its first Run; its files are kept meanwhile
+    return keepPython();
   });
 }
 
-// the study's panels, put into the shell's slots, its templates, by name, and its stylesheet: what leaves with it
-let lifetime = new AbortController(), /** @type {ChildNode[]} */ mounted = [], /** @type {Map<string, HTMLTemplateElement>} */ templates = new Map(),
-  /** @type {HTMLLinkElement[] | null} */ css = null;
-// its panels go into the shell's slots, its stylesheet beside the shell's, then its module mounts
+// what leaves with the study on show
+let lifetime = new AbortController();
 // counted as the page's work until the study is in, its steps drawn
 let studyIn = Promise.resolve();
 // read: its study.json's answer, where the caller has it already; address: whether the address's image is opened once it is in
@@ -1832,42 +1847,12 @@ async function mountNow(id, read, address = false) {
   document.title = manifest.title; $("#title").textContent = manifest.title; selector.showIcon($("#title-icon"), id, manifest.icon); selector.markCurrent();
   // the study's article (req/shell/study/article)
   showArticle($, manifest);
-  log.study(manifest.id, manifest.logCodes); log.add("study.open", manifest.id);
+  log.study(manifest.id); log.add("study.open", manifest.id);
   /** @type {HTMLLinkElement} */ ($("#favicon")).href = manifest.icon ? base + manifest.icon : new URL("../icon.svg", import.meta.url).href;
-  // the study's page module and its parts (req/shell/study/parts), each module naming the panels and stylesheet it adds,
-  // files beside it: the page module's first, then each part's, in the parts' order
-  // a study's page module declares its view state (req/shell/study/watched); one that declares none is refused, as a part
-  // with no slot is, and the study opens with no page code of its own
-  /** @type {StudyPageModule<{}, object, GtAction, ModelDoc>} */
-  let pageModule = await own.page;
-  if (!("viewState" in pageModule)) {
-    console.warn(`the study's page module declares no viewState: ${manifest.page}`);
-    pageModule = { viewState: {} };
-  }
-  const parts = pageModule.parts || {};
-  for (const part of Object.keys(parts)) if (!PARTS[/** @type {PartName} */ (part)]) console.warn(`the study names a part the shell has no slot for: ${part}`);
-  css = webOf(pageModule).filter((w) => w.style).map((w) => {
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = base + w.dir + w.style; document.head.append(l); return l;
-  });
-  const panelsOf = await Promise.all((await own.panels).map(async (r) => parseDocument(trusted(await r.text()))));
-  for (const panels of panelsOf) {
-    for (const t of /** @type {NodeListOf<HTMLTemplateElement>} */ (panels.querySelectorAll("template[data-slot]"))) {
-      const nodes = [...document.importNode(t.content, true).childNodes];
-      for (const n of nodes) if (n.nodeType === 1) /** @type {HTMLElement} */ (n).dataset.studyPanel = "";
-      // a docked panel goes to the corner it names (req/shell/image/screen-layers)
-      if (t.dataset.slot === "docked") for (const n of nodes) { if (n.nodeType === 1) screen.dock(/** @type {HTMLElement} */ (n), /** @type {string} */ (/** @type {HTMLElement} */ (n).dataset.dock)); }
-      else $(`slot-here[data-slot-for="${t.dataset.slot}"]`).before(...nodes);
-      mounted.push(...nodes);
-    }
-    for (const t of /** @type {NodeListOf<HTMLTemplateElement>} */ (panels.querySelectorAll("template[data-template]"))) {
-      if (templates.has(/** @type {string} */ (t.dataset.template))) console.warn(`the study names two templates "${t.dataset.template}"; the first is kept`);
-      else templates.set(/** @type {string} */ (t.dataset.template), t);
-
-    }
-  }
-  if (panelsOf.length) menusIn(document);
+  // its code, as text for the sandbox (req/shell/study/sandbox)
+  const files = await own.sandbox;
   // the toolbar's Model menu, what the study declares (req/shell/image/toolbar)
-  menus.draw({ model: manifest.modelMenu, annotating: makesTruth(), picture: own.picture ?? undefined });
+  menus.draw({ study: id, model: manifest.modelMenu, annotating: makesTruth(), picture: own.picture ?? undefined });
   menus.framing(framing());
   drawViews();
   studyBoxes();
@@ -1875,9 +1860,8 @@ async function mountNow(id, read, address = false) {
   // one viewer for every study, the 2D viewer with the 3D view over it for a stack (req/shell/study/viewer-choice)
   view ||= viewer3d(shell, viewer2d(shell, { zoomed: (zoom) => watched?.setByShell({ zoom }) }));
   view.active?.(true);
-  // a stack opens in 3D where one of the study's layers draws there, or the study has none
-  const layers = /** @type {PartName[]} */ (["model-view-layer", "model-edit-layer"]).map((p) => parts[p]).filter(Boolean);
-  draws3d = !layers.length || layers.some((l) => /** @type {NonNullable<typeof l>} */ (l).on3d);
+  // a stack opens in 3D until the study's logic says it draws over none there
+  draws3d = true;
 
   // a study whose settings name no channels has those each image's file names (req/shell/study/settings)
   view.channels(manifest.channels ?? []);
@@ -1885,11 +1869,19 @@ async function mountNow(id, read, address = false) {
   keys.mount(manifest.actions, lifetime.signal);
   idle.study(manifest);
   studyCursor.mount(manifest.cursors, lifetime.signal);
-  gtSession.mount(own.actions ? await own.actions : null);
+  const keeps = manifest.keeps ?? {};
+  forgetOld(manifest.id, keeps.old ?? []);
+  const asked = sandboxed = sandboxState(), m = manifest;
+  const panels = framed = studyPanels({ $, has: /** @type {("tasks" | "summary" | "browser")[]} */ (Object.keys(manifest.panels ?? {})), keys, cursor: studyCursor, tasks, area, view: () => view, page, picture: () => st.plain, summary: summaryCsv.api, tables: (list) => { studyTables = list; drawDownloads(); }, saveTable, views, browser: ownBrowser,
+    submitTruth: ({ fromStore, ...checks }) => submitTruth(fromStore ? { ...checks, items: [...checks.items, { level: "warn", ok: !!st.source && remote.owns(st.source), text: `Only images from ${remote.label} can be uploaded` }] } : checks),
+    kept: { read: () => /** @type {object} */ (keeps.settings ? readJSON(keeps.settings.key) : {}), write: (v) => { if (keeps.settings) writeJSON(keeps.settings.key, v); } },
+    algorithm: algorithms.api, looks: looksStyle, tell: (role, kind, p) => asked.at?.tell(role, kind, p), ask: async (role, kind, p) => asked.at?.ask(role, kind, p), signal: lifetime.signal });
+  gtSession.mount(manifest.groundTruth?.actions ? asked.truth : null);
   // the study is drawn from the watched state, told of each change to the log before any other listener hears it
-  watched = watchedState({ model: gtSession.api.model, blank: nothingYet, read: () => (viewing ? /** @type {null} */ (gtSession.modelOf(viewing.doc)) : null), page: page.values, declared: pageModule.viewState, signal: lifetime.signal });
+  watched = watchedState({ model: gtSession.api.model, blank: nothingYet, read: () => (viewing ? /** @type {null} */ (gtSession.modelOf(viewing.doc)) : null), page: page.values, signal: lifetime.signal });
   watched.setByShell({ zoom: st.zoom, tagging: tasks.tagging(), areas: tasks.areas.count() });
   gtSession.api.on((m, why, action) => /** @type {NonNullable<typeof watched>} */ (watched).logged(why, action), lifetime.signal);
+  algorithms.api.on(watched.touch);
   // the Summary box follows whether the image carries a model
   gtSession.api.on(() => { showBoxes(); tasks.stepped(); }, lifetime.signal); showBoxes();
   tasks.mount(manifest.groundTruth?.areas);
@@ -1898,8 +1890,46 @@ async function mountNow(id, read, address = false) {
   // the study's colours and widths over the image, each the owner's where they set it (req/setup/settings/looks)
   looksStyle.textContent = looksSheet(looksOf(manifest.looks, manifest.looksSet));
   if (looksStyle.textContent) document.head.append(looksStyle);
-  study = (await pageModule.mount?.(narrowed("page"))) || {};
-  await mountParts(parts);
+  // which file the image is, which a study in the sandbox is not told: said in what it makes of one, a run's output or its
+  // document with nothing marked, where that says what the image is; and where it is kept, for one that leaves room for it
+  const kept = () => ({ location: st.source && remote.owns(st.source) ? remote.locate(/** @type {StoreSource} */ (st.source)) : { source: "local" } });
+  /** @template T @param {T} made @returns {T} */
+  const named = (made) => {
+    const { image, model } = /** @type {{ image?: unknown, model?: unknown }} */ (made ?? {});
+    if (model && typeof model === "object") return { ...made, model: named(model) };
+    return image && typeof image === "object" ? { ...made, image: { ...image, name: st.fileName, sha256: st.sha, ...("location" in image ? kept() : {}) } } : made;
+  };
+  // the study's part in a run of its algorithm is its logic's
+  let landed = Promise.resolve();
+  Object.assign(study, { starting: asked.starting, memory: asked.memory, settled: () => landed, blank: async () => named(await asked.blank()),
+    result: (/** @type {string} */ action, /** @type {unknown} */ meta, /** @type {Uint8Array | null} */ bytes) => {
+      const key = algorithms.api.key;
+      landed = work.during(asked.result(action, meta, bytes).then((run) => run && gtSession.api.ran({ algorithm: { key, params: run.params }, output: named(run.output) })), "the study's answer").then(() => {});
+    } });
+  // what the study's own page code does not answer of the image, its logic does
+  const { three, levels } = /** @type {NonNullable<typeof view>} */ (view), tell = (/** @type {string} */ kind, /** @type {object} */ p) => realm?.tell("runtime", kind, p);
+  const drawn = asked.view = sandboxedView({ view: () => view, page, zoom: () => st.zoom, looks: looksOf(m.looks, m.looksSet), watched, ask: asked.asked, tell, signal: lifetime.signal,
+    stage: three.stage, over3d: () => stack.seer, annotating: () => makesTruth() && tasks.tagging(), offered: asked.offered, changed: keys.refreshSoon,
+    act: (action) => asked.takes["gt.act"]({ action }, "runtime").then((r) => r.took, (e) => { asked.at?.failed(e, "gesture.end"); return false; }) });
+  study = Object.assign({ ...drawn.hooks }, study);
+  const stack = stack3d = sandboxedStack({ view: three, page, levels, signal: lifetime.signal, tell, zoomed: asked.zoomed3d, hovered: (hover) => watched?.setByShell({ hover }), failed: (e) => status("Error: " + e.message, true) });
+  watched.watch("stack/selected", (s) => s.ui.selected, stack.selected);
+  let stopped = false;
+  realm = asked.at = studyRealm({ files, manifest: m, places: { runtime: document.body, ...panels.places }, takes: { ...asked.takes, ...drawn.takes, ...stack.takes, ...panels.takes }, begins: panels.begins, mounted: asked.mounted,
+    said: (what, wrong) => { if ("failed" in wrong) log.add("study.fault", wrong.failed); else log.add("study.ignored", wrong.ignored); log.aside(`${m.id}: ${what}`); },
+    changed: (state) => {
+      asked.turned(state); drawn.turned(state); stack.turned(state);
+      if (state !== "ready") panels.gone(state === "stopped");
+      else {
+        panels.ready();
+        // the Open Image dialog, open as a study that stopped comes in again, is told anew
+        if (stopped) reopenRemote();
+      }
+      if (state === "stopped") { stopped = true; status(STOPPED, true, { fix: "restart" }); }
+    } });
+  if (keeps.settings) { const { key, label } = keeps.settings; study.stored = (k) => (k === key ? label : null); }
+  if (m.panels?.browser) Object.assign(study, panels.browserHooks);
+  if (m.panels?.tasks) study = { ...panels.taskHooks, ...study };
   watched.flush();
   toolbarMenus();
   view.use(selecting(study));
@@ -1910,131 +1940,31 @@ async function mountNow(id, read, address = false) {
   showRecent();
   showAccess();
 }
-// The study's UI parts (req/shell/study/parts): each a module in its own folder of the study's web/, named by its part,
-// which the study's page module lists; the shell mounts each into that part's slot, in this order, after the page module,
-// handing each what the page module shares (its hooks' shared). A slot's hooks are taken from its part alone, never from
-// the page module, frozen, and the shell narrowed (narrowed()).
-/** @type {Record<PartName, (keyof AllHooks)[]>} */
-const PARTS = {
-  "channel-display": ["painter", "order"],
-  "model-view-layer": ["pickAt", "pick", "open", "zoomed", "showTruth", "dropTruth"],
-  "model-edit-layer": ["capturesPointer"],
-  "ground-truth-tasks": ["blank", "step"],
-  "context-menu": ["menuAt"],
-  "toolbar-controls": [],
-  "summary-box": [],
-  "image-browser": ["browserOpened", "browserOnline", "browserHeld", "browserLeft"],
-};
-// the folders of the study's web/ that name panels and a stylesheet: the page module's, then each of its parts' in the
-// parts' order
-/**
- * @param {StudyPageModule<{}, object, GtAction, ModelDoc>} pageModule
- * @returns {{ dir: string, style?: string, panels?: string }[]}
- */
-function webOf(pageModule) {
-  const parts = pageModule.parts || {};
-  return [{ dir: "web/", ...pageModule }, .../** @type {PartName[]} */ (Object.keys(PARTS)).filter((p) => parts[p]).map((p) => ({ dir: `web/${p}/`, ...parts[p] }))];
-}
 // the study's own files, each asked for at once, once the study may be opened and before the reads of its storage answer
-// (req/shell/study/files-early): its page module and the panels it and its parts name (none where it declares no viewState),
-// its ground truth's actions and its algorithms' files; the study is put together from them in its own order
+// (req/shell/study/files-early): its code as text for the sandbox, its logic's and its panels', and its algorithms' files; the
+// study is put together from them in its own order
 /**
  * @param {StudyManifest} m
  * @param {string} at  the study's folder
  */
 function studyFiles(m, at) {
   const url = (/** @type {string} */ rel) => new URL(at + rel, location.href).href;
-  /** @type {Promise<StudyPageModule<{}, object, GtAction, ModelDoc>>} */
-  const page = import(url(m.page));
-  const panels = page.then((p) => Promise.all(("viewState" in p ? webOf(p) : []).filter((w) => w.panels)
-    .map((w) => calls.during("site", "the study's panels", () => fetch(at + w.dir + w.panels)))));
-  const actions = m.groundTruth?.actions ? import(url(m.groundTruth.actions)) : null;
+  const sandbox = sandboxFiles(url(m.logic), Object.fromEntries(Object.entries(m.panels ?? {}).map(([role, at]) => [role, { module: url(at.module), markup: url(at.markup), ...(at.style ? { style: url(at.style) } : {}) }])));
   /** @type {Record<string, Promise<Response>>} */
   const algorithms = Object.fromEntries((m.algorithms ? [m.algorithms.list, m.algorithms.metrics] : []).filter(Boolean).map((rel) => [rel, fetch(at + rel)]));
   // the picture of its model the Model menu shows (req/shell/image/model-preview)
   const picture = m.modelMenu?.length
     ? calls.during("site", "the study's picture of its model", () => fetch(at + layout.looks.replace("{part}", "view"))).then((r) => (r.ok ? r.text() : null))
     : null;
-  for (const p of [page, panels, actions, picture, ...Object.values(algorithms)]) if (p) work.during(p.catch(() => {}), "the study's files");
-  return { page, panels, actions, algorithms, picture };
+  for (const p of /** @type {(Promise<unknown> | null)[]} */ ([sandbox, picture, ...Object.values(algorithms)])) if (p) work.during(p.catch(() => {}), "the study's files");
+  return { sandbox, algorithms, picture };
 }
-/** @param {StudyParts<PartShell<{}, object, GtAction, ModelDoc>, {}, unknown, ModelDoc>} named */
-async function mountParts(named) {
-  for (const hooks of Object.values(PARTS)) for (const h of hooks) delete study[h];
-  const shared = deepFrozen(study.shared || {});
-  for (const [part, hooks] of /** @type {[PartName, (keyof AllHooks)[]][]} */ (Object.entries(PARTS))) {
-    if (!named[part]) continue;
-    const own = /** @type {AllHooks} */ ((await named[part].mount(narrowed(part), shared)) || {});
-    for (const h of hooks) if (h in own) /** @type {{ [hook: string]: unknown }} */ (study)[h] = own[h];
-  }
-}
-// plain objects and arrays frozen through, a function frozen as an object and not entered
-/**
- * @template T
- * @param {T} v
- * @returns {Frozen<T>}
- */
-function deepFrozen(v) {
-  if (typeof v === "function") return /** @type {Frozen<T>} */ (Object.freeze(v));
-  if (!v || typeof v !== "object" || Object.isFrozen(v)) return /** @type {Frozen<T>} */ (v);
-  if (!Array.isArray(v) && ![Object.prototype, null].includes(Object.getPrototypeOf(v))) return /** @type {Frozen<T>} */ (v);
-  Object.freeze(v);
-  for (const x of Object.values(v)) deepFrozen(x);
-  return /** @type {Frozen<T>} */ (v);
-}
-// the shell's own fields of st, read alone: a study keeps its state in its view state
-const stateRead = new Proxy(st, {
-  get: (t, k) => (SHELL_STATE.has(/** @type {keyof ShellFields} */ (k)) ? t[/** @type {keyof ShellFields} */ (k)] : undefined),
-  set() { throw new Error("shell.state is read-only: keep study state in viewState"); },
-  defineProperty() { throw new Error("shell.state is read-only: keep study state in viewState"); },
-  deleteProperty() { throw new Error("shell.state is read-only: keep study state in viewState"); },
-});
-// which of the shell's view-state keys a study writes, by who may (req/shell/study/watched): "page" its page module, else
-// the part's slot; a key not named here is anyone's
-/** @type {{ [key: string]: (PartName | "page")[] | undefined }} */
-const WRITERS = {
-  hover: ["model-view-layer", "model-edit-layer"],
-  task: ["ground-truth-tasks", "context-menu", "page"],
-  area: ["ground-truth-tasks", "context-menu", "page"],
-  preview: ["model-edit-layer", "page"],
-};
-// the shell as a study's page module ("page") or one of its parts (its slot) receives it: st read alone, the
-// watched state's watches named under who registers them; a part's log only acted on and read, never listened to, and
-// the page's state only read and watched
-/**
- * @overload
- * @param {"page"} who
- * @returns {StudyShell<{}, object, GtAction, ModelDoc>}
- */
-/**
- * @overload
- * @param {PartName} who
- * @returns {PartShell<{}, object, GtAction, ModelDoc>}
- */
-/** @param {PartName | "page"} who */
-function narrowed(who) {
-  const w = /** @type {NonNullable<typeof watched>} */ (watched).forStudies, named = (/** @type {string} */ n) => `${who}/${n}`;
-  const set = (/** @type {ViewPatch<{}, object>} */ patch) => {
-    for (const k of Object.keys(patch)) if (WRITERS[k] && !WRITERS[k].includes(who)) throw new Error(`view state "${k}" is not written by ${who}`);
-    w.set(patch);
-  };
-  const members = /** @type {PropertyDescriptorMap} */ (Object.getOwnPropertyDescriptors(shell));
-  members.state = { value: stateRead, enumerable: true };
-  members.watched = { value: Object.freeze({ ...w, set,
-    watch: /** @type {typeof w.watch} */ ((n, ...a) => w.watch(named(n), ...a)), watchEach: /** @type {typeof w.watchEach} */ ((n, ...a) => w.watchEach(named(n), ...a)) }), enumerable: true };
-  if (who !== "page") {
-    const { act, model, document, count, blank } = shell.gt;
-    members.gt = { value: Object.freeze({ act, model, document, count, blank }), enumerable: true };
-    members.page = { value: Object.freeze({ get: page.get, watch: page.watch }), enumerable: true };
-  }
-  return /** @type {StudyShell<{}, object, GtAction, ModelDoc>} */ (Object.freeze(Object.defineProperties({}, members)));
-}
-
 // the study's hooks to the viewer, a pick on the image while the user annotates opening the thing's task at it, and a pick on
 // nothing changing nothing; a double-click picks before the study acts on it (req/shell/ground-truth/selection)
 /** @param {AllHooks} s */
 function selecting(s) {
   return Object.assign(Object.create(s), {
+    pickAt: (/** @type {MouseEvent} */ e) => stack3d?.at(e) ?? s.pickAt?.(e),
     pick: (/** @type {unknown} */ it) => { if (!tasks.tagging()) s.pick?.(it); else tasks.picked(it); },
     open: (/** @type {unknown} */ it) => { if (tasks.tagging()) tasks.picked(it); s.open?.(it); },
   });
@@ -2065,6 +1995,13 @@ function showBoxes() {
 }
 function studyBoxes() { showBoxes(); summaryRedrawn(); gtSession.paint(); }
 let draws3d = true;
+// a study's logic says whether it draws over a stack in 3D, an image it opened with shown as it says
+/** @param {boolean} on */
+function logicDraws3d(on) {
+  if (draws3d === on) return;
+  draws3d = on;
+  if ((page.get("image")?.Z || 1) > 1) views.set({ flat: !on });
+}
 // what floats over the image area: the hint line and the docks (req/shell/image/screen-layers)
 const screen = screenLayers($, () => keys.refresh());
 const { summaryCsv, summaryMasks, summaryFollows, summaryRedrawn } = summaryBox({ $, st, page, waits, saveFile, drag, readJSON, writeJSON, drawEdges, hint: screen.hint,
@@ -2084,7 +2021,9 @@ const keys = actions(legend, (id) => { log.add("key", id); idle.used(id); });
 // Esc, over the others while something under way can be given up (req/shell/drag/hint, req/shell/image/screen-layers): what
 // is under way hears the key itself, and a click here gives a gesture up
 keys.add({ id: "esc-key", label: "Cancel", keys: ["Escape"], kind: "press", legend: true, wired: false, cap: { row: "cancel", at: 0 },
-  active: () => !!screen.giveUp() || cancellable(), handler: () => screen.giveUp()?.() });
+  active: () => !!screen.giveUp() || cancellable() || !!framed?.cancellable() || !!following(), handler: () => (screen.giveUp() ?? following()?.giveUp)?.() });
+// the study's gesture that follows the pointer from click to click, which Esc gives up, null for none
+function following() { const g = sandboxed?.view?.gestures; return g?.following() ? g : null; }
 whenCancellable(keys.refreshSoon);
 // the empty viewer's tips (req/shell/image/tips): what each tip may need of the study on show and the device
 const idle = idleTips({ $, readJSON, writeJSON, noteJSON, newcomer, store: () => remote.label, stores: () => systems.names("label"), has: {
@@ -2137,11 +2076,12 @@ page.watch("image", (im) => views.reset({ flat: (im?.Z || 1) > 1 && !draws3d }))
 // hands over how to frame its current area, frame(on), each new area opening framed; the mode never changes by it
 const area = (() => {
   let /** @type {((on: boolean) => void) | null} */ frame = null, framed = true;
+  const told = () => page.set({ framed: framed && !!frame });
   keys.add({ id: "area-key", label: "Tile", title: "Hold T to see the whole image while held; click to keep it", keys: ["KeyT"], cap: { row: "views", at: 4 },
     kind: "hold", legend: true, active: () => page.get("analysis") === "edit" && !!frame, on: () => framed,
-    handler: () => { if (!frame) return; framed = !framed; frame(framed); } });
+    handler: () => { if (!frame) return; framed = !framed; frame(framed); told(); } });
   return {
-    current(/** @type {((on: boolean) => void) | null} */ fn) { frame = fn || null; framed = true; keys.refresh(); },
+    current(/** @type {((on: boolean) => void) | null} */ fn) { frame = fn || null; framed = true; keys.refresh(); told(); },
     get framed() { return framed; },
   };
 })();
@@ -2162,7 +2102,7 @@ for (const id of ["alone-key", "markings-key", "area-key", "swap-key"]) drawView
 const gtDrafts = truthDrafts();
 const gtSession = truthHistory({ $, drafts: gtDrafts, keys, dragging, status, notice, makesTruth, viewer: () => view, readJSON, writeJSON,
   image: () => (st.img ? { name: st.fileName, sha256: st.sha, width: st.W, height: st.H } : null), studyId: () => /** @type {string} */ (manifest?.id),
-  version: () => ({ site: VERSION || null, code: studyCode }), author: () => signIn.email(), drawn: () => { drawAnnotate(); drawEdges(); },
+  version: () => ({ site: VERSION || null, code: studyCode }), author: () => signIn.email(), read: () => watched?.touch(), drawn: () => { drawAnnotate(); drawEdges(); },
   // where the work on show now comes from, which the Analysis box says
   took: (from) => { if (annotating && (route === "local" || route === "stored")) { route = from; drawAnnotate(); } } });
 // each edit of the ground truth, by its kind, never what it holds
@@ -2175,18 +2115,19 @@ gtSession.api.on((_model, why, action) => {
 // The study on show leaves: its panels, stylesheet, drawing, listeners and state go, and its Python's late
 // answers are dropped.
 function leaveStudy() {
+  // the study's code goes once the work in hand, which it says as a document, is written
+  const going = realm;
+  realm = stack3d = framed = null;
+  if (going) gtSession.leftOver.finally(() => going.leave());
   for (const asked of pyCalls) asked.left = true;
   // tagging ends while the study's panels are still there for it to put away
   tasks.tagging(false);
   lifetime.abort(); lifetime = new AbortController();
   menus.clear();
   truth.leave(); algorithms.leave(); summaryCsv.clear(); summaryMasks.left(); /** @type {NonNullable<typeof imageData>} */ (imageData).left();
-  for (const n of mounted.splice(0)) n.remove();
-  templates.clear();
   screen.hint(null);
   for (const sel of Object.values(STUDY_BOXES)) $(sel).hidden = true;
   studyTables = []; drawDownloads();
-  for (const l of css || []) l.remove(); css = null;
   looksStyle.remove(); looksStyle.textContent = "";
   $("#view").style.removeProperty("--gt-ring"); if (!$("#view").getAttribute("style")) $("#view").removeAttribute("style");
   // the dialog's own browser goes while the study's hooks are still there to say so
@@ -2203,59 +2144,9 @@ function leaveStudy() {
 // the study's looks as CSS properties, in the page while the study is on show
 const looksStyle = Object.assign(document.createElement("style"), { id: "study-looks" });
 
-/** @satisfies {Omit<StudyShell<{}, object, GtAction, ModelDoc>, "watched">} */
-const shell = {
-  $, state: st,
- page, drag, still, status, failed, busy: studyBusy, statusBar, step, notice, slow, until, call, readJSON, writeJSON, saveFile, submitTruth, icon, remote,
-  showImage, outline, svg: svgEl, el, html, attrs, setHTML, nodeOf, timing,
-  // the Ring colour, the item being judged's, as the page draws it now (req/setup/settings/tagging)
-  ring() {
-    return getComputedStyle($("#view")).getPropertyValue("--gt-ring").trim() || getComputedStyle(document.documentElement).getPropertyValue("--mark").trim();
-  },
-  // a look's colour and width as the page draws it now, in the theme on show, for what the study draws on a canvas
-  look: lookNow,
-  // a list's children kept from one redraw to the next, kept(parent, make, {refresh, anchor}): set(items), first()
-  kept: keptChildren, redraw, redrawHTML, replaceChanged, replaceChangedHTML, put,
-  // a fresh copy of the content of the <template data-template="name"> a part's panels file holds, kept while the study is on show
-  template(name) {
-    const t = templates.get(name);
-    if (!t) throw new Error(`the study has no template "${name}"`);
-    return document.importNode(t.content, true);
-  },
-  // what a study's own image browser draws its rows and opens an image through (req/shell/study/parts)
-  imageBrowser,
-  // the image area's hint line (req/shell/image/screen-layers): hint(text, giveUp), Esc's key in the keys legend where
-  // giveUp is given; hint(null) clears it
-  hint: screen.hint,
-  // a popup of the study's placed by the shell (req/shell/popups/placement): popup(el, {anchor, side, align, gap}) or, of one
-  // placed already, popup(el), each a handle whose at(anchor) places it there now
-  popup,
-  // the study's own work that nothing awaits, counted as the page's: work.during(promise, what), work.counting(what, fn)
-  work: { during: work.during, counting: work.counting },
-  // fn once ms after the last of a run of calls, counted as the page's work while it waits: settle(ms, fn), .cancel()
-  settle: settling,
-  tasks, algorithm: algorithms.api,
-  // the views over the image, the shell's (req/shell/image/views-2d): get() what is kept, {content, flat}; set(v) what a study's
-  // step opens with, the keys held still applying over it; the view on show is the page's imageView and flat
-  views: { get: () => views.get(), set: (v) => views.set(v) },
-  // the walk's current area, which key T frames or leaves for the whole image (req/shell/analysis/area-key): current(frame(on)) for a
-  // new current area, framed, or current(null) for none; framed, whether it is framed now
-  area: { current: (fn) => area.current(fn), get framed() { return area.framed; } },
-  // the study's GT actions (req/shell/ground-truth/history): act(action), ran({algorithm, output}), model(), document(), count(), on(fn(model, why), signal)
-  gt: gtSession.api,
-  // the study's own log (req/shell/report/action-log): log(code, value) for a code its study.json declares, count(code) to count it alone
-  log: studyLog,
-  // the study's summary for Download Summary (req/shell/summary/download): set({over, rows}), or set(null)
-  summary: summaryCsv.api,
-  // the study's own tables offered by Download Analysis (req/shell/extractions/save): set([{key, label, suffix, head(), rows()}]), or set(null)
-  tables: { set(list) { studyTables = Array.isArray(list) ? list : []; drawDownloads(); } },
-  // the summary's mask (req/shell/summary/mask): polygons(), inside(x, y), on(fn, signal)
-  mask: summaryMasks.api,
-  // the study's declared actions (req/shell/image/keys): handle({id: fn(phase, {event, control})}), report({state: value});
-  // add(spec), a viewer's own
-  actions: { ...keys.api, add: keys.add, refresh: keys.refresh },
-  get viewer() { return /** @type {StudyViewer} */ (view); }, get study() { return /** @type {StudyManifest} */ (manifest); }, get signal() { return lifetime.signal; }, get makesTruth() { return makesTruth(); },
-};
+// what the image's viewers read of the page
+/** @type {ViewerShell} */
+const shell = { $, state: st, page, actions: { add: keys.add, refresh: keys.refresh }, get study() { return manifest; } };
 const offlineCopy = offline({ $, sizeText, storeOf: (m) => remote.keeping({ kind: systems.ofStudy(m)?.kind }), calls, stored: () => diskBar(),
   kept: work.counting("whether an image is kept looked up", async (/** @type {string} */ id) => !!(await caches.open(IMAGES).then((c) => c.match(imageUrl(id)), () => null))), keep: saveImage,
   // the studies at least one kept image was kept in

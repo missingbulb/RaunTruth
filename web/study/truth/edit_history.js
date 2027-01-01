@@ -6,10 +6,11 @@
 "use strict";
 import { put, replaceChanged } from "../../base/redrawn.js";
 import { addTips } from "../../base/tips.js";
-/** @import { GtAction } from "../../models/truth_actions.js" */
+import { once } from "../../models/truth_actions.js";
+/** @import { GtAction, Soon } from "../../models/truth_actions.js" */
 /** @import { Box } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
-/** @import { ActionLog, TruthModule } from "./truth_history.js" */
+/** @import { ActionLog } from "./truth_history.js" */
 /** @typedef {{ring(box: Box | null, opts?: {pan?: boolean}): void, inView(box: Box): boolean}} RingViewer */
 /** @typedef {{kind: "row", cls: string[], what: string, when: string, at: string, by?: string, dot: boolean, i: number, a: GtAction, go: number | null, title?: string, key?: string, group?: boolean, open?: boolean, tone?: "shared" | "local", back?: boolean, count?: string}} RowItem */
 /** @typedef {{kind: "rule", cls: string[], what: string, at?: undefined, i?: undefined} | {kind: "mark", cls: string[], what: string, at?: undefined, i?: undefined}} Rule */
@@ -46,30 +47,28 @@ function dayName(day, today) {
   return new Date(day).toLocaleDateString(undefined, { day: "numeric", month: "short", year: new Date(day).getFullYear() === new Date(today).getFullYear() ? undefined : "numeric" });
 }
 
-// log(): the session's action log, or null; study(): the study's actions module, or null; viewer(): the viewer, for the
+// log(): the session's action log, or null; describe(action, count) and where(action): the study's of each; viewer(): the viewer, for the
 // ring; shown(): whether the tagger tags now and the image has a run or a base; goto(n): the session's; shared(): how many of
 // the log's first actions the Common Model holds
 /**
  * @param {object} deps
  * @param {Query} deps.$
  * @param {() => ActionLog | null} deps.log
- * @param {() => TruthModule | null} deps.study
+ * @param {(a: GtAction, count?: number) => string} deps.describe
+ * @param {(a: GtAction) => Soon<Box | null>} deps.where
  * @param {() => RingViewer | null} deps.viewer
  * @param {() => boolean} deps.shown
- * @param {(n: number) => void} deps.goto
+ * @param {(n: number) => unknown} deps.goto  settled once it is there
  * @param {() => number} deps.shared
  */
-export function editHistory({ $, log, study, viewer, shown, goto, shared }) {
+export function editHistory({ $, log, describe, where, viewer, shown, goto, shared }) {
   const win = $("#edit-history"), list = $("#eh-list");
   let switchedOn = visit.get() === "on";
   const unfolded = new Set();
   let built = /** @type {Row[]} */ ([]), windowed = false;
 
   /** @type {(a: GtAction, count: number) => string} */
-  const text = (a, count) => {
-    const m = log(), s = study();
-    try { return s?.describe?.(a, count, /** @type {ActionLog} */ (m).model) || a.type; } catch { return a.type; }
-  };
+  const text = (a, count) => { try { return describe(a, count) || a.type; } catch { return a.type; } };
 
   // the rows, newest first: [{kind: "row" | "rule" | "mark", cls, what, when, title, go, at, dot, fold}]; go is the number of
   // actions in force when the row is clicked, at the action whose item hover rings
@@ -225,27 +224,35 @@ export function editHistory({ $, log, study, viewer, shown, goto, shared }) {
 
   /** @type {(e: Event) => HTMLElement | null | undefined} */
   const rowOf = (e) => /** @type {Closest} */ (e.target).closest?.("#eh-list > li");
-  /** @type {(el: HTMLElement) => Box | null} */
+  /** @type {(el: HTMLElement) => Soon<Box | null>} */
   const boxOf = (el) => {
-    const lg = /** @type {ActionLog} */ (log()), s = study(), a = [...lg.actions, ...lg.undone][+/** @type {string} */ (el?.dataset.i)];
+    const lg = /** @type {ActionLog} */ (log()), a = [...lg.actions, ...lg.undone][+/** @type {string} */ (el?.dataset.i)];
     if (!a || a.type === "open" || a.type === "run" || a.type === "base") return null;
-    try { return s?.where?.(a, /** @type {object} */ (lg.model)) ?? null; } catch { return null; }
+    try { return where(a); } catch { return null; }
   };
+  // what was rung last, or asked to be: a study's answer that comes after another is asked for rings nothing
+  let ringing = 0;
+  // and what a click goes to, which the row redrawn under the pointer meanwhile does not call off
+  let going = 0;
   const OFF = "Off screen — click to go there";
   list.addEventListener("mouseover", (e) => {
-    const el = rowOf(e), box = el ? boxOf(el) : null, off = !!box && viewer()?.inView && !/** @type {RingViewer} */ (viewer()).inView(box);
-    if (el && off && el.dataset.help !== OFF) { el.dataset.was = el.dataset.help ?? ""; el.dataset.help = OFF; }
-    else if (el && !off && el.dataset.help === OFF) { if (el.dataset.was) el.dataset.help = el.dataset.was; else delete el.dataset.help; delete el.dataset.was; }
-    viewer()?.ring?.(off ? null : box);
+    const el = rowOf(e), mine = ++ringing;
+    once(el ? boxOf(el) : null, (box) => {
+      if (mine !== ringing) return;
+      const off = !!box && viewer()?.inView && !/** @type {RingViewer} */ (viewer()).inView(box);
+      if (el && off && el.dataset.help !== OFF) { el.dataset.was = el.dataset.help ?? ""; el.dataset.help = OFF; }
+      else if (el && !off && el.dataset.help === OFF) { if (el.dataset.was) el.dataset.help = el.dataset.was; else delete el.dataset.help; delete el.dataset.was; }
+      viewer()?.ring?.(off ? null : box);
+    });
   });
-  list.addEventListener("mouseleave", () => viewer()?.ring?.(null));
+  list.addEventListener("mouseleave", () => { ringing++; viewer()?.ring?.(null); });
   list.addEventListener("click", (e) => {
     const chev = /** @type {Closest} */ (e.target).closest?.(".eh-fold");
     if (chev) { const k = chev.dataset.key; if (unfolded.has(k)) unfolded.delete(k); else unfolded.add(k); built = rows(); draw(); return; }
     const el = rowOf(e);
     if (!el || el.dataset.go === undefined) return;
-    goto(+el.dataset.go);
-    viewer()?.ring?.(boxOf(el), { pan: true });
+    const mine = ++going;
+    once(once(goto(+el.dataset.go), () => boxOf(el)), (box) => { if (mine === going) { ringing++; viewer()?.ring?.(box, { pan: true }); } });
   });
   list.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && /** @type {HTMLElement} */ (e.target).matches?.("#eh-list > li.go")) { e.preventDefault(); /** @type {HTMLElement} */ (e.target).click(); } });
 

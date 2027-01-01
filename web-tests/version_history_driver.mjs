@@ -34,7 +34,7 @@ let history = JSON.stringify(HISTORY);
 let gate = null;
 
 const { origin, server } = await serveSite({
-  "/web/worker.js": "",
+  "/web/python_worker.js": "",
   "/web/version_history.json": async () => { const g = gate; gate = null; if (g) await g.hold(); return history; },
 });
 

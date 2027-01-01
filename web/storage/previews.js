@@ -15,7 +15,7 @@ export { PREVIEWS };
 /** @import { FileChannel, StudyChannel } from "../formats/channels.js" */
 
 // the version of the file this page writes and reads; an older file's previews are stale
-export const VERSION = 2;
+export const VERSION = 3;
 
 /**
  * One image's entry in a previews file's index: its pages in the file, its channels and what the file says of each

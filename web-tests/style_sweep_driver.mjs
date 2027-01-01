@@ -22,10 +22,12 @@ import { styles, still, forced } from "./instruments/page_styles.mjs";
 import { snapshot } from "./instruments/page_snapshot.mjs";
 import { motion } from "./page_motions.mjs";
 import { frames } from "./page_frames.mjs";
-import { idle } from "./page_until.mjs";
+import { idle, untilHeard } from "./page_until.mjs";
+import { STEP } from "./deadlines.mjs";
 import { fallsTo } from "./shards.mjs";
 import { aspect } from "./setup_page.mjs";
 import { fromScratch } from "./annotating.mjs";
+import { panel, panels } from "./page_panel.mjs";
 import { moveToData } from "./folder_index.mjs";
 import { studyDir, studyDirs } from "./repo_file.mjs";
 import { complete } from "../web/storage/study_layout.js";
@@ -228,11 +230,13 @@ for (const study of ["teststudy", ...SWEPT.map((s) => s.id), "viewer"]) {
 const MARKS = Object.fromEntries(SWEPT.filter((s) => s.marks).map((s) => [s.id, s.marks]));
 // and the card of the walk's step, where the study annotates item by item
 const CARD = Object.fromEntries(SWEPT.filter((s) => s.card).map((s) => [s.id, s.card]));
+// where a study's walk is: its tasks' panel, or the page where they are its own
+const tasksOf = async (page) => Object.fromEntries(await panels(page)).tasks ?? page;
 const drawn = async (page, study, where) => {
   const [sel, least] = MARKS[study] ?? [];
   const n = sel ? await page.evaluate((s) => document.querySelectorAll(s).length, sel) : null;
   if (sel && n < least) throw new Error(`${where}: ${n} of ${sel} drawn, ${least} at least; the status says ${await page.textContent("#status")}`);
-  if (CARD[study] && !(await visible(page, CARD[study]))) throw new Error(`${where}: no card of a step at ${CARD[study]}`);
+  if (CARD[study] && !(await visible(await tasksOf(page), CARD[study]))) throw new Error(`${where}: no card of a step at ${CARD[study]}`);
 };
 // the verdicts of a study whose walk goes item by item: the card's buttons to approve and reject, Back, and
 // what must then be drawn, each a match, so a verdict's rules cannot go unread unnoticed
@@ -240,23 +244,24 @@ const VERDICTS = Object.fromEntries(SWEPT.filter((s) => s.verdicts).map((s) => [
 // one item approved and the next rejected, then Back twice to the approved one's card; with no buttons named,
 // the card as it first shows
 const verdicts = async (page, study, where) => {
-  const v = VERDICTS[study];
+  const v = VERDICTS[study], tasks = await tasksOf(page);
   // the whole field one area, so the first area holds two items to decide
   if (await visible(page, "#gt-areas")) {
     await page.evaluate(() => { const s = document.querySelector("#gt-areas"); s.value = String(Math.min(...[...s.options].map((o) => +o.value))); s.dispatchEvent(new Event("change")); });
     await idle(page);
   }
   for (const sel of v.yes ? [v.yes, v.no] : []) {
-    await page.waitForFunction((s) => !!document.querySelector(s)?.checkVisibility(), sel)
+    await tasks.waitForFunction((s) => !!document.querySelector(s)?.checkVisibility(), sel)
       .catch(async () => { throw new Error(`${where}: no ${sel} to press; the walk shows ${await page.evaluate(() => document.querySelector("#gt-tasks li.now")?.outerHTML.slice(0, 1500))}`); });
-    await page.click(sel);
+    await tasks.click(sel);
     await idle(page);
   }
   for (let k = 0; v.back && k < 2; k++) { await page.click(v.back); await idle(page); }
-  await page.waitForFunction((all) => all.every((s) => document.querySelector(s)?.checkVisibility()), v.drawn).catch(async () => {
-    const missing = await page.evaluate((all) => all.filter((s) => !document.querySelector(s)?.checkVisibility()), v.drawn);
-    throw new Error(`${where}: after the verdicts, nothing drawn at ${missing.join(", ")}`);
-  });
+  // on the image, or on the card in the tasks' panel
+  const missingIn = (at) => at.evaluate((all) => all.filter((s) => !document.querySelector(s)?.checkVisibility()), v.drawn);
+  const missing = async () => { const [here, there] = [await missingIn(page), await missingIn(tasks)]; return here.filter((s) => there.includes(s)); };
+  await untilHeard(async () => !(await missing()).length, () => frames(page), { timeout: STEP });
+  if ((await missing()).length) throw new Error(`${where}: after the verdicts, nothing drawn at ${(await missing()).join(", ")}`);
 };
 // a study's model on screen: annotating (the walk at its first step), and taken back to view mode, where the study draws
 // its verdicts; the Edit History window shown over the first
@@ -284,7 +289,7 @@ for (const [study, kind] of MODELS) {
       }
       // the Update Common Model dialog, which a model made ready to save opens
       if (edit && study === "teststudy") {
-        await page.evaluate(() => document.querySelector("#fx-done").click());
+        await panel(page, "tasks").evaluate(() => document.querySelector("#fx-done").click());
         await page.waitForFunction(() => !document.querySelector("#gt-submit").disabled);
         await page.click("#gt-submit");
         await page.waitForFunction(() => document.querySelector("#gt-dlg").open);

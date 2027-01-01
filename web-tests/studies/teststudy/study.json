@@ -1,6 +1,7 @@
 {
   "title": "TestStudy",
   "stage": "Develop",
+  "panels": {"tasks": {}, "summary": {}},
   "phases": [
     {
       "key": "count",

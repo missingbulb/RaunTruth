@@ -1,4 +1,5 @@
 """The count of every test there is, by where it runs (dev/tools/build/test_census.py), on a drawn tree of tests."""
+import glob
 import os
 import sys
 
@@ -83,3 +84,11 @@ def test_the_paths_chromium_runs_are_read_off_the_test_image_as_folders_there_ar
     paths = test_census.chromium_paths()
     assert 'web-tests' in paths
     assert all(os.path.isdir(os.path.join(test_census.ROOT, p)) for p in paths), paths
+
+
+def test_no_test_is_collected_outside_the_set():
+    """The tests of a study under unsupported-studies/ are neither run nor counted."""
+    out = glob.glob('unsupported-studies/**/test_*.py', root_dir=test_census.ROOT, recursive=True)
+    assert len(out) >= 1, 'found no test of an unsupported study: the sweep is not looking at them'
+    collected = [os.path.normpath(p) + os.sep for p in test_census.chromium_paths()]
+    assert not [f for f in out if f.startswith(tuple(collected))], collected

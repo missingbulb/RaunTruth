@@ -82,7 +82,7 @@ owner's decisions on the stacks and the vessel model, are
   action in the shell's log (`req/shell/ground-truth/history`): a point dragged is one action at its drop, and Escape leaves
   the model as it was; a tagger undoes, redoes and saves them with the shell's Undo, Redo and Save Draft, and Clear all
   history goes back to the algorithm's model. Edits made earlier in this browser under the study's own key (`mv-model:`) are
-  deleted (`req/shell/ground-truth/old-stores`; `studies/vascular/web-tests/test_vessel_tagging_saga.py`).
+  deleted, by the shell (`req/shell/ground-truth/old-stores`; `studies/vascular/web-tests/test_vessel_tagging_saga.py`).
   A tip dropped where
   it cannot attach, on its own vessel's next point, has only moved, and its action says so. The ring Edit History draws
   round an action's item is green (`groundTruth.ring`), not the shell's yellow: the depth palettes pass through yellow
@@ -304,7 +304,7 @@ owner's decisions on the stacks and the vessel model, are
   the study's data: `web/algorithms.json`, each version's name, icon and steps as its module states them, and
   `web/algorithm_metrics.json`, its numbers, made by `lab.py grade --json`. The list leaves out a version another one
   beats beyond noise on those labels (`lab.RETIRED`, each with its reason); the lab still runs it. Both ship with the
-  page part, so the study's Python is ready, and a stack opens, without loading the versions or scipy; they load at
+  page code, so the study's Python is ready, and a stack opens, without loading the versions or scipy; they load at
   the first Execute (owner, 2026-11-07). Test:
   `studies/vascular/web-tests/test_vascular_processing_box.py`, `web-tests/test_study_imports.py` (the real Python
   importing in Pyodide) and
@@ -344,6 +344,12 @@ owner's decisions on the stacks and the vessel model, are
 - `req/vascular/model/view` The toolbar's left shows the image, the model, or the model over the image, and how the model is drawn.
   <details>
 
+  Since the study runs in the sandbox (`req/shell/study/sandbox/drawings/gltf`; missingbulb/RaunTruth#1879), the page draws the
+  model in 3D from a glTF of the study's, lines, tubes and points in the stack's own space, and it looks as told below.
+  **Tentative**, until the owner has seen it: what is under the pointer is ringed by the shell, thinly, in its ring colour
+  (`req/shell/study/sandbox/picking`), and dashes lie along the vessel in the stack, so they turn with it and shorten as
+  it turns away. Test: `studies/vascular/web-tests/test_vessel_gltf.mjs`, `studies/vascular/web-tests/test_vessel_drags.mjs`.
+
   Changed by the owner on 2026-12-15 ([the model-hints design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/model-hints)): every vessel the algorithm drew
   is a vessel of the model, and every one is drawn alike, one colour at one strength: the model alone white at .8,
   over the stack the overlay's colour at .7; none is drawn fainter for being doubtful, and the model alone has one
@@ -356,7 +362,7 @@ owner's decisions on the stacks and the vessel model, are
   the line's dash: under a third dotted, from a third to two thirds short dashes,
   over two thirds long dashes, solid where it gave none. It changes nothing outside the open task, and a verdict ends
   it; the viewer never shows it. Where what follows says the low-confidence vessels show
-  faded, this holds. Test: `studies/vascular/web-tests/test_overlay_look_page.py`,
+  faded, this holds. Test: `studies/vascular/web-tests/test_vessel_gltf.mjs`,
   `studies/vascular/web-tests/test_vessel_hints_page.py`, `studies/vascular/web-tests/test_vessel_tagging_saga.py`.
 
   Changed by the owner on 2026-12-08: side by side is gone (`req/shell/image/views-2d`), and the model alone, coloured
@@ -369,7 +375,7 @@ owner's decisions on the stacks and the vessel model, are
   centerline alone; from 2 px the outline of all the vessels together, which merges at a junction and never runs
   inside another vessel, with a faint centerline; from 6 px also a circle at its steps, as wide as the vessel is there
   (the owner chose this of four mock-ups). The model alone and side by side keep their filled tubes. Test:
-  `studies/vascular/web-tests/overlay_look_driver.mjs`.
+  `studies/vascular/web-tests/test_vessel_gltf.mjs`.
 
   Changed by the owner on 2026-12-07 (`req/shell/image/views-2d`, `req/shell/study/viewer-choice`): 2D is the shell's 2D
   viewer, the stack's flattened planes in their channels' colours, in the place of the grey picture from straight above;
@@ -457,9 +463,10 @@ owner's decisions on the stacks and the vessel model, are
 
   Any multi-page TIFF (an ImageJ hyperstack or plain pages in depth) opens in the 3D viewer
   (`req/shell/viewer-3d`), every channel scaled by one window over the whole stack, so signal that fades with depth
-  still looks faded; 2D shows its brightest-over-depth picture. CD31 is always the first channel: a
-  one-channel stack is CD31, and a two-channel one, DAPI then CD31 as the owner's originals are, is
-  shown CD31 first. It opens in the view the owner approved on 2026-09-29: CD31 alone, coloured by
+  still looks faded; 2D shows its brightest-over-depth picture. The channels are in the file's order
+  (`req/shell/image/open`; owner, 2026-12-30), so the owner's originals, DAPI then CD31, open DAPI first; which channel
+  is shown and named CD31 is what the study file says of each place in the file. It opens in the view the owner approved
+  on 2026-09-29: CD31 alone, coloured by
   depth, black point 0.63 of the window (161), slices 1 µm apart as the owner stated on 2026-10-29 (in `study.json` until
   2026-12-07, since then the study file's z-step, `req/setup/z-step`).
   Test: `studies/vascular/web-tests/test_stack_page.py`.
@@ -556,7 +563,10 @@ owner's decisions on the stacks and the vessel model, are
   Set by the owner on 2026-11-29 ([the analysis-modes
   design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes)
   §4), the study's rule for `req/shell/ground-truth/final`: every area of the field done, whatever the areas it was
-  walked in; a file from the earlier steps counts an area done where its three steps all are. Test:
+  walked in; a file from the earlier steps counts an area done where its three steps all are. How far a model has got (`req/setup/images-models/model-column`) is
+  its tasks done out of all of them: a verdict on each low-confidence vessel and each junction, a width at every point of
+  each vessel kept, and the field looked over for missed vessels and done, each of these two counted by the share of the
+  field it holds for; all that lies where the field is done is done with it. Test:
   `studies/vascular/web-tests/test_model_js.py`.
   </details>
 
@@ -588,7 +598,8 @@ owner's decisions on the stacks and the vessel model, are
   and ⌫
   puts the algorithm's back; `,` and `.` step the slices in the Missed step; Space is the step's own button, Nothing
   else missing or Tile done, only while it is on, unless a button has the focus, which Space presses as anywhere; S is
-  Skip; B is Back. The A and D keys over a faint line keep or decline it, as before (`req/vascular/model/correct`). A key
+  Skip; B is Back. The A and D keys over a faint line keep or decline it, as before (`req/vascular/model/correct`).
+  A key
   acts only while GT tagging is on and an area is open, never while typing in a field or with a menu or dialog open,
   never when its button is hidden or off, and once per press, however long it is held; it does what its button does,
   and only a key that acted is kept from the page. None of them is a key the stack's view or the model already uses.

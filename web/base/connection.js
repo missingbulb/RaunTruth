@@ -7,6 +7,24 @@ import { owning } from "./redrawn.js";
 // the event each part of the page follows the network by, fired on window as it goes or comes back: detail {online}
 export const CONNECTION = "rauntruth-connection";
 
+const NEEDS = "[data-needs-network]", WHY = "Needs the internet: you are offline.";
+// each control under root marked data-needs-network says it cannot work while off, and says its own again once on
+/** @param {ParentNode} root @param {boolean} off */
+export function holdNeeds(root, off) {
+  for (const el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll(NEEDS))) {
+    if (off && el.dataset.onlineTitle === undefined) { el.dataset.onlineTitle = el.dataset.help ?? ""; el.dataset.help = WHY; el.setAttribute("aria-disabled", "true"); }
+    if (!off && el.dataset.onlineTitle !== undefined) {
+      if (el.dataset.onlineTitle) el.dataset.help = el.dataset.onlineTitle; else delete el.dataset.help;
+      delete el.dataset.onlineTitle; el.removeAttribute("aria-disabled");
+    }
+  }
+}
+// while offline, a press of one does nothing
+/** @param {() => boolean} off */
+export const blockNeeds = (off) => document.addEventListener("click", (e) => {
+  if (off() && /** @type {Element} */ (e.target).closest?.(NEEDS)) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+
 // an attribute the hold on a control owns while it lasts, for what puts the page back to leave as it is
 const HOLD = new Set(["data-help", "aria-disabled", "data-online-title"]);
 /** @type {(el: HTMLElement | SVGElement, what: string | Element) => boolean} */
@@ -20,7 +38,6 @@ owning((el, what) => (el instanceof HTMLElement || el instanceof SVGElement) && 
  * @returns {{isOffline: () => boolean, unreached: (v: unknown) => void}}
  */
 export function connection({ online, says, net = null, netOffline = "" }) {
-  const NEEDS = "[data-needs-network]", WHY = "Needs the internet: you are offline.";
   let unreachedNow = false;
   const isOffline = () => !navigator.onLine || unreachedNow;
   const netTitle = net?.dataset.help;
@@ -33,12 +50,8 @@ export function connection({ online, says, net = null, netOffline = "" }) {
     document.documentElement.classList.toggle("offline", off);
     if (net) net.dataset.help = off ? netOffline : netTitle;
     online.dataset.help = off ? says.offline : says.online;
+    holdNeeds(document, off);
     for (const el of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(NEEDS))) {
-      if (off && el.dataset.onlineTitle === undefined) { el.dataset.onlineTitle = el.dataset.help ?? ""; el.dataset.help = WHY; el.setAttribute("aria-disabled", "true"); }
-      if (!off && el.dataset.onlineTitle !== undefined) {
-        if (el.dataset.onlineTitle) el.dataset.help = el.dataset.onlineTitle; else delete el.dataset.help;
-        delete el.dataset.onlineTitle; el.removeAttribute("aria-disabled");
-      }
       // in the avatar's menu a held action carries the status bar's offline icon
       const badge = el.querySelector(":scope > .offline-mark");
       if (off && !badge && el.closest("#user-menu")) { const b = /** @type {Element} */ (/** @type {Element} */ (online.querySelector(".off")).cloneNode(true)); b.setAttribute("class", "offline-mark"); el.prepend(b); }
@@ -54,8 +67,6 @@ export function connection({ online, says, net = null, netOffline = "" }) {
   /** @param {unknown} v */
   const unreached = (v) => { if (!!v !== unreachedNow) { unreachedNow = !!v; mark(); } };
   navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.type === "reach") unreached(e.data.unreached); });
-  document.addEventListener("click", (e) => {
-    if (isOffline() && /** @type {Element} */ (e.target).closest?.(NEEDS)) { e.preventDefault(); e.stopImmediatePropagation(); }
-  }, true);
+  blockNeeds(isOffline);
   return { isOffline, unreached };
 }

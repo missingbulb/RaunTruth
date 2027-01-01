@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { click } from "./page_click.mjs";
+import { panel } from "./page_panel.mjs";
 import { siteSettings } from "./fakes/site_settings.mjs";
 import { world } from "./world.mjs";
 import { createHash } from "node:crypto";
@@ -45,9 +46,10 @@ export async function openFromDrive(page, file, { in: folder } = {}) {
   await page.evaluate(() => document.querySelector("#load-remote").click());
   await page.waitForFunction(() => document.querySelector("#remote-dlg").open);
   if (!root) {
-    await page.waitForSelector("#viewer-link");
-    await page.fill("#viewer-link", `https://drive.google.com/file/d/${f.id}/view`);
-    await page.click("#viewer-go");
+    const own = panel(page, "browser");
+    await own.waitForSelector("#viewer-link");
+    await own.fill("#viewer-link", `https://drive.google.com/file/d/${f.id}/view`);
+    await own.click("#viewer-go");
   } else {
     const row = `#remote-list .item[data-id="${f.id}"]`;
     await unfoldTo(page, row);

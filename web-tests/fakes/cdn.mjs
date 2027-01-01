@@ -2,6 +2,7 @@
 // installs each library the page loads at the version it pins, and Pyodide's from the Pyodide installed there, its heavy files empty unless a case keeps Python. A
 // file of any other version, or one not installed, is not found, as a mistyped path on jsDelivr is. A CommonJS file
 // asked for as /+esm comes as jsDelivr makes it, a module whose default export is what the file exports.
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,6 +35,7 @@ export const cdnHolds = (ctx, hold) => { holds.set(ctx, hold); };
 // Python's heavy files, answered empty unless a test's case keeps or runs Python: a page whose worker is a stand-in
 // only stores them, and whole they are hundreds of megabytes a test
 const HEAVY = /\/pyodide\/v[^/]+\/full\/(?:pyodide\.asm\.wasm|python_stdlib\.zip|[^/?#]+\.whl)(?:[?#]|$)/;
+const EMPTY = createHash("sha256").digest("hex");
 const whole = new WeakSet();
 export const cdnServesPython = (ctx) => { whole.add(ctx); };
 
@@ -66,6 +68,12 @@ export async function fakeCdn(ctx, world, outside) {
     if (HEAVY.test(href) && !whole.has(ctx)) return route.fulfill({ status: 200, headers: cors, contentType: "application/octet-stream", body: "" });
     const f = local(href);
     if (!f || !fs.existsSync(f) || !fs.statSync(f).isFile()) return route.fulfill({ status: 404, headers: cors, body: "" });
+    // the lock names each package by the hash of what is answered for it
+    if (href.endsWith("/pyodide-lock.json") && !whole.has(ctx)) {
+      const lock = JSON.parse(fs.readFileSync(f, "utf8"));
+      for (const p of Object.values(lock.packages)) p.sha256 = EMPTY;
+      return route.fulfill({ status: 200, headers: cors, contentType: TYPES[".json"], body: JSON.stringify(lock) });
+    }
     const body = fs.readFileSync(f), esm = /\/\+esm(\?|$)/.test(href);
     if (esm && !/^\s*export\b/m.test(body.toString())) {
       return route.fulfill({ status: 200, headers: cors, contentType: "text/javascript",

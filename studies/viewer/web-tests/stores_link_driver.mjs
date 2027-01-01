@@ -4,12 +4,12 @@
 // store's logo and open again from it; and OneDrive's do the same once signed in with Microsoft in Dropbox's place.
 // How it works: besides a person's acts, the folder's shared link is asked of the Dropbox fake itself, which alone makes one.
 //   node studies/viewer/web-tests/stores_link_driver.mjs [SHOTS]
-import { testWorld, check, expecting, idle, until, look, shot, unfoldTo, image } from "../../../web-tests/world.mjs";
+import { testWorld, panel, check, expecting, idle, until, look, shot, unfoldTo, image } from "../../../web-tests/world.mjs";
 import { dropboxIn } from "../../../web-tests/fakes/dropbox.mjs";
 import { worldOf } from "../../../web-tests/harness.mjs";
 
 const [shots] = process.argv.slice(2);
-const w = await testWorld({ serves: { "/web/worker.js": "" } });
+const w = await testWorld({ serves: { "/web/python_worker.js": "" } });
 w.site.withGoogle();
 const ADA = "ada@acme.example";
 const boxed = w.dropbox.folder("Scans").public(), there = boxed.holds(image.png("boxed.png"));
@@ -20,7 +20,7 @@ const BOX = dropboxIn(worldOf(w.browser)).linkOf(boxed.record), DRIVE = `https:/
 const page = await w.device().signedInAs(ADA).opensTabs().opens(undefined, { until: "title" });
 const ways = () => look(page, () => [...document.querySelectorAll("#load-ways button")].map((b) => b.textContent.trim() + (b.disabled ? " (off)" : "")));
 const from = async (kind) => { await page.click("#load-more"); await page.click(`#load-ways [data-from="${kind}"]`); };
-const pastes = async (link) => { await page.fill("#viewer-link", link); await page.click("#viewer-go"); };
+const pastes = async (link) => { await panel(page, "browser").fill("#viewer-link", link); await panel(page, "browser").click("#viewer-go"); };
 const opensRow = async (name) => {
   const row = `#remote-list .item:has(.name:text-is("${name}"))`;
   await page.waitForSelector(row); await page.dblclick(row);
@@ -45,7 +45,7 @@ await expecting(/409/, async () => {
   await until(page, () => document.querySelector("#remote-dlg").open);
   await idle(page);
 });
-check(/dropbox/i.test(await look(page, () => $("#viewer-link").getAttribute("aria-label"))), "then the link box asks for a Dropbox link");
+check(/dropbox/i.test(await panel(page, "browser").getAttribute("#viewer-link", "aria-label")), "then the link box asks for a Dropbox link");
 await pastes(BOX);
 check(await button() === "Open from Dropbox #dropbox-logo", "and signed in with Dropbox, Dropbox leads", await button());
 await until(page, () => !!document.querySelector("#remote-list .item"));
@@ -58,7 +58,7 @@ check(true, "an image of a Dropbox folder opens by the folder's link");
 
 await from("drive");
 await until(page, () => document.querySelector("#remote-dlg").open);
-check(await look(page, () => $("#viewer-link").value) === "", "Google Drive chosen after it does not offer the Dropbox link");
+check(await panel(page, "browser").inputValue("#viewer-link") === "", "Google Drive chosen after it does not offer the Dropbox link");
 await pastes(DRIVE);
 await opensRow("driven.png");
 

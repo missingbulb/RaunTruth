@@ -30,10 +30,11 @@ def defaulted(m):
 
 
 def complete(m, folder):
-    """m, a study's study.json, with what its folder fixes filled in: its id, icon, poster and page module, and for a study
-    that runs Python, where its Python, its algorithms and its ground truth's actions are."""
+    """m, a study's study.json, with what its folder fixes filled in: its id, icon, poster and logic module, the files of each panel it says it has, and for a study that runs Python, where its Python, its algorithms and its ground truth's actions are."""
     sid = os.path.basename(os.path.normpath(folder))
-    out = {**m, **defaulted(m), 'id': sid, 'icon': LAYOUT['icon'], 'poster': LAYOUT['poster'], 'page': LAYOUT['page'].replace('{id}', sid)}
+    out = {**m, **defaulted(m), 'id': sid, 'icon': LAYOUT['icon'], 'poster': LAYOUT['poster'], 'logic': LAYOUT['logic']}
+    if 'panels' in m:
+        out['panels'] = {p: {k: f for k, f in LAYOUT['panels'][p].items() if k != 'style' or has.get('style')} for p, has in m['panels'].items()}
     if m.get('python'):
         out['python'] = {'wheels': [], **m['python'], 'paths': LAYOUT['python']['paths']}
         out['algorithms'] = LAYOUT['algorithms']

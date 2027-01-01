@@ -23,7 +23,7 @@ def test_page_code_that_starts_or_drives_python_is_found_in_the_shell_and_a_stud
 
 def test_the_worker_the_bridge_the_tiff_codecs_a_comment_tests_and_benchmarks_are_not(tmp_path):
     assert findings(tmp_path, {
-        'web/worker.js': 'const py = await loadPyodide({ indexURL });\npy.runPython("1");\n',
+        'web/python_worker.js': 'const py = await loadPyodide({ indexURL });\npy.runPython("1");\n',
         'web/study/bridge.js': 'py.globals.set("path", path);\npy.runPython("S = study.Session(path)");\n',
         'web/formats/tiff_codecs.js': 'py.globals.set("js_lzw", lzw);\n',
         'web/study/python_files.js': '// Python itself: what loadPyodide( fetches before any package\n',

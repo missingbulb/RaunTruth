@@ -94,3 +94,9 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** the pack manifest's ruleRoutingGuidance.
+
+## 2026-12-30 · scope-changed · the environment no longer installs ONNX Runtime and Tesseract (#1883)
+- **Reason:** only the study taken out of the build used them; it returns with #1880.
+- **Actor:** @missingbulb (owner) decided the move (#1879); this follows from it.
+- **Mechanism:** the manifest's `env`, its set-up and probe.
+- **Landed:** #1883

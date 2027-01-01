@@ -7,22 +7,23 @@
 // to its right, one at the window's edge, one with room; a button a press swaps for another under the pointer) and
 // hides the tip box as another of its users does, since the page has no such controls to place a help against; the
 // help box is then read as a person sees it.
+import fs from "node:fs";
 import { testWorld, fromScratch, mustHold, idle, orMissed, look, act } from "./world.mjs";
-import { EARLY } from "./early_messages.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 import { helpTip } from "./help_tip.mjs";
 import { PAST_REST, STEP } from "./deadlines.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 
 const STAND_IN = `
-const A = await (await fetch("answers.json")).json();
+const A = ${fs.readFileSync(answers, "utf8")};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => {
-  if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
-  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
+  if (m.type === "open") postMessage({ type: "held" });
+  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b }); }
 };`;
-const w = await testWorld({ answers, studies, serves: { "/web/worker.js": () => EARLY + STAND_IN, "/web/vendor/wheels.json": "[]" } });
+const w = await testWorld({ answers, studies, serves: { "/web/python_worker.js": () => pythonStandIn(STAND_IN), "/web/vendor/wheels.json": "[]" } });
 w.studies.fromThisComputer("teststudy");
 const device = w.device().signedInAs(w.tagger());
 const page = await device.opens("teststudy");

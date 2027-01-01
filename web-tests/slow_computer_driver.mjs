@@ -9,7 +9,7 @@
 // worker's run, the page's own reading of an image (its module wrapped to wait on a request the test holds), and, by a
 // route, the study's own code; a shining element planted far down the left bar shows an animation scrolled out of view
 // paused. The rest arranges, acts and reads through the world.
-import { EARLY } from "./early_messages.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { testWorld, check, expecting, openFromDrive, fromScratch, unsettled, idle, held, look, act } from "./world.mjs";
@@ -17,23 +17,20 @@ import { stepsOf } from "./page_steps.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
 const A = JSON.parse(fs.readFileSync(answers, "utf8"));
-// Python's answer to a run, kept back until the test lets it go, and what it says: the count, or how it failed
+// Python kept back from a run until the test lets it come in, and its answer: the count, or how it failed
 let run = held(), failure = null;
 // the first image's reading, kept back the same way
 const read = held();
-const STAND_IN = `
+const standIn = () => `
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 postMessage({ type: "ready", info: ${JSON.stringify(A.ready.teststudy)}, heap: 0, files: 0 });
-onmessage = async ({ data: m }) => {
+onmessage = ({ data: m }) => {
   if (m.type === "open") return postMessage({ type: "held" });
   if (m.type !== "call") return;
-  const r = await (await fetch("run-answer.json")).json();
-  if (r.error) return postMessage({ type: "error", text: r.error });
-  const b = bytes(r.mask); postMessage({ type: "result", action: m.action, meta: r.count, bytes: b, echo: m.echo }, [b.buffer]);
+  postMessage(${JSON.stringify(failure)} ? { type: "error", text: ${JSON.stringify(failure)} } : { type: "result", meta: ${JSON.stringify(A.count)}, bytes: bytes(${JSON.stringify(A.mask)}) });
 };`;
 const w = await testWorld({ studies, serves: {
-  "/web/worker.js": EARLY + STAND_IN,
-  "/web/run-answer.json": async () => { await run.hold(); return JSON.stringify(failure ? { error: failure } : { count: A.count, mask: A.mask }); },
+  "/web/python_worker.js": async () => { await run.hold(); return pythonStandIn(standIn()); },
   // the page's own reading of an image, slow as on a slow computer: it waits for the test
   "/web/formats/image_open.js": `import * as real from "./image_open.real.js"; export * from "./image_open.real.js";
 export const openImage = async (...a) => { await fetch("/web/reading.json"); return real.openImage(...a); };`,
@@ -108,7 +105,7 @@ const button = (page, id) => look(page, (id) => { const b = $(id); return b.disa
 // ---- an image chosen before the study's code has come: once the study is in, the image is loaded, its first step to do ----
 {
   const device = w.device().welcomed("anonymous"), code = held();
-  await (await device.context()).route("**/studies/teststudy/web/teststudy.js", async (r) => { await code.hold(); await r.continue(); });
+  await (await device.context()).route("**/studies/teststudy/web/logic.js", async (r) => { await code.hold(); await r.continue(); });
   const page = await device.opens("teststudy", { until: "none" });
   await code.asked;
   await page.waitForFunction(() => window.shellForTests && $("#file").onchange);

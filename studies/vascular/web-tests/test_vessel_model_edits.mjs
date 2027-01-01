@@ -37,24 +37,24 @@ const tests = {
   'parse drops repeated and self segments and unconnected points'() {
     const m = Mo.parse(base([[1, 0, 0, 0], [2, 1, 0, 0], [3, 5, 5, 0]], [[1, 2], [2, 1], [1, 1]]));
     assert.deepEqual(pairs(m), ['1-2']);
-    assert.equal(m.nodes.has(3), false);
+    assert.equal(Mo.nodesOf(m).has(3), false);
   },
   'edits leave the model they were given unchanged'() {
     const m = Mo.parse(base([[1, 0, 0, 0], [2, 10, 0, 0]], [[1, 2]]));
     const o = Mo.moveNode(m, 2, { x: 3, y: 4, z: 1 });
-    assert.deepEqual(m.nodes.get(2), { id: 2, x: 10, y: 0, z: 0 });
-    assert.deepEqual(o.nodes.get(2), { id: 2, x: 3, y: 4, z: 1 });
+    assert.deepEqual(Mo.nodesOf(m).get(2), { id: 2, x: 10, y: 0, z: 0 });
+    assert.deepEqual(Mo.nodesOf(o).get(2), { id: 2, x: 3, y: 4, z: 1 });
   },
   'deleting a segment drops the points it leaves alone'() {
     const m = Mo.parse(base([[1, 0, 0, 0], [2, 10, 0, 0], [3, 20, 0, 0]], [[1, 2], [2, 3]]));
     const o = Mo.deleteSegment(m, 1);
     assert.deepEqual(pairs(o), ['1-2']);
-    assert.deepEqual([...o.nodes.keys()].sort(), [1, 2]);
+    assert.deepEqual([...Mo.nodesOf(o).keys()].sort(), [1, 2]);
   },
   'deleting a junction point removes all its segments'() {
     const m = Mo.parse(base([[1, 50, 50, 0], [2, 40, 50, 0], [3, 60, 50, 0], [4, 50, 40, 0]], [[1, 2], [1, 3], [1, 4]]));
     const o = Mo.deleteNode(m, 1);
-    assert.equal(o.segments.length, 0); assert.equal(o.nodes.size, 0);
+    assert.equal(o.segments.length, 0); assert.equal(Mo.nodesOf(o).size, 0);
   },
   'removing a bend joins its neighbours'() {
     const m = Mo.parse(base([[1, 0, 0, 0], [2, 10, 5, 0], [3, 20, 0, 0]], [[1, 2], [2, 3]]));
@@ -65,8 +65,8 @@ const tests = {
     const m = Mo.parse(base([[1, 50, 50, 1], [2, 40, 50, 0], [3, 60, 50, 0], [4, 50, 40, 3], [5, 50, 60, 3]],
       [[1, 2], [1, 4], [1, 3], [1, 5]]));
     const o = Mo.splitJunction(m, 1), deg = Mo.degrees(o);
-    assert.equal(o.nodes.has(1), false);
-    const mids = [...o.nodes.values()].filter((n) => deg.get(n.id) === 2);
+    assert.equal(Mo.nodesOf(o).has(1), false);
+    const mids = [...Mo.nodesOf(o).values()].filter((n) => deg.get(n.id) === 2);
     assert.equal(mids.length, 2);
     assert.deepEqual(mids.map((n) => Mo.neighbours(o, n.id).sort((a, b) => a - b).join(',')).sort(), ['2,3', '4,5']);
     assert.deepEqual(mids.map((n) => n.z).sort(), [0, 3]);
@@ -75,7 +75,7 @@ const tests = {
     const m = Mo.parse(base([[1, 50, 50, 0], [2, 40, 50, 0], [3, 60, 50, 0], [4, 55, 40, 0]], [[1, 2], [1, 3], [1, 4]]));
     const o = Mo.splitJunction(m, 1), s = Mo.stats(o);
     assert.equal(s.junctions, 0); assert.equal(s.tips, 4); assert.equal(o.segments.length, 3);
-    const tip = [...o.nodes.values()].find((n) => Mo.neighbours(o, n.id)[0] === 4 && Mo.degrees(o).get(n.id) === 1);
+    const tip = [...Mo.nodesOf(o).values()].find((n) => Mo.neighbours(o, n.id)[0] === 4 && Mo.degrees(o).get(n.id) === 1);
     assert.ok(tip.y < 50 && tip.y > 40, 'the detached tip sits back from the crossing');
   },
   'connecting two points adds one segment, and never a repeated one'() {
@@ -88,7 +88,7 @@ const tests = {
     // a vessel 1-2 whose tip 2 stops short of the vessel 3-4-5
     const m = Mo.parse(base([[1, 0, 0, 0], [2, 8, 0, 1], [3, 10, -10, 0], [4, 10, 0, 0], [5, 10, 10, 0]], [[1, 2, 'vessel', .9], [3, 4], [4, 5]]));
     const o = Mo.attach(m, 2, { node: 4 });
-    assert.equal(o.nodes.has(2), false);
+    assert.equal(Mo.nodesOf(o).has(2), false);
     assert.deepEqual(pairs(o), ['1-4', '3-4', '4-5']);
     assert.equal(o.segments.find((s) => Math.min(s.a, s.b) === 1).probability, .9);
     assert.equal(Mo.degrees(o, () => true).get(4), 3);
@@ -96,8 +96,8 @@ const tests = {
   'a tip dropped on another vessel\'s line attaches at a new point there'() {
     const m = Mo.parse(base([[1, 0, 0, 0], [2, 8, 0, 0], [3, 10, -10, 0], [5, 10, 10, 0]], [[1, 2], [3, 5]]));
     const o = Mo.attach(m, 2, { segment: 1, t: .5 });
-    assert.equal(o.nodes.has(2), false);
-    const mid = [...o.nodes.values()].find((n) => ![1, 3, 5].includes(n.id));
+    assert.equal(Mo.nodesOf(o).has(2), false);
+    const mid = [...Mo.nodesOf(o).values()].find((n) => ![1, 3, 5].includes(n.id));
     assert.deepEqual([round(mid.x), round(mid.y)], [10, 0]);
     assert.deepEqual(Mo.neighbours(o, mid.id).sort((a, b) => a - b), [1, 3, 5]);
   },
@@ -112,14 +112,14 @@ const tests = {
     const m = Mo.parse(base([[1, 0, 0, 0], [2, 10, 0, 2], [3, 0, 20, 0], [4, 10, 20, 0]], [[1, 2], [3, 4]]));
     const o = Mo.connect(m, { segment: 0, t: .5 }, { segment: 1, t: .25 });
     assert.equal(o.segments.length, 6, 'and, junction to junction, one of its own between them');
-    const added = [...o.nodes.values()].filter((n) => n.id > 4).sort((a, b) => a.y - b.y);
+    const added = [...Mo.nodesOf(o).values()].filter((n) => n.id > 4).sort((a, b) => a.y - b.y);
     assert.deepEqual([added[0], added.at(-1)].map(({ x, y, z }) => [x, y, z].map(round)), [[5, 0, 1], [2.5, 20, 0]]);
     assert.equal(Mo.stats(o).junctions, 2);
   },
   'toJSON round-trips through parse'() {
     const m = Mo.parse(base([[1, 0, 0, 0], [2, 10, 0, 1]], [[1, 2]]));
     const back = Mo.parse(Mo.toJSON(m));
-    assert.deepEqual(pairs(back), ['1-2']); assert.deepEqual(back.nodes.get(2), m.nodes.get(2));
+    assert.deepEqual(pairs(back), ['1-2']); assert.deepEqual(Mo.nodesOf(back).get(2), Mo.nodesOf(m).get(2));
   },
   'a file without states reads as confirmed vessels, and an unknown state is refused'() {
     const m = Mo.parse(base([[1, 0, 0, 0], [2, 10, 0, 0]], [[1, 2]]));
@@ -173,10 +173,10 @@ const tests = {
     const m = branching(), i = m.segments.findIndex((s) => s.a === 1 && s.b === 2);
     const o = Mo.cutSegment(m, i, .4, .6);
     assert.equal(o.segments.length, m.segments.length + 1);
-    const d = Mo.degrees(o), tips = [...o.nodes.keys()].filter((id) => !m.nodes.has(id));
+    const d = Mo.degrees(o), tips = [...Mo.nodesOf(o).keys()].filter((id) => !Mo.nodesOf(m).has(id));
     assert.equal(tips.length, 2);
     assert.ok(tips.every((id) => d.get(id) === 1), 'both new points are tips');
-    const [p, q] = tips.map((id) => o.nodes.get(id)), want = [Mo.curvePoint(m, i, .4), Mo.curvePoint(m, i, .6)];
+    const [p, q] = tips.map((id) => Mo.nodesOf(o).get(id)), want = [Mo.curvePoint(m, i, .4), Mo.curvePoint(m, i, .6)];
     assert.ok([p, q].every((n, k) => Math.hypot(n.x - want[k].x, n.y - want[k].y) < 1e-9), 'the tips sit on the curve where it was cut');
     assert.deepEqual(Mo.neighbours(o, p.id), [1]); assert.deepEqual(Mo.neighbours(o, q.id), [2]);
     assert.ok(o.segments.filter((s) => tips.includes(s.a) || tips.includes(s.b)).every((s) => Mo.kind(s) === 'vessel' && s.probability === .9));
@@ -184,7 +184,7 @@ const tests = {
   },
   'a v2 file reads as points along curves and writes back as the same edges'() {
     const m = Mo.parse(SAMPLE);
-    assert.equal(m.nodes.size, 6, 'four junctions and tips, and two curve points');
+    assert.equal(Mo.nodesOf(m).size, 6, 'four junctions and tips, and two curve points');
     assert.equal(m.segments.length, 5);
     assert.deepEqual([Mo.stats(m).junctions, Mo.stats(m).tips], [1, 3]);
     const out = Mo.toJSON(m);
@@ -196,7 +196,7 @@ const tests = {
     assert.deepEqual(out.reviewed_regions, SAMPLE.reviewed_regions);
   },
   'the curve passes through every point, and smoothly through a curve point'() {
-    const m = Mo.parse(SAMPLE), via = [...m.nodes.values()].find((n) => n.x === 126.1);
+    const m = Mo.parse(SAMPLE), via = [...Mo.nodesOf(m).values()].find((n) => n.x === 126.1);
     const [i, j] = m.segments.map((s, k) => k).filter((k) => [m.segments[k].a, m.segments[k].b].includes(via.id));
     const end = (k, n) => Mo.curvePoint(m, k, m.segments[k].a === n ? 0 : 1);
     for (const k of [i, j]) assert.deepEqual(['x', 'y', 'z'].map((c) => round(end(k, via.id)[c])), [via.x, via.y, via.z]);

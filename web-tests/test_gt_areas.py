@@ -1,4 +1,4 @@
-"""req/shell/ground-truth/areas: the shell's walk through a study's areas (web/study/analysis/gt_areas.js), for every count its Areas menu
+"""req/shell/ground-truth/areas: the shell's walk through a study's areas (web/models/gt_areas.js), for every count its Areas menu
 offers, under Node (gt_areas_cases.mjs). No page is involved."""
 import os
 

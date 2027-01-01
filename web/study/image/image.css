@@ -85,7 +85,7 @@
 #file-more { margin: 6px 0 0 26px; font-size: var(--fs-6); }
 #file-more > summary { color: var(--dim); cursor: pointer; }
 #file-more-list { margin-left: 13px; }
-#scroller.measuring { cursor: crosshair; }
+#scroller:is(.measuring, .crossing) { cursor: crosshair; }
 /* a drag anywhere on the image pans it: the labels over it are never selected or dragged as text */
 #scroller { flex: 1; display: grid; overflow: auto; position: relative; background: var(--bg); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 #scroller canvas, #scroller img { -webkit-user-drag: none; }
@@ -136,17 +136,24 @@
 #stage { position: relative; margin: auto; }
 #base { image-rendering: pixelated; display: block; }
 #shrunk { position: absolute; left: 0; top: 0; pointer-events: none; }
+.study-mask { position: absolute; left: 0; top: 0; image-rendering: pixelated; pointer-events: none; }
 #overlay { position: absolute; left: 0; top: 0; }
+/* the page's rings, in the study's ground-truth colour, never in the way of a click: round a box of the image, round the
+   element selected and, thinner, round the one under the pointer; a dark edge keeps one seen over a bright image */
+#overlay g:is([data-layer="marked"], [data-layer="ring"]) { pointer-events: none; }
+#overlay g:is([data-layer="marked"], [data-layer="ring"]) :is(circle, ellipse) { fill: none; vector-effect: non-scaling-stroke; stroke: var(--gt-ring, var(--mark)); stroke-width: var(--w, 2px); }
+#overlay g:is([data-layer="marked"], [data-layer="ring"]) .edge { stroke: var(--black); stroke-opacity: .5; stroke-width: calc(var(--w, 2px) + 1.5px); }
+#overlay g[data-layer="marked"] [data-id="hovered"] { --w: 1.25px; }
 /* the shell's views over the image (req/shell/image/views-2d): the model alone over black, or the image alone beside the
    image with the model */
 #stage[data-view=alone] { background: var(--black); }
 #stage[data-view=alone] :is(#base, #shrunk) { visibility: hidden; }
 #image-view { position: relative; }
-#point-menu { position: fixed; z-index: var(--z-menu); display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow); }
-#point-menu .item { text-align: left; border: 0; background: none; padding: 6px 4px; white-space: nowrap; }
-#point-menu .item:enabled:hover, #point-menu .item:focus-visible { color: var(--accent); }
-#point-menu .item:disabled { color: var(--dim); cursor: default; }
-#point-menu .note { padding: 4px; }
+:is(#point-menu, #panel-menu) { position: fixed; z-index: var(--z-menu); display: flex; flex-direction: column; padding: 4px 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); box-shadow: 0 6px 18px var(--shadow); }
+:is(#point-menu, #panel-menu) .item { text-align: left; border: 0; background: none; padding: 6px 4px; white-space: nowrap; }
+:is(#point-menu, #panel-menu) .item:is(:enabled:hover, :focus-visible) { color: var(--accent); }
+:is(#point-menu, #panel-menu) .item:disabled { color: var(--dim); cursor: default; }
+:is(#point-menu, #panel-menu) .note { padding: 4px; }
 /* the minimap of the walk's areas, in the Analysis Tasks under their strip's head, the tasks' width */
 #minimap { margin: 6px 0; border-radius: var(--r-ctl); overflow: hidden; }
 .mm-btn { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--r-chip); background: none; color: var(--dim); }
@@ -174,18 +181,21 @@
 #ruler .reach { stroke-dasharray: 5 4; }
 #v3-ruler .orb { stroke: var(--white); stroke-opacity: .55; stroke-width: 1; }
 :is(#ruler, #v3-ruler) text { fill: var(--white); font: 600 var(--fs-8) system-ui, sans-serif; paint-order: stroke; stroke: var(--black); stroke-width: 3px; stroke-opacity: .7; }
-/* the ring round a box of the image, in the study's ground-truth colour, never in the way of a click */
-#overlay g[data-layer="ring"] { stroke: var(--gt-ring, var(--mark)); pointer-events: none; }
 #overlay text { paint-order: stroke; stroke: var(--black); stroke-width: 2px; stroke-opacity: .6; font-family: system-ui, sans-serif; }
 #image-pick.working { cursor: progress; }
 #image-pick.working .pick-name::after { content: ""; display: inline-block; width: .75em; height: .75em; margin-left: .45em; vertical-align: -.1em;
   border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
 /* the 3D view (viewer3d.js): the stage in place of the 2D one, its tools on a panel over it */
 #v3-stage { flex: 1; min-height: 0; position: relative; background: var(--bg); overflow: hidden; }
-#v3-gl, #v3-hud { position: absolute; inset: 0; width: 100%; height: 100%; }
+#v3-gl, #v3-dark, #v3-hud { position: absolute; inset: 0; width: 100%; height: 100%; }
 #v3-gl { cursor: grab; touch-action: none; }
-#v3-stage.measuring > canvas { cursor: crosshair; }
-#v3-hud { pointer-events: none; }
+#v3-stage:is(.measuring, .crossing) > canvas { cursor: crosshair; }
+#v3-dark, #v3-hud { pointer-events: none; }
+/* a study's 3D drawing over the stack (model3d.js), and the texts beside its elements */
+#v3-model, .v3-words { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.v3-words { overflow: hidden; font: var(--fs-4)/16px "IBM Plex Mono", monospace; }
+.v3-words > span { position: absolute; left: 0; top: 0; padding: 0 4px; white-space: pre; color: var(--white); background: rgba(0, 0, 0, .6); }
+.v3-words > .v3-note { left: 10px; top: 14px; padding: 0; background: none; font-size: var(--fs-6); }
 /* the slices' row: the channels' row with the depth's start and end on a plain track, and the spacing in the colour's place */
 .channel.v3-slices .levels::before { background: var(--line); }
 .channel.v3-slices .v3-spin { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--bg); overflow: hidden; }

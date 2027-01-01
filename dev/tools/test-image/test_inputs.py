@@ -24,7 +24,7 @@ def repo(tmp_path, files):
 STUDY = '{"title": "Acme", "python": {"wheels": ["acme-1.0-py3-none-any.whl"], "packages": ["numpy"]}, "services": {"det": "https://acme.example/det.onnx"}}'
 FILES = {'requirements.txt': 'numpy\n', 'dev/tools/test-image/Dockerfile': 'FROM acme\n',
          'dev/tools/test-image/prepare.sh': 'echo fetch\n', 'dev/tools/test-image/run.sh': 'docker run\n',
-         'web/acme.js': 'import "https://cdn.jsdelivr.net/npm/acme@1.0.0/acme.js"; // a page module\n',
+         'web/acme.js': 'import "https://cdn.jsdelivr.net/npm/acme@1.0.0/acme.js"; // a script\n',
          'studies/acme/study.json': STUDY, 'studies/acme/algorithm/acme.py': '# a finder\n', 'README.md': 'acme\n',
          '.claudinite/settings.yaml': 'engine:\n  version: "1.0.0"\npacks:\n  - basics\n',
          '.github/workflows/tests.yml': 'run: npx --yes @claudinite/setup@1.0.1\nname: Tests\n'}

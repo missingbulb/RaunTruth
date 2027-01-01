@@ -5,6 +5,7 @@
 "use strict";
 import { every } from "../base/pacing.js";
 import { redraw, replaceChanged } from "../base/redrawn.js";
+import { ofPython } from "./python_files.js";
 
 /** @import { Query } from "../shell/page.js" */
 /** @import { Store } from "../storage/storage.js" */
@@ -14,7 +15,6 @@ import { redraw, replaceChanged } from "../base/redrawn.js";
  *   remote: Store, still: () => boolean, sizeText: (n: number) => string,
  *   entry: (name: string, what: string, size: string, within?: boolean) => HTMLElement }} ResourcesDeps
  * @typedef {"storage" | "memory" | "network" | "cpu"} UsageTab
- * @typedef {{ id: string, bytes: number }} SwPage
  */
 /** @param {ResourcesDeps} shell */
 export function statusResources(shell) {
@@ -98,30 +98,31 @@ export function statusResources(shell) {
 
 
   // ---------- what this tab downloads ----------
-  // A browser gives a page no total, so it is summed from three places. The page's and Python's own timings,
-  // which give 0 for what the service worker answered and for a site that keeps its sizes from other pages;
-  // the service worker's, for what it fetched for this page and for its Python (sw.js); and the remote store's, which
-  // counts its own. From the browser's caches nothing is downloaded and nothing counts.
-  /** @type {{ page: number, worker: number, sw: { [client: string]: { role: "page" | "worker", last: number, before: number } } }} */
-  const net = { page: 0, worker: 0, sw: {} };
+  // A browser gives a page no total, so it is summed from three places. The page's own timings, which give 0 for what
+  // the service worker answered and for a site that keeps its sizes from other pages; the service worker's, for what it
+  // fetched for this page (sw.js); and the remote store's, which counts its own. The page downloads its Python too, told
+  // apart by the folder a file is in. From the browser's caches nothing is downloaded and nothing counts.
+  const whose = (/** @type {string} */ folder) => (ofPython(folder) ? "python" : "page");
+  /** @type {{ page: number, python: number, sw: { [folder: string]: { last: number, before: number } } }} */
+  const net = { page: 0, python: 0, sw: {} };
   try {
     net.page = (/** @type {PerformanceNavigationTiming | undefined} */ (performance.getEntriesByType("navigation")[0]))?.transferSize || 0;
-    new PerformanceObserver((l) => { for (const e of /** @type {PerformanceResourceTiming[]} */ (l.getEntries())) net.page += e.transferSize || 0; }).observe({ type: "resource", buffered: true });
+    new PerformanceObserver((l) => { for (const e of /** @type {PerformanceResourceTiming[]} */ (l.getEntries())) net[whose(e.name.replace(/[^/]*(?:[?#].*)?$/, ""))] += e.transferSize || 0; }).observe({ type: "resource", buffered: true });
   } catch { /* no timings: the service worker's and the remote store's counts alone */ }
-  // the service worker's counts, by client: a count lower than the last is a new service worker counting from 0
-  /** @param {{ page: SwPage, workers: { [client: string]: number } }} counts */
-  function swCounted({ page, workers }) {
-    for (const [id, n, role] of /** @type {[string, number, "page" | "worker"][]} */ ([[page.id, page.bytes, "page"], ...Object.entries(workers).map(([id, n]) => [id, n, "worker"])])) {
-      const c = net.sw[id] ||= { role, last: 0, before: 0 };
+  // the service worker's counts, by folder: a count lower than the last is a new service worker counting from 0
+  /** @param {{ bytes: { [folder: string]: number } }} counts */
+  function swCounted({ bytes }) {
+    for (const [folder, n] of Object.entries(bytes)) {
+      const c = net.sw[folder] ||= { last: 0, before: 0 };
       if (n < c.last) c.before += c.last;
       c.last = n;
     }
   }
-  navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.type === "net") swCounted(e.data); });
-  const askSw = () => navigator.serviceWorker?.controller?.postMessage({ type: "net", workers: Object.keys(net.sw).filter((id) => net.sw[id].role === "worker") });
+  navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.type === "downloaded") swCounted(e.data); });
+  const askSw = () => navigator.serviceWorker?.controller?.postMessage({ type: "downloaded" });
   function netNow() {
-    const sw = (/** @type {"page" | "worker"} */ role) => Object.values(net.sw).filter((c) => c.role === role).reduce((a, c) => a + c.before + c.last, 0);
-    const page = net.page + sw("page"), python = net.worker + sw("worker"), store = remote.received();
+    const sw = (/** @type {"page" | "python"} */ part) => Object.entries(net.sw).filter(([folder]) => whose(folder) === part).reduce((a, [, c]) => a + c.before + c.last, 0);
+    const page = net.page + sw("page"), python = net.python + sw("python"), store = remote.received();
     return { page, python, store, total: page + python + store };
   }
   // how fast: what was downloaded over the last CPU_MS, as the CPU's share is counted
@@ -195,5 +196,5 @@ export function statusResources(shell) {
   every(2000, askSw, { whenHidden: true });
   askSw(); usageNow();
 
-  return { showNumber, tabOn, usage, cpu, net, showResources };
+  return { showNumber, tabOn, usage, cpu, showResources };
 }

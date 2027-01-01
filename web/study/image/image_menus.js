@@ -6,7 +6,7 @@
 import { el } from "../../base/dom.js";
 import { redraw } from "../../base/redrawn.js";
 import { addTips } from "../../base/tips.js";
-import { drawingsIn } from "../../shell/look_pictures.js";
+import { drawingsIn } from "../../sandbox/look_pictures.js";
 /** @import { MenuControl } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 
@@ -25,6 +25,7 @@ function control(x) {
     if (x.id) g.id = x.id;
     if (x.title) g.dataset.help = x.title;
     g.hidden = !!x.hidden;
+    if (x.when) g.dataset.when = JSON.stringify(x.when);
     return g;
   }
   if (x.kind === "choice") {
@@ -47,6 +48,7 @@ function control(x) {
     input.type = "range";
     for (const k of /** @type {const} */ (["min", "max", "step"])) if (x[k] != null) input[k] = String(x[k]);
     if (x.value != null) input.value = String(x.value);
+    if (x.unit) input.dataset.unit = x.unit;
   }
   if (!x.label) return input;
   const label = el("label", {}, ...(x.kind === "toggle" ? [input, " " + x.label] : [x.label + " ", input]));
@@ -60,9 +62,19 @@ function control(x) {
 // follows as the mode changes; framing(on): whether the study tags areas now, the walk's frame there while it does;
 // picture: the study's view pictures, as the site serves the file, whose first is drawn at the menu's top while viewing,
 // each of its elements a toggle governs shown as the toggle is (req/shell/image/model-preview); modelled(on): whether an
-// analysis is under way on the image, or a model shown on it, without which there is no menu
-/** @param {Query} $ */
-export function imageMenus($) {
+// analysis is under way on the image, or a model shown on it, without which there is no menu; toggles(): each toggle's
+// key, on or not, the same object until one is turned; choices(): what each row of choices and each slider is at, by key,
+// so too. A group that waits on a choice shows while it is one it names, and a slider's readout follows it. A toggle is remembered for its study (keep), and turned(): told of
+// each turn
+/**
+ * @typedef {{ [key: string]: boolean }} Toggles
+ * @typedef {{ [key: string]: string | number }} Choices
+ * @param {Query} $
+ * @param {object} deps
+ * @param {{ read(study: string): Toggles, write(study: string, on: Toggles): void }} deps.keep
+ * @param {() => void} deps.turned
+ */
+export function imageMenus($, { keep, turned }) {
   let annotating = false, framing = false, modelled = false, drawn = 0;
   const frame = () => /** @type {HTMLElement | null} */ ($("#model-pop").querySelector(":scope > [data-frame]"));
   const preview = () => /** @type {HTMLElement | null} */ ($("#model-pop").querySelector(":scope > .model-preview"));
@@ -77,14 +89,41 @@ export function imageMenus($) {
       e.toggleAttribute("hidden", !shown);
     }
   }
-  $("#model-pop").addEventListener("change", sync);
+  let study = "", toggles = /** @type {Readonly<Toggles>} */ (Object.freeze({})), choices = /** @type {Readonly<Choices>} */ (Object.freeze({}));
+  const all = (/** @type {string} */ sel) => /** @type {HTMLElement[]} */ ([...$("#model-pop").querySelectorAll(sel)]);
+  function chosen() {
+    const sliders = /** @type {HTMLInputElement[]} */ (all('input[type="range"]'));
+    for (const s of sliders) { const out = s.parentElement?.querySelector("output"); if (out && s.dataset.unit) out.value = s.value + s.dataset.unit; }
+    choices = Object.freeze(Object.fromEntries([...all(".seg").map((g) => [g.id, /** @type {HTMLElement | null} */ (g.querySelector('[aria-pressed="true"]'))?.dataset.v ?? ""]), ...sliders.map((s) => [s.id, +s.value])]));
+    for (const g of all("[data-when]")) g.hidden = !Object.entries(JSON.parse(/** @type {string} */ (g.dataset.when))).every(([key, values]) => values.includes(choices[key]));
+  }
+  $("#model-pop").addEventListener("click", (e) => {
+    const b = /** @type {Element} */ (e.target).closest(".seg > button");
+    if (!b) return;
+    for (const o of /** @type {Element} */ (b.parentElement).children) o.setAttribute("aria-pressed", String(o === b));
+    chosen(); turned();
+  });
+  $("#model-pop").addEventListener("input", (e) => { if (/** @type {HTMLInputElement} */ (e.target).type === "range") { chosen(); turned(); } });
+  const boxes = () => /** @type {HTMLInputElement[]} */ ([...$("#model-pop").querySelectorAll('input[type="checkbox"]')]);
+  const read = () => { toggles = Object.freeze(Object.fromEntries(boxes().map((b) => [b.id, b.checked]))); };
+  $("#model-pop").addEventListener("change", (e) => {
+    sync();
+    const box = /** @type {HTMLInputElement} */ (e.target);
+    if (box.type !== "checkbox") return;
+    keep.write(study, { ...keep.read(study), [box.id]: box.checked });
+    read(); turned();
+  });
   $("#model").addEventListener("toggle", sync);
   const api = {
-    /** @param {{ model?: readonly MenuControl[], annotating?: boolean, picture?: Promise<string | null> }} opts */
-    draw({ model = [], annotating: a = false, picture }) {
+    /** @param {{ study: string, model?: readonly MenuControl[], annotating?: boolean, picture?: Promise<string | null> }} opts */
+    draw({ study: of, model = [], annotating: a = false, picture }) {
       const f = control(FRAME);
       f.dataset.frame = "";
       redraw($("#model-pop"), f, ...model.map((x) => { const c = control(x); if (x.shows) c.dataset.shows = x.shows; return c; }));
+      study = of;
+      const kept = keep.read(study);
+      for (const b of boxes()) if (typeof kept[b.id] === "boolean") b.checked = kept[b.id];
+      read(); chosen();
       api.mode(a);
       const mine = ++drawn;
       picture?.then((text) => {
@@ -123,6 +162,7 @@ export function imageMenus($) {
       if (!on) /** @type {HTMLDetailsElement} */ ($("#model")).open = false;
       api.framing(framing);
     },
+    toggles: () => toggles, choices: () => choices,
     clear() { drawn++; $("#model-pop").replaceChildren(); $("#model").hidden = true; /** @type {HTMLDetailsElement} */ ($("#model")).open = false; },
   };
   return api;

@@ -30,7 +30,7 @@ scipy/numpy versions.
 Raw Python and the page's Pyodide are the shared lab's: `python3 lab/perf.py nor snapshot|check|profile
 VERSION` and `node lab/perf_pyodide.mjs nor IMAGE VERSION` (the speeding-up-an-algorithm skill). Here,
 on the page itself:
-- `node bench_live.mjs URL [FINDER ...]` drives the page's own `worker.js` in headless Chromium,
+- `node bench_live.mjs URL [FINDER ...]` drives the study's Python as the page runs it, in headless Chromium,
   the deployed site or a local preview, and samples Chromium's resident memory.
 - `node boot_live.mjs [REPO] [MBPS]` times the page's own start, stage by stage, until the finders are
   ready, over a simulated link (0 for a return visit from the cache).

@@ -39,8 +39,8 @@ python3 studies/vascular/lab/compare_versions.py STACK OLD NEW OUT --truth TRUTH
 
 ## The page
 
-The page reads the stack itself and shows it in the shell's 3D viewer, flattened and slice by slice, CD31 first
-(`web/channel-display/channel_order.js`) and contrasted up to the 99.9% quantile (`study.json`'s `view.upper`;
+The page reads the stack itself and shows it in the shell's 3D viewer, flattened and slice by slice, the channels in
+the file's order, and contrasted up to the 99.9% quantile (`study.json`'s `view.upper`;
 `req/vascular/stack-view`); `algorithm/vascular.py` is what Python runs, through the shell's bridge: its `read` opens the stack's CD31, and
 Execute runs one of its `VERSIONS` on it in the page
 (`req/vascular/model/run`: Processing's Execute; the page's Python is `algorithm/` as it is; the study's list,
@@ -49,19 +49,20 @@ Execute runs one of its `VERSIONS` on it in the page
 its precision and recall, scored by the top-level `scorer.py` on two models of `model.schema.json`; `vascular.model` turns a version's answer into that model). The site ships no
 drawn models. The left bar is the shell's (`req/shell/left-bar/shells`): `web/ground-truth-tasks/tasks.html` and `web/summary-box/summary.html` fill its
 Ground Truth Tasks and Summary boxes; Processing and how the model shows are the shell's (`req/shell/processing/runner`,
-`req/shell/image/toolbar`). `web/vascular.js` mounts Processing, the vessel model over or beside the stack
-(`web/model-view-layer/layer.js` and `model_canvas.js`, drawing through the 3D viewer's `three`, whose Colour by depth it follows, the widths in 2D
-`widths_look.js`; `req/vascular/model/view`,
-`req/vascular/model/correct`), its edits (`web/model-edit-layer/edit.js`: the drags, connecting, drawing a missed vessel, the
-model edit layer's marks), its right-click items on the shell's menu (`web/context-menu/menu.js`, `menu3d.js`), the Ground Truth Tasks while the study makes ground
-truth (`web/ground-truth-tasks/tasks.js`, the walk itself `web/model/walk.js`; `req/vascular/truth/tasks`, `req/vascular/truth/order`, `req/vascular/truth/marks`; the pictures on its cards `web/ground-truth-tasks/item_pictures.js`), Summary's eight numbers over a lassoed mask (`web/summary-box/summary_view.js`, the numbers `web/summary-box/summary.js`; `req/vascular/summary/metrics`, `req/vascular/summary/mask`) and Submit Ground Truth (`req/vascular/model/ground-truth`). Every edit is a GT action of the shell's log
+`req/shell/image/toolbar`). The study's code runs in
+the shell's sandbox (`req/shell/study/sandbox`), none of it in the page: `web/logic.js` makes the run of the algorithm's answer, draws the model over
+the stack or beside it (in 3D as a glTF, `web/model/vessel_gltf.js`, in 2D as SVG, `web/model/flat_vessels.js`, what of it shows
+`web/model/shown.js`; `req/vascular/model/view`, `req/vascular/model/correct`), takes the drags, the connecting and the drawing of a missed vessel
+(`web/model/drags.js`), offers the right-click items (`web/model/vessel_menu.js`, `web/model/menu_items.js`), keeps of the stack what Detected and
+Missed show (`web/model/coverage.js`) and reads its widths and depths out of the voxels (`web/model/stack_reads.js`). Two panels, each in a frame of its own, are the Ground Truth Tasks
+(`web/ground-truth-tasks/tasks.js`, the cards `cards.js` and their pictures `pictures.js`, the walk itself `web/model/walk.js`; `req/vascular/truth/tasks`, `req/vascular/truth/order`, `req/vascular/truth/marks`)
+and Summary's eight numbers over a lassoed mask (`web/summary-box/summary.js`, the numbers `numbers.js`; `req/vascular/summary/metrics`, `req/vascular/summary/mask`), with Submit Ground Truth (`req/vascular/model/ground-truth`). Every edit is a GT action of the shell's log
 (`shell.gt`): `web/model/gt_actions.js` holds the pure functions the shell replays (the items it reads are `web/model/model_items.js`),
-each part draws from the shell's watched state (`req/shell/study/watched`), the study's own keys declared in `web/vascular.js`, what
-the parts share of the model's drawing being `web/model/drawing.js` and of the model shown `web/model/seen.js`; the edits kept before the log under `mv-model:` are
-deleted as it mounts. Tests:
+each part draws from a snapshot of the shell's watched state (`req/shell/study/watched`), the study's own keys declared in `web/logic.js`; a test reads
+the model and the walk of an open page through `web-tests/on_page.mjs`. Tests:
 `web-tests/test_model_page.py` (Review: views and cards), `web-tests/test_vessel_tagging_saga.py` (Develop: a tagger
 runs the algorithm, looks at its model in every view, corrects it and answers for it tile by tile),
 both against the stand-in worker in `web-tests/stand_in.mjs`, and
 `web-tests/test_study_imports.py` (the real Python importing in Pyodide). The model's format and edits are
-`web/model/model.js` (`web/model-view-layer/coverage.js` the review's tube), pinned
+`web/model/model.js` (`web/model/coverage.js` the review's tube), pinned
 by `web-tests/test_model_js.py` (with `web-tests/test_gt_actions.mjs`: the ids and the GT actions) and, against the Python fit, `algorithm-tests/test_vessel_model_curve.py`.

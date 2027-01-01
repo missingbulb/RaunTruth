@@ -48,12 +48,13 @@ assert.ok(run(added, { type: "undecide", cell: "u1" }).skip, "an added cell has 
 // final: every cell decided and every pixel checked, whatever the areas
 m = run(added, { type: "approve", cell: "c3" });
 assert.equal(G.final(m), false, "every cell decided, nothing checked: not final");
-assert.equal(G.progress(m), 0.5, "its progress: the mean of every verdict given and nothing checked (req/setup/images-models/model-column)");
+const tasks = m.cells.length + 1;
+assert.equal(G.progress(m), m.cells.length / tasks, "its progress: tasks done out of all, a verdict on each cell and the image checked (req/setup/images-models/model-column)");
 const area = (a, box, on) => G.recorded(m, { type: "check-area", area: a, box, on });
 assert.deepEqual(area(0, halves[0], true), { type: "checked", kind: "missed", box: halves[0], area: 0 }, "an area checked is the shell's checked");
 m = run(m, area(0, halves[0], true));
 assert.equal(G.final(m), false, "half the image checked: not final");
-assert.equal(G.progress(m), 0.75);
+assert.equal(G.progress(m), (m.cells.length + 0.5) / tasks, "the check done as far as the image is checked");
 m = run(m, area(1, halves[1], true));
 assert.equal(G.final(m), true, "every cell decided and the whole image checked: final");
 assert.equal(G.progress(m), 1);

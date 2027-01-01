@@ -1,5 +1,5 @@
 // Making a folder's RaunTruth-previews.tiff in the browser (req/shell/data/update-previews, req/shell/drive/previews): from the
-// image as the viewer opens it, its channels in the study's order and each already 8-bit on the viewer's own scale, so
+// image as the viewer opens it, its channels in the file's order and each already 8-bit on the viewer's own scale, so
 // the study's channel settings draw a preview as they draw the image. A flat image is one 8-bit page per channel; a
 // stack a mini-volume, one 8-bit page per slice and channel. Pages are deflate-compressed with the horizontal
 // predictor, the index the first page's description.
@@ -60,7 +60,7 @@ export function shrink(a, W, H, side) {
 /** @param {Shrunk} p @returns {PreviewPage} */
 const page = (p) => ({ W: p.W, H: p.H, spp: 1, data: Uint8Array.from(p.a, (v) => Math.round(v)) });
 
-// {meta, pages: [{W, H, spp, data}]} of one image, im as openImage gives it, its channels put in the study's order
+// {meta, pages: [{W, H, spp, data}]} of one image, im as openImage gives it
 /**
  * @param {ShownImage} im
  * @returns {MadePreview}

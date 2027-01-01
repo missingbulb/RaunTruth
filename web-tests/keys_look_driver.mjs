@@ -7,9 +7,9 @@
 // of keys, whose boxes are measured against each other.
 //   node web-tests/keys_look_driver.mjs
 import { SOFTWARE_3D } from "./engine.mjs";
-import { testWorld, standInWorker, openFromDrive, image, check, look, idle, stillAt } from "./world.mjs";
+import { testWorld, openFromDrive, image, check, look, idle, stillAt } from "./world.mjs";
 
-const w = await testWorld({ serves: { "/web/worker.js": standInWorker(), "/web/vendor/wheels.json": "[]" } });
+const w = await testWorld({ serves: { "/web/vendor/wheels.json": "[]" } });
 w.site.withGoogle();
 const STACK = image.tiff("stack.tif", { width: 24, height: 24, planes: 8, bps: 1, resolution: [[1, 1], [1, 1]], value: () => 200, description: "ImageJ=1.54f\nimages=8\nchannels=2\nslices=4\nhyperstack=true\nunit=micron\n" });
 const FLAT = image.tiff("two.tif", { width: 24, height: 24, planes: 2, bps: 1, value: () => 200, description: "ImageJ=1.54f\nimages=2\nchannels=2\nhyperstack=true\n" });

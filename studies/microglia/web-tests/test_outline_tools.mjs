@@ -4,6 +4,38 @@ import assert from "node:assert/strict";
 import * as K from "../web/model/masks.js";
 import { pathLevels, at, levelAt } from "../web/model/grow.js";
 import { tally } from "../web/model/cd68.js";
+import { cellItems, outlineLook } from "../web/model/drawn.js";
+import { radius } from "../web/model/cells.js";
+
+// ---------- what a press and the pointer meet ----------
+// each cell is met by the distance from its soma's centre, whether or not its mark shows; only one that shows takes the
+// shell's ring under the pointer; the pointer shows over a soma's ring alone
+const looks = new Proxy({}, { get: () => ({ colour: "#ffffff", width: 1 }) });
+const made = (cells, shown) => cellItems(cells, { tagging: false, toggles: {}, looks, ...shown }, (name, attrs, inside) => ({ name, attrs, inside }));
+const somas = [{ id: "c1", x: 20, y: 20 }, { id: "c2", x: 28, y: 20, mask: { box: [27, 19, 29, 21], runs: [0, 4] } }, { id: "c3", x: 20, y: 29, verdict: "no" }];
+const met = (items) => items.map(({ svg }) => [svg.attrs["data-id"], svg.attrs["data-near"], svg.attrs.fill]);
+const near = somas.map((c) => `${c.x} ${c.y} ${radius(c)} 4`);
+assert.deepEqual(met(made(somas)), [["c1", near[0], "transparent"], ["c2", near[1], "transparent"], ["c3", near[2], "transparent"]]);
+assert.deepEqual(met(made(somas, { toggles: { "mg-show-rejected": false } })).at(-1), ["c3", near[2], null], "hidden, still met, with no ring of the shell's");
+assert.deepEqual(met(made(somas, { tagging: true })).at(-1), ["c3", near[2], null], "a rejected cell annotating has no mark");
+const pointed = made(somas).map(({ svg }) => svg.inside.filter((e) => e.attrs?.cursor === "pointer").map((e) => e.attrs["pointer-events"]));
+assert.deepEqual(pointed, [["visibleStroke"], [], ["visibleStroke"]], "an outlined cell draws no ring to point at");
+
+// ---------- the outline of the cell being judged shows whatever was said of it ----------
+assert.equal(outlineLook({ id: "c1", x: 9, y: 9, verdict: "no" }, { tagging: true, toggles: {}, looks }), null);
+assert.ok(outlineLook({ id: "c1", x: 9, y: 9, verdict: "no" }, { tagging: true, toggles: {}, looks }, true), "a rejected cell's too");
+
+// ---------- a centre point's rim says its cell's state while annotating ----------
+const named = new Proxy({}, { get: (_, k) => ({ colour: k, width: 1 }) });
+const rim = (cell, tagging) => {
+  const [item] = cellItems([cell], { tagging, toggles: {}, looks: named }, (name, attrs, inside) => ({ name, attrs, inside }));
+  return item.svg.inside.find((e) => e?.attrs?.fill === "centre").attrs;
+};
+const one = { id: "c1", x: 9, y: 9 };
+assert.deepEqual([rim(one, true).stroke, rim(one, true)["stroke-opacity"]], ["waiting", 0.7], "waiting, its own faint white");
+assert.equal(rim({ ...one, id: "u1", verdict: "yes" }, true).stroke, "added", "added, the added cells' colour");
+assert.equal(rim({ ...one, verdict: "yes" }, true).stroke, "#000000", "decided, black");
+assert.equal(rim(one, false).stroke, "#000000", "viewing, black");
 
 // ---------- an outline kept as runs and opened again ----------
 for (let n = 0; n < 200; n++) {

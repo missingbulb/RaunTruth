@@ -6,7 +6,7 @@
 // again. A failure where the details fail too starts no wait.
 // Optional SHOTS: a directory for a screenshot. Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/drive_throttle_driver.mjs [SHOTS]
-import { testWorld, idle, pressDrive, pickRecent, expecting, check, image, look, act, shot, timePasses, clockOf, cachedIn,
+import { testWorld, panel, idle, pressDrive, pickRecent, expecting, check, image, look, act, shot, timePasses, clockOf, cachedIn,
   cacheEmptied } from "./world.mjs";
 import { covering } from "./instruments/store_cells.mjs";
 
@@ -30,11 +30,15 @@ const calls = () => w.driveCalls().slice(mark), kinds = () => calls().map((c) =>
 
 const listed = () => page.waitForFunction((n) => document.querySelectorAll("#remote-list .item").length === n, FILES.length);
 // what the dialog shows of the wait: the notice, the clock and whether its controls are held
-const wait = (p = page) => look(p, () => ({
-  notice: !$("#remote-throttle").hidden && $("#remote-throttle").textContent.includes("Try again in 15 minutes"),
-  clock: $("#remote-clock").textContent, red: getComputedStyle($("#remote-clock")).color,
-  held: ["#viewer-link", "#viewer-go", "#remote-open"].every((s) => $(s).disabled),
-}));
+const wait = async (p = page) => {
+  const shown = await look(p, () => ({
+    notice: !$("#remote-throttle").hidden && $("#remote-throttle").textContent.includes("Try again in 15 minutes"),
+    clock: $("#remote-clock").textContent, red: getComputedStyle($("#remote-clock")).color,
+    opens: $("#remote-open").disabled,
+  }));
+  const own = panel(p, "browser");
+  return { ...shown, held: shown.opens && await own.isDisabled("#viewer-link") && await own.isDisabled("#viewer-go") };
+};
 
 try {
   // b.png opened while Drive answers, so it is kept on this device
@@ -59,7 +63,8 @@ try {
 
   // nothing reaches Drive from the dialog while it waits, nor from a page opened with the wait kept
   mark = w.driveCalls().length;
-  await act(page, () => { $("#viewer-go").click(); $("#remote-open").click(); });
+  await panel(page, "browser").click("#viewer-go", { force: true });
+  await act(page, () => $("#remote-open").click());
   await page.dblclick("#remote-list .item:nth-child(1)", { force: true }).catch(() => {});
   await page.click("#remote-dlg button[value=close]");
   check(calls().length === 0, `no call to Drive from the dialog while it waits: ${kinds()}`);

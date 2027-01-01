@@ -46,6 +46,9 @@ func TestAnImportBetweenTheTwoPagesIsFoundEitherWay(t *testing.T) {
 
 func TestImportsDownTheLayersWithinAFolderAndInCommentsAreNot(t *testing.T) {
 	got := pageFolderFindings(t, map[string]string{
+		"web/study/frame.js":            "import { b } from \"../sandbox/realm.js\";\n",
+		"web/sandbox/realm.js":          "import { p } from \"../base/pending.js\";\nimport { r } from \"../models/replay.js\";\n",
+		"web/models/replay.js":          "export const r = 1;\n",
 		"web/study/viewer.js":           "import { s } from \"../storage/files.js\";\nimport { o } from \"./image/other.js\";\n// from \"../study-management/x.js\"\n",
 		"web/study/image/other.js":      "import { h } from \"../../shell/header.js\";\nimport { v } from \"../shell.js\";\n",
 		"web/study-management/setup.js": "import { s } from \"../storage/files.js\";\nimport { m } from \"../models/lock.js\";\n",
@@ -54,7 +57,7 @@ func TestImportsDownTheLayersWithinAFolderAndInCommentsAreNot(t *testing.T) {
 		"web/models/lock.js":            "import { t } from \"../formats/tiff_file.js\";\n",
 		"web/formats/tiff_file.js":      "import { c } from \"./tiff_codecs.js\";\n",
 		"web/base/pending.js":           "// import { d } from \"../storage/files.js\";\n",
-		"web/worker.js":                 "import { t } from \"./formats/tiff_file.js\";\nimport { b } from \"./study/bridge.js\";\n",
+		"web/python_worker.js":                 "import { t } from \"./formats/tiff_file.js\";\nimport { b } from \"./study/bridge.js\";\n",
 	})
 	want(t, got)
 }

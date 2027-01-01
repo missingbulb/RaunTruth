@@ -30,7 +30,7 @@ import { fromScratch, loadStored } from "./annotating.mjs";
 import { studyDir } from "./repo_file.mjs";
 import { moveToData } from "./folder_index.mjs";
 import { modelName } from "../web/formats/image_names.js";
-import { modelBytes } from "./world.mjs";
+import { modelBytes, panel } from "./world.mjs";
 import { complete } from "../web/storage/study_layout.js";
 
 const [answers, studies, rootDir, image, stack, expectFile, shard, renders, pictured, looks] = process.argv.slice(2);
@@ -113,7 +113,7 @@ const ACTIONS = {
   async new(page, first) { await fromScratch(page, first?.button, { run: false }); },
   async local(page, first) {
     await page.click("#annotate-local");
-    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !!window.teststudy?.model());
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && !!window.shellForTests?.watched?.get().model);
     await page.waitForFunction(() => document.querySelector("#busy").hidden);
   },
   // the image's common model on Drive, read-only
@@ -125,11 +125,11 @@ const ACTIONS = {
     // the common model was saved last by its owner: entering edit mode on it says so first (req/shell/analysis/others-model)
     page.once("dialog", (d) => d.accept());
     await page.click("#edit-mode");
-    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.teststudy?.model()?.marks.length === 2 && document.querySelector("#busy").hidden);
+    await page.waitForFunction(() => document.documentElement.hasAttribute("data-annotating") && window.shellForTests?.watched?.get().model?.marks.length === 2 && document.querySelector("#busy").hidden);
   },
   // a mark added, which the draft keeps on this device by itself
   async draft(page) {
-    await page.click("#fx-add");
+    await panel(page, "tasks").click("#fx-add");
     await idle(page);
   },
   async folder(page) {

@@ -8,8 +8,9 @@
 // How it works: it resolves the page's colour variables by painting a probe element with each, asks the engine whether it
 // supports view transitions, and reads the bar's parts through a query helper of its own in the page; the rest arranges,
 // acts and reads through the world.
-import { fromScratch, begun, moved, played, ran, stillAt as atRest, mustHold, world, look, act } from "./world.mjs";
-import { EARLY } from "./early_messages.mjs";
+import fs from "node:fs";
+import { fromScratch, begun, moved, played, ran, stillAt as atRest, mustHold, world, look, act, panel, until } from "./world.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -22,17 +23,16 @@ const [answers, image, studies] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const STAND_IN = `
-const A = await (await fetch("answers.json")).json();
+const A = ${fs.readFileSync(answers, "utf8")};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => {
-  if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
-  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
+  if (m.type === "open") postMessage({ type: "held" });
+  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b }); }
 };`;
 const { origin, server } = await serveSite({
-  "/web/worker.js": () => EARLY + STAND_IN,
+  "/web/python_worker.js": () => pythonStandIn(STAND_IN),
   "/web/vendor/wheels.json": "[]",
-  "/web/answers.json": { file: answers },
   "/web/studies.json": { file: studies },
 });
 
@@ -47,7 +47,7 @@ const page = await device.opens("teststudy");
 // the left bar's drawers as the user sees them: the title, open or folded by any of its contents shown or not, and
 // "waits" for one that is inert; the drawers on show: Data Management's own are not, out of it
 const bar = () => look(page, () => [...document.querySelectorAll("#left > .box.foldable")].filter((b) => b.checkVisibility()).map((b) => {
-  const body = [...b.children].filter((c) => !c.matches(".sec-head, .gt-access, slot-here")), h = b.querySelector(".sec-head h2");
+  const body = [...b.children].filter((c) => !c.matches(".sec-head, .gt-access")), h = b.querySelector(".sec-head h2");
   return `${h.textContent.trim()} ${body.some((c) => c.offsetParent) ? "open" : "folded"}${h.getAttribute("aria-disabled") === "true" ? " waits" : ""}`;
 }));
 // what a drawer's header row shows beside its title
@@ -130,11 +130,12 @@ await rowEnd(1);
 await page.click("#annotate-scratch");
 await page.waitForFunction(() => document.querySelector("#run")?.checkVisibility());
 await edgesAre(["red", "orange", "none"], "New, nothing run or marked: Analysis's edge orange, Summary's uncoloured, nothing to count");
-const early = await look(page, () => ({ why: document.querySelector("#analysis-box .edge-why").dataset.help, sum: document.querySelector("#fx-result").textContent, download: document.querySelector("#summary-dl").checkVisibility() }));
+const early = await look(page, () => ({ why: document.querySelector("#analysis-box .edge-why").dataset.help, download: document.querySelector("#summary-dl").checkVisibility() }));
+early.sum = await panel(page, "tasks").textContent("#fx-result");
 await mustHold(early.why === "Nothing is analyzed yet: press Run algorithm to start." && early.sum === "Nothing counted yet." && !early.download,
   "its mark says to run the algorithm, and Summary shows no result and offers no download (req/shell/left-bar/edges, req/shell/summary/download)", early);
 await page.click("#run");
-await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
+await until(panel(page, "tasks"), () => /pixels/.test(document.querySelector("#fx-result").textContent));
 await boxes(["Image folded", "Analysis open", "Summary open"], "the algorithm run: Analysis stays open and Summary, the image carrying a model, opens");
 await edgesAre(["red", "orange", "orange"], "a model the algorithm made: Analysis orange, not final, and Summary with it, its area the study's");
 // an orange or red edge carries a round mark at the box's top-left corner, in its colour; hovering it says why the edge
@@ -175,7 +176,7 @@ await edgesAre(["red", "orange", "orange"], "every box folded, each edge still s
 d = await dots();
 await mustHold(d[0]?.colour === red && d[1]?.colour === orange && d[2] === "none", "and the marks stay on the folded boxes", d);
 await title(1); await title(2);
-await page.check("#fx-done");
+await panel(page, "tasks").check("#fx-done");
 await edgesAre(["red", "green", "green"], "every task done: the model is final, and Analysis's edge turns green");
 await mustHold(/final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "data-help")) && !/not final/i.test(await page.getAttribute("#analysis-box > .sec-head h2", "data-help")),
   "and its title says the model is final", await page.getAttribute("#analysis-box > .sec-head h2", "data-help"));
@@ -196,7 +197,7 @@ const split = await look(page, () => {
     holds: ["#tasks-title", "#gt-areas-row", "#gt-bar", "#gt-counters"].filter((sel) => !q("#gt-strip")?.contains(q(sel))),
     counters: [...document.querySelectorAll("#gt-counters > button")].map((b) => b.textContent.trim().replace(/\s+/g, " ")),
     aboveRunner: !!q("#gt-strip") && !!(q("#gt-strip").compareDocumentPosition(q("#processing-box")) & Node.DOCUMENT_POSITION_FOLLOWING),
-    rows: [...document.querySelectorAll("#gt-tasks > li")].filter((li) => li.checkVisibility()).map((li) => li.dataset.task),
+    rows: [...document.querySelectorAll("#gt-tasks > li[data-task]")].filter((li) => li.checkVisibility()).map((li) => li.dataset.task),
     tools: [...(q("#edit-tools")?.querySelectorAll(":scope > button") ?? [])].map((b) => b.id), modeRow: [...q("#mode-row").children].map((c) => c.id),
     toolsAfter: q("#edit-tools")?.previousElementSibling === q("#edit-history") && !!q("#edit-tools").closest('.dock[data-side="right"] > .dock-bottom'),
     corner: (() => { const v = q("#image-view").getBoundingClientRect(), t = q("#edit-tools")?.getBoundingClientRect(); return t && { right: Math.round(v.right - t.right), bottom: Math.round(v.bottom - t.bottom) }; })(), toolsShown: !!q("#gt-undo").checkVisibility() && !!q("#gt-redo").checkVisibility(),
@@ -211,7 +212,7 @@ await mustHold(split.rows.join() === "check,submit", "under the runner the open 
   const vp = page.viewportSize();
   await page.setViewportSize({ width: vp.width, height: 360 });
   const seen = await act(page, () => {
-    const bar = document.querySelector("#left"), el = document.querySelector("#fx-check");
+    const bar = document.querySelector("#left"), el = document.querySelector("#tasks-panel iframe");
     bar.scrollTop = 0; el.scrollIntoView({ block: "nearest" });
     const r = el.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
     return { over: bar.scrollHeight > bar.clientHeight, shown: el.checkVisibility(), hit: !!at && (at === el || el.contains(at)), at: at && `${at.tagName.toLowerCase()}#${at.id}`, y: Math.round(r.y) };

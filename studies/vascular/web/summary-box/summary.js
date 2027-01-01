@@ -1,310 +1,348 @@
-// What a vessel model adds up to over the tissue a mask outlines: the Summary box's numbers. The mask is areas
-// outlined from straight above, [[x, y], ...] in µm, combined by exclusive or, each running through every slice;
-// with none it is the whole field. Areas the model marks as damaged, and the image's damaged areas (in µm), are never
-// tissue. Plain data in, data out, so it can be tested without a browser.
+// The Summary, in the panel of its own (req/shell/study/sandbox/panels): what the vessel model on show adds up to over the
+// tissue the page's mask outlines, at three levels - the whole image (numbers.js), each sub-network and each branch (networks.js) - as numbers and as pictures. The mask is
+// lassoed on the stack seen from straight above and runs through every slice (req/shell/summary/mask).
+import { summarize, nearestVessel } from './numbers.js';
+import { networks } from './networks.js';
 import * as Mo from '../model/model.js';
-/** @import { Model, Point } from "../model/model.js" */
+/** @import { SummaryRow } from "../../../../web/models/summary_download.js" */
+/** @import { Model } from "../model/model.js" */
+/** @import { VascularPanel, VascularSnapshot } from "../vascular_shell.js" */
+/** @import { Component } from "./networks.js" */
+/** @import { Stats } from "./numbers.js" */
 
-/** @typedef {readonly (readonly number[])[]} Polygon */
-/** @typedef {readonly Polygon[]} Mask */
-/** @typedef {readonly [x: number, y: number][][]} Damaged */
-/** @typedef {'junction' | 'tip' | 'point'} BranchEnd */
-/** @typedef {{ x: number, y: number, z: number, r: number | null }} PathPoint */
-/** @typedef {{ x: number, y: number, z: number, r: number }} RadiusPoint */
+/** @typedef {ReturnType<typeof networks>} Net */
+/** @typedef {ReturnType<typeof summarize> & { nearest: ReturnType<typeof nearestVessel> }} Numbers */
+/** @typedef {Stats & { readonly p90?: number, readonly p95?: number }} HistStats */
+/** @typedef {import("../../../../web/base/dom.js").Markup} Markup */
+/** @typedef {{ readonly key: string, readonly paths: Markup, readonly 'data-c': string, readonly class: string, readonly 'data-help': string }} GroupItem */
+/** @typedef {{ readonly key: string, readonly m: Markup }} Keyed */
 /**
- * @typedef {{ ends: [BranchEnd, BranchEnd], at: [number, number], segs: number[], path: PathPoint[], length: number, span: number,
- *   diameter: number | null, mid: { readonly x: number, readonly y: number }, component?: string }} Branch
+ * @template T
+ * @typedef {{ first(): Element | undefined, set(items: readonly T[]): void }} Kept
  */
-/** @typedef {Omit<Branch, 'path'> & { path: RadiusPoint[] }} RadiusBranch */
 /**
- * @typedef {{ n: number, v: number[], mean?: undefined, sd?: undefined, med?: undefined, min?: undefined, max?: undefined }
- *   | { n: number, v: number[], mean: number, sd: number, med: number, min: number, max: number }} Stats
+ * @typedef {{ note: Element, tiles: Element, nets: HTMLElement, svg: Element, field: Element, route: Element, shares: Element,
+ *   head: Element, paths: Element, none: Element, rest: Element, heat: Element, groups: Kept<GroupItem>, rows: Kept<Keyed>,
+ *   masks: Kept<Keyed> }} Frame
  */
-/** @typedef {{ mask?: Mask, damaged?: Damaged, zStepUm?: number }} Over */
 
-const len3 = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => Math.sqrt(x * x + y * y + z * z);
+/** @type {Map<number, Intl.NumberFormat>} */
+const formats = new Map();
+const format = (/** @type {number} */ d) => formats.get(d) || /** @type {Intl.NumberFormat} */ (formats.set(d, new Intl.NumberFormat('en-US', { minimumFractionDigits: d, maximumFractionDigits: d })).get(d));
+const fmt = (/** @type {number | null | undefined} */ v, d = 1) => (Number.isFinite(v) ? format(d).format(/** @type {number} */ (v)) : '–');
+const pct = (/** @type {number | null | undefined} */ v, d = 0) => (Number.isFinite(v) ? `${fmt(100 * /** @type {number} */ (v), d)}%` : '–');
+// the sub-networks drawn in a colour of their own; the rest share one
+const COLOURED = 3;
+const tone = (/** @type {Component} */ c) => (/** @type {number} */ (c.rank) <= COLOURED ? `c${c.rank}` : 'c0');
 
-/**
- * @param {Polygon} poly
- * @param {number} x
- * @param {number} y
- */
-export function inPolygon(poly, x, y) {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i], [xj, yj] = poly[j];
-    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
+export const watches = { summary: ["model", "read", "result", "edits", "study.zUm", "page.image", "page.mask"] };
+
+let /** @type {VascularPanel} */ shell, /** @type {VascularPanel['html']} */ html,
+  /** @type {[number, number][][]} */ mask = [], /** @type {[number, number][][]} */ damaged = [],
+  /** @type {Net | null} */ net = null, /** @type {Numbers['nearest'] | null} */ near = null;
+// what a person chose in the box, kept across redraws: the table's order, the sub-network picked, the distance asked of
+let sortBy = 'lengthUm', sortDown = true, /** @type {string | null | undefined} */ picked = null, farUm = 30;
+const $ = (/** @type {string} */ id) => document.getElementById(id);
+
+/** @param {VascularPanel} sh */
+export function mount(sh) {
+  shell = sh; html = sh.html;
+  const w = sh.watched;
+  w.watch('numbers', (s) => ({ m: s.result, mask: s.page.mask, um: s.page.image?.um, zUm: s.study.zUm ?? 1 }), render, { same: w.shallow });
+  // the model in a line, over the box; with none, once a stack is open, how to get one
+  w.watch('facts', (s) => ({ m: s.result, edits: s.edits, image: s.page.image }), ({ m, edits, image }, was) => {
+    if (m) sh.$('#model-facts').textContent = facts(m, edits);
+    else if (was?.m || image) sh.$('#model-facts').textContent = 'No vessel model yet: Run algorithm draws one.';
+  }, { same: w.shallow });
+  const box = sh.$('#vm-summary');
+  box.addEventListener('click', clicked);
+  box.addEventListener('input', (e) => { if (/** @type {HTMLInputElement} */ (e.target).id === 'vm-far') { farUm = Math.max(0, +/** @type {HTMLInputElement} */ (e.target).value || 0); farLine(); } });
+  box.addEventListener('pointerover', (e) => { const c = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-c]')); focus(c ? c.dataset.c : picked); });
+  box.addEventListener('pointerleave', () => focus(picked));
 }
-// whether tissue at x, y (µm) is counted: inside the mask and outside every damaged area
+
+// a model's counts, its vessels to review, its dense and damaged areas, and the edits made to it
 /**
  * @param {Model} m
- * @param {Mask | null | undefined} mask
- * @param {number} x
- * @param {number} y
+ * @param {number} edits
  */
-export function counted(m, mask, x, y) {
-  const inMask = !mask?.length || mask.reduce((k, p) => k !== inPolygon(p, x, y), false);
-  return inMask && !Mo.excluded(m, { x, y });
+function facts(m, edits) {
+  const s = Mo.stats(m), v = Mo.pieceCounts(m);
+  return `${m.status === 'corrected' ? 'Corrected' : 'Draft'} model of ${m.source}: ` +
+    `${v.vessel + v.accepted} vessel edges, ${s.junctions} junctions, ${s.tips} tips, ${m.slices} slices. ` +
+    (v.doubtful || v.accepted || v.rejected ? `${v.doubtful} low-confidence vessel${v.doubtful === 1 ? '' : 's'} to review` +
+      `${s.pendingJunctions ? ` (they would add up to ${s.pendingJunctions} junctions)` : ''}, ${v.accepted} approved, ${v.rejected} declined. ` : '') +
+    (m.dense_regions?.length ? `${m.dense_regions.length} area${m.dense_regions.length === 1 ? '' : 's'} with far more junctions ` +
+      'than the rest of the stack, likely traced wrong, outlined in amber. ' : '') +
+    (m.excluded_regions?.length ? `${m.excluded_regions.length} damaged area${m.excluded_regions.length === 1 ? '' : 's'} ` +
+      `(${(100 * Mo.excludedFraction(m)).toFixed(1)}% of the field, hatched) left out of the analysis, with the ${v.excluded} ` +
+      `vessel edge${v.excluded === 1 ? '' : 's'} in ${m.excluded_regions.length === 1 ? 'it' : 'them'}. ` : '') +
+    (edits ? `${edits} edit${edits === 1 ? '' : 's'} so far.` : 'No edits yet.');
 }
 
-// The confirmed network's branches: each the run of vessel between two points that are not plain points along a
-// vessel (a junction, three or more vessels meeting, or a tip), however many segments and edges the model drew it
-// in. Each: its ends' kinds, its path through the model's points in µm (z already scaled), its length along that path,
-// its straight span and its mean diameter, the ids of its two end points and its segments.
+// ---------- the numbers ----------
+// the box's frame, made once a model is there: what every redraw writes into, the sub-networks' rows and their places
+// on the map kept from one redraw to the next
+/** @type {Frame | null} */
+let frame = null;
 /**
- * @param {Model} m
- * @param {number} zStepUm
- * @returns {Branch[]}
+ * @param {HTMLElement} box
+ * @returns {Frame}
  */
-export function branches(m, zStepUm) {
-  const inc = /** @type {Map<number, number[]>} */ (new Map()), S = m.segments;
-  for (let i = 0; i < S.length; i++) if (Mo.confirmed(S[i])) for (const n of [S[i].a, S[i].b]) { const l = inc.get(n); if (l) l.push(i); else inc.set(n, [i]); }
-  // a point's kind by how many confirmed segments meet there
-  const kind = /** @returns {BranchEnd} */ (/** @type {number} */ id) => { const d = inc.get(id)?.length || 0; return d >= 3 ? 'junction' : d === 1 ? 'tip' : 'point'; };
-  const used = new Uint8Array(S.length), out = /** @type {{ ends: [BranchEnd, BranchEnd], at: [number, number], path: PathPoint[], segs: number[] }[]} */ ([]);
-  const walk = (/** @type {number} */ start, /** @type {number} */ first) => {
-    const path = /** @type {PathPoint[]} */ ([]), segs = /** @type {number[]} */ ([]);
-    let at = start, i = first;
-    for (;;) {
-      used[i] = 1; segs.push(i);
-      // the model's own points, which sit on the vessel, joined straight: a radius at each where the model gives one
-      const s = S[i], fwd = s.a === at, A = /** @type {Point} */ (m.nodes.get(s.a)), B = /** @type {Point} */ (m.nodes.get(s.b));
-      const [ra, rb] = Mo.segmentRadii(m, i), [P, rP, Q, rQ] = fwd ? [A, ra, B, rb] : [B, rb, A, ra];
-      if (!path.length) path.push({ x: P.x, y: P.y, z: P.z * zStepUm, r: rP });
-      path.push({ x: Q.x, y: Q.y, z: Q.z * zStepUm, r: rQ });
-      at = fwd ? s.b : s.a;
-      if (kind(at) !== 'point' || at === start) break;
-      const l = /** @type {number[]} */ (inc.get(at)), next = used[l[0]] ? (used[l[1]] ? null : l[1]) : l[0];
-      if (next == null) break;
-      i = next;
-    }
-    return { ends: /** @type {[BranchEnd, BranchEnd]} */ ([kind(start), kind(at)]), at: /** @type {[number, number]} */ ([start, at]), path, segs };
+function framed(box) {
+  if (frame) return frame;
+  // redrawn whole: the empty frame, put in once
+  box.replaceChildren(shell.template('vm-frame'));
+  /** @type {Element} */ (box.querySelector('#vm-far')).setAttribute('value', String(farUm));
+  const q = (/** @type {string} */ sel) => /** @type {Element} */ (box.querySelector(sel)), svg = q('#vm-net-map'), route = q('.route');
+  // a sub-network's place on the map held by its paths, so one whose colour or figures alone changed keeps them
+  const groups = shell.kept(svg, (/** @type {GroupItem} */ g) => /** @type {Element} */ (shell.nodeOf(group(g), 'svg')), { anchor: () => route,
+    refresh: (n, g, was) => { for (const k of /** @type {const} */ (['data-c', 'class', 'data-help'])) if (g[k] !== was[k]) n.setAttribute(k, g[k]); } });
+  frame = {
+    note: q('.note'), tiles: q('.vm-tiles'), nets: /** @type {HTMLElement} */ (q('[data-s="nets"]')), svg, field: q('.field'), route, shares: q('[data-s="shares"]'),
+    head: q('thead'), paths: q('[data-s="paths"]'), none: q('[data-s="none"]'), rest: q('[data-s="rest"]'), heat: q('[data-s="heat"]'),
+    groups, rows: shell.kept(q('tbody'), (/** @type {Keyed} */ r) => /** @type {Element} */ (shell.nodeOf(r.m, 'tbody'))),
+    masks: shell.kept(svg, (/** @type {Keyed} */ k) => /** @type {Element} */ (shell.nodeOf(k.m, 'svg')), { anchor: () => groups.first() ?? route }),
   };
-  for (const [id, l] of inc) if (kind(id) !== 'point') for (const i of l) if (!used[i]) out.push(walk(id, i));
-  // a closed loop of plain points has no end to start from
-  for (const [id, l] of inc) for (const i of l) if (!used[i]) out.push(walk(id, i));
-  return out.map(/** @returns {Branch} */ (b) => {
-    let length = 0;
-    for (let k = 1; k < b.path.length; k++) { const p = b.path[k - 1], q = b.path[k]; length += len3(q.x - p.x, q.y - p.y, q.z - p.z); }
-    const a = b.path[0], z = /** @type {PathPoint} */ (b.path.at(-1)), span = len3(z.x - a.x, z.y - a.y, z.z - a.z);
-    // the width along each segment, a person's word on it over the algorithm's, weighted by how much of the branch it covers
-    let wsum = 0, wlen = 0;
-    for (const i of b.segs) {
-      const s = m.segments[i], r = Mo.segmentRadii(m, i), d = r[0] != null && r[1] != null ? r[0] + r[1] : null;
-      const A = /** @type {Point} */ (m.nodes.get(s.a)), B = /** @type {Point} */ (m.nodes.get(s.b)), L = len3(B.x - A.x, B.y - A.y, (B.z - A.z) * zStepUm) || 1e-6;
-      if (d != null) { wsum += d * L; wlen += L; }
-    }
-    // where the branch is counted: its point halfway along
-    let half = length / 2, mid = /** @type {{ readonly x: number, readonly y: number }} */ (a);
-    for (let k = 1; k < b.path.length; k++) {
-      const p = b.path[k - 1], q = b.path[k], d = len3(q.x - p.x, q.y - p.y, q.z - p.z);
-      if (d >= half) { const t = d ? half / d : 0; mid = { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }; break; }
-      half -= d;
-    }
-    return { ends: b.ends, at: b.at, segs: b.segs, path: b.path, length, span, diameter: wlen ? wsum / wlen : null, mid };
-  });
+  return frame;
+}
+// a list item keyed by its markup
+const keyed = (/** @type {Markup} */ m) => ({ key: m.text, m });
+// el's markup written only where it is not the same
+/** @type {WeakMap<Element, string>} */
+const wrote = new WeakMap();
+const write = (/** @type {Element} */ el, /** @type {Markup} */ m) => { if (wrote.get(el) !== m.text) { wrote.set(el, m.text); shell.replaceChangedHTML(el, m); } };
+const attr = (/** @type {Element} */ el, /** @type {string} */ k, /** @type {string} */ v) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+
+/** @typedef {{ m: Model | null, mask: VascularSnapshot['page']['mask'], um: number | null | undefined, zUm: number }} Counts */
+/** @param {Counts} now */
+function render({ m, mask: counted, um, zUm }) {
+  // the page's outlines are in the image's pixels; the model's, in µm; the image's damaged areas are left out whatever
+  // model is shown (req/vascular/model/damaged)
+  const toUm = (/** @type {readonly (readonly number[])[]} */ p) => p.map(/** @returns {[number, number]} */ ([x, y]) => [x * (um || 1), y * (um || 1)]);
+  [mask, damaged] = [counted.areas, counted.damaged].map((outlines) => outlines.map(toUm));
+  const box = shell.$('#vm-summary');
+  if (!m) { net = near = null; frame = null; box.replaceChildren(); shell.summary.set(null); shell.tables.set(null); return; }
+  const o = { mask, damaged, zStepUm: zUm };
+  const s = { ...summarize(m, o), nearest: nearestVessel(m, o) };
+  net = networks(m, o); near = s.nearest;
+  if (picked && !net.components.some((c) => c.id === picked)) picked = null;
+  const where = mask.length ? `inside the mask (${mask.length} area${mask.length === 1 ? '' : 's'})` : 'over the whole field';
+  const dmg = m.excluded_regions?.length || damaged.length ? ', damaged areas left out' : '';
+  shell.summary.set({ over: `${mask.length ? `a mask of ${mask.length} area${mask.length === 1 ? '' : 's'}` : 'the whole field'}${dmg}`, rows: rows(s, net) });
+  shell.tables.set(TABLES);
+  const C = net.components, big = C[0], border = C.filter((c) => c.touchesBorder).length, f = framed(box);
+  write(f.note, html`Confirmed vessels ${where}${dmg}: ${fmt(s.tissueMm3 * 1e9 / 1e6, 2)} × 10⁶ µm³ of tissue, all ${m.slices} slices at ${fmt(zUm, 2)} µm.`);
+  write(f.tiles, html`
+      ${tile('Vascular volume fraction', pct(s.volumeFraction, 2), '', 'the model\'s tubes, πr² along each vessel')}
+      ${tile('Vessel length density', fmt(s.lengthDensity, 0), 'mm/mm³', `${fmt(s.lengthUm / 1000, 2)} mm in all`)}
+      ${tile('Junction density', fmt(s.junctionDensity, 0), '/mm³', `${s.junctions} junctions · ${fmt(s.junctionsPerMm, 1)} per mm of vessel`)}
+      ${tile('Branch density', fmt(s.branchDensity, 0), '/mm³', `${s.branches} branches`)}
+      ${tile('Mean branch length', fmt(s.branchLength.mean), 'µm', `junction to junction, n ${s.branchLength.n}`)}
+      ${tile('Sub-networks', String(C.length), '', big ? `the largest holds ${pct(big.share)} of the length · ${border} touch the border` : 'none')}`);
+  if (f.nets.hidden !== !C.length) f.nets.hidden = !C.length;
+  write(f.none, C.length ? html`` : html`<p class="dim">No confirmed vessels to group.</p>`);
+  map(m, f);
+  write(f.shares, C.length ? shares(C) : html``);
+  table(C, f);
+  write(f.paths, C.length ? hist('Longest shortest path per sub-network, µm', stats(C.map((c) => c.longestPathUm)), { d: 0, unit: 'sub-networks' }) : html``);
+  write(f.rest, html`<h4>Junctions and branching</h4>
+    ${degreeChart(net.degrees)}
+    ${hist('3D branching angle between branches at a junction, °', net.angles, { d: 0, lo: 0, hi: 180, bins: 18, unit: 'pairs' })}
+    <h4>Per branch</h4>
+    ${hist('Branch length, junction to junction, µm', s.branchLength)}${hist('Vessel diameter, µm', s.diameter)}${hist('Vessel tortuosity (length ÷ end-to-end)', s.tortuosity, { d: 2 })}
+    <h4>Tissue to the nearest vessel</h4>
+    ${hist(`Nearest-vessel distance, to the nearest wall, µm, from tissue points ${fmt(s.nearest.spacingUm)} µm apart`, s.nearest, { marks: /** @type {[string, number][]} */ ([['median', s.nearest.med], ['90th', s.nearest.p90], ['95th', s.nearest.p95]]), unit: 'points' })}`);
+  write(f.heat, heat(net.grid));
+  farLine(); focus(picked);
+}
+const stats = /** @returns {Stats} */ (/** @type {readonly (number | null | undefined)[]} */ xs) => { const v = /** @type {number[]} */ (xs.filter(Number.isFinite)).sort((a, b) => a - b), n = v.length; if (!n) return { n, v }; const mean = v.reduce((a, b) => a + b, 0) / n; return { n, v, mean, sd: Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(n - 1, 1)), med: n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2, min: v[0], max: v[n - 1] }; };
+
+function farLine() {
+  const out = $('vm-far-out'); if (!out || !near) return;
+  const text = near.n ? `${pct(near.beyond(farUm), 1)} of it` : '–';
+  if (out.textContent !== text) out.textContent = text;
 }
 
-// the q-quantile of values sorted, linear between the two nearest
-export const quantile = (/** @type {ArrayLike<number>} */ v, /** @type {number} */ q) => { if (!v.length) return undefined; const i = (v.length - 1) * q, lo = Math.floor(i); return v[lo] + (v[Math.min(lo + 1, v.length - 1)] - v[lo]) * (i - lo); };
-// n, mean, sd, median and the values sorted, of the finite ones in xs
-/**
- * @param {readonly (number | null | undefined)[]} xs
- * @returns {Stats}
- */
-export function stats(xs) {
-  const v = /** @type {number[]} */ (xs.filter(Number.isFinite)).sort((a, b) => a - b), n = v.length;
-  if (!n) return { n, v };
-  const mean = v.reduce((a, b) => a + b, 0) / n, sd = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(n - 1, 1));
-  return { n, mean, sd, med: n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2, min: v[0], max: v[n - 1], v };
+/** @param {MouseEvent} e */
+function clicked(e) {
+  const h = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('th[data-sort]'));
+  const dl = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-dl]'));
+  if (dl) return shell.tables.save(/** @type {string} */ (dl.dataset.dl));
+  if (h) { const k = /** @type {string} */ (h.dataset.sort); sortDown = sortBy === k ? !sortDown : true; sortBy = k; table(/** @type {Net} */ (net).components, /** @type {Frame} */ (frame)); focus(picked); return; }
+  const c = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-c]'));
+  if (c) { picked = picked === c.dataset.c ? null : c.dataset.c; focus(picked); }
 }
 
-// Where a row y of the field crosses a polygon's border, the x of each crossing.
-/**
- * @param {Polygon} poly
- * @param {number} y
- * @param {number[]} out
- */
-function crossings(poly, y, out) {
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i], [xj, yj] = poly[j];
-    if ((yi > y) !== (yj > y)) out.push((xj - xi) * (y - yi) / (yj - yi) + xi);
-  }
-  return out;
+// one sub-network brought forward on the map and in the table, with its longest shortest path drawn over it
+/** @param {string | null | undefined} id */
+function focus(id) {
+  const svg = $('vm-net-map'); if (!svg) return;
+  svg.classList.toggle('focus', !!id);
+  for (const g of /** @type {NodeListOf<SVGGElement>} */ (svg.querySelectorAll('g[data-c]'))) g.classList.toggle('on', g.dataset.c === id);
+  for (const r of /** @type {NodeListOf<HTMLTableRowElement>} */ (document.querySelectorAll('#vm-net-table tr[data-c]'))) { r.classList.toggle('on', r.dataset.c === id); r.classList.toggle('picked', r.dataset.c === picked); }
+  const c = /** @type {Net} */ (net).components.find((x) => x.id === id);
+  attr(/** @type {Element} */ (svg.querySelector('.route')), 'd', c?.longestPath.length ? 'M' + c.longestPath.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L') : '');
 }
-// the stretches [x0, x1] of row y inside an odd number of the polygons
-const oddRuns = (/** @type {Mask} */ polys, /** @type {number} */ y) => {
-  /** @type {number[]} */ const xs = []; for (const p of polys) crossings(p, y, xs);
-  xs.sort((a, b) => a - b);
-  /** @type {[number, number][]} */ const out = []; for (let k = 0; k + 1 < xs.length; k += 2) if (xs[k + 1] > xs[k]) out.push([xs[k], xs[k + 1]]);
-  return out;
-};
-// The counted stretches of row y, in µm: inside the mask (all of the row without one), outside every damaged area.
-/**
- * @param {Model} m
- * @param {Mask | null | undefined} mask
- * @param {number} y
- * @returns {[number, number][]}
- */
-export function tissueRuns(m, mask, y) {
-  const W = m.size_px[0] * m.um_per_px;
-  /** @type {[number, number][]} */
-  let runs = mask?.length ? oddRuns(mask, y).map(/** @returns {[number, number]} */ ([a, b]) => [Math.max(0, a), Math.min(W, b)]).filter(([a, b]) => b > a) : [[0, W]];
-  for (const r of m.excluded_regions || []) for (const [a, b] of oddRuns([r.polygon], y))
-    runs = runs.flatMap(/** @returns {[number, number][]} */ ([c, d]) => (b <= c || a >= d ? [[c, d]] : /** @type {[number, number][]} */ ([...(a > c ? [[c, a]] : []), ...(b < d ? [[b, d]] : [])])));
-  return runs;
-}
+// a sub-network's figures, the tooltip of its place on the map
+const about = (/** @type {Component} */ c) => `${fmt(c.lengthUm, 0)} µm of vessel (${pct(c.share, 1)}), ${c.junctions} junctions, ${c.tips} tips${c.borderTips ? ` (${c.borderTips} at the border)` : ''}; longest shortest path ${fmt(c.longestPathUm, 0)} µm, dashed; longest trail, no segment twice, ${c.trailExact ? '' : 'at least '}${fmt(c.longestTrailUm, 0)} µm`;
 
-// The tissue as an even lattice of points s µm apart through it and every slice, s set so there are about `points` of
-// them. Each point [x, y, z] in µm.
-/**
- * @param {Model} m
- * @param {Mask} mask
- * @param {number} zStepUm
- * @param {number} points
- */
-function lattice(m, mask, zStepUm, points) {
-  const H = m.size_px[1] * m.um_per_px, depthUm = m.slices * zStepUm, s = Math.cbrt(tissueUm3(m, mask, zStepUm) / points) || 1, out = /** @type {[number, number, number][]} */ ([]);
-  for (let y = s / 2; y < H; y += s) for (const [a, b] of tissueRuns(m, mask, y))
-    for (let x = a + (((s / 2 - a) % s) + s) % s; x < b; x += s) for (let z = s / 2; z < depthUm; z += s) out.push([x, y, z]);
-  return { s, out };
-}
+const tile = (/** @type {string} */ label, /** @type {string} */ value, /** @type {string} */ unit, /** @type {string} */ sub) => html`<div class="vm-tile"><div class="k">${label}</div><div class="v"><b>${value}</b> ${unit}</div><div class="dim">${sub}</div></div>`;
 
-// The vessels as straight pieces with a radius at each end, binned in cubes of `cell` µm, and the distance from a point
-// to the nearest vessel wall (0 inside one).
-/**
- * @param {readonly (readonly RadiusPoint[])[]} paths
- * @param {number} cell
- * @returns {(x: number, y: number, z: number) => number | null}
- */
-function walls(paths, cell) {
-  // a cube's number: room for 2¹⁰ cubes a side, from 64 cubes before the field's corner
-  const pieces = /** @type {{ a: RadiusPoint, b: RadiusPoint, ra: number, rb: number }[]} */ ([]), bins = /** @type {Map<number, number[]>} */ (new Map()), key = (/** @type {number} */ i, /** @type {number} */ j, /** @type {number} */ k) => ((i + 64) * 1024 + j + 64) * 1024 + k + 64;
-  for (const p of paths) for (let k = 1; k < p.length; k++) {
-    const a = p[k - 1], b = p[k], ra = a.r, rb = b.r;
-    const n = pieces.push({ a, b, ra, rb }) - 1, lo = [a, b].map((q) => [q.x, q.y, q.z]);
-    const R = Math.max(ra, rb);
-    for (let i = Math.floor((Math.min(lo[0][0], lo[1][0]) - R) / cell); i <= Math.floor((Math.max(lo[0][0], lo[1][0]) + R) / cell); i++)
-      for (let j = Math.floor((Math.min(lo[0][1], lo[1][1]) - R) / cell); j <= Math.floor((Math.max(lo[0][1], lo[1][1]) + R) / cell); j++)
-        for (let l = Math.floor((Math.min(lo[0][2], lo[1][2]) - R) / cell); l <= Math.floor((Math.max(lo[0][2], lo[1][2]) + R) / cell); l++) {
-          const kk = key(i, j, l); if (!bins.has(kk)) bins.set(kk, []); /** @type {number[]} */ (bins.get(kk)).push(n);
-        }
-  }
-  const toPiece = (/** @type {{ a: RadiusPoint, b: RadiusPoint, ra: number, rb: number }} */ { a, b, ra, rb }, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => {
-    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L2 = dx * dx + dy * dy + dz * dz;
-    const t = L2 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy + (z - a.z) * dz) / L2)) : 0;
-    return len3(x - a.x - t * dx, y - a.y - t * dy, z - a.z - t * dz) - (ra + (rb - ra) * t);
-  };
-  return (x, y, z) => {
-    if (!pieces.length) return null;
-    const ci = Math.floor(x / cell), cj = Math.floor(y / cell), ck = Math.floor(z / cell);
-    let best = Infinity, looked = 0;
-    // rings of cubes outwards, until the next ring lies farther than the nearest wall found; once more cubes are looked in
-    // than there are pieces, as in a sparse model, every piece is measured instead, which finds the same nearest wall sooner
-    for (let r = 0; ; r++) {
-      if ((r - 1) * cell > best || r > 1000) break;
-      if (looked > pieces.length) {
-        for (let q = 0; q < pieces.length; q++) { const d = toPiece(pieces[q], x, y, z); if (d < best) best = d; }
-        break;
-      }
-      looked += r ? 8 * r * r + 2 : 1;
-      for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) {
-        const edge = i === ci - r || i === ci + r || j === cj - r || j === cj + r;
-        // inside the ring's square, only its top and bottom cubes are new
-        for (let k = ck - r; k <= ck + r; k += edge || !r ? 1 : 2 * r) {
-          const l = bins.get(key(i, j, k));
-          if (l) for (let q = 0; q < l.length; q++) { const d = toPiece(pieces[l[q]], x, y, z); if (d < best) best = d; }
-        }
-      }
-    }
-    return Math.max(0, best);
-  };
-}
-
-// The tissue's volume, in µm³: its area from above, exact along rows 1/200 of the field apart, through every slice.
+// the counted network from straight above, each sub-network in its colour, the largest drawn last
 /**
  * @param {Model} m
- * @param {Mask | null | undefined} mask
- * @param {number} zStepUm
+ * @param {Frame} f
  */
-export function tissueUm3(m, mask, zStepUm) {
-  const H = m.size_px[1] * m.um_per_px, rows = 200, dy = H / rows;
-  let area = 0;
-  for (let k = 0; k < rows; k++) for (const [a, b] of tissueRuns(m, mask, (k + .5) * dy)) area += (b - a) * dy;
-  return area * m.slices * zStepUm;
+function map(m, f) {
+  const W = (m.size_px[0] * m.um_per_px).toFixed(1), H = (m.size_px[1] * m.um_per_px).toFixed(1);
+  attr(f.svg, 'viewBox', `0 0 ${W} ${H}`); attr(f.field, 'width', W); attr(f.field, 'height', H);
+  f.masks.set(mask.map((p) => keyed(html`<path class="mask" d="M${p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L')}Z"/>`)));
+  f.groups.set(/** @type {Net} */ (net).components.slice().reverse().map((c) => {
+    const paths = html`${c.branchList.map((b) => html`<path d="M${b.path.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('L')}"/>`)}`;
+    return { key: paths.text, paths, 'data-c': /** @type {string} */ (c.id), class: tone(c), 'data-help': about(c) };
+  }));
+}
+const group = (/** @type {GroupItem} */ g) => html`<g data-c="${g['data-c']}" class="${g.class}" data-help="${g['data-help']}">${g.paths}</g>`;
+
+// how the vessel length shares out between the sub-networks: one bar, the coloured ones and the rest
+/** @param {readonly Component[]} C */
+function shares(C) {
+  const top = C.slice(0, COLOURED), rest = C.slice(COLOURED), restShare = rest.reduce((t, c) => t + /** @type {number} */ (c.share), 0);
+  /** @type {{ cls: string, share: number, label: string, id?: string }[]} */
+  const parts = [...top.map((c) => ({ cls: tone(c), share: /** @type {number} */ (c.share), label: '', id: c.id })), ...(rest.length ? [{ cls: 'c0', share: restShare, label: `${rest.length} more ` }] : [])];
+  const bar = parts.map((p) => html`<span class="${p.cls}" style="flex-grow:${Math.max(p.share, 0.002)}" ${shell.attrs({ 'data-c': p.id ?? null })} data-help="${p.label ? `${p.label.trim()}: ` : ''}${pct(p.share, 1)} of the length"></span>`);
+  const legend = parts.map((p) => html`<span ${shell.attrs({ 'data-c': p.id ?? null })}><i class="${p.cls}"></i>${p.label}${pct(p.share, p.share < 0.1 ? 1 : 0)}</span>`);
+  return html`<div class="vm-share-label dim">Share of the vessel length</div><div class="vm-share">${bar}</div><div class="vm-legend">${legend}</div>`;
 }
 
-// The paths of the network's branches with a radius at every point: one the file does not give is the median of the
-// others.
+/** @type {[key: string, title: string, cell: (c: Component) => Markup | string | number][]} */
+const COLS = [
+  ['lengthUm', 'Length µm', (c) => html`<i class="${tone(c)}"></i>${fmt(c.lengthUm, 0)} <span class="dim">${pct(c.share, /** @type {number} */ (c.share) < 0.1 ? 1 : 0)}</span>`],
+  ['junctions', 'Junct.', (c) => c.junctions],
+  ['tips', 'Tips', (c) => html`${c.tips}${c.borderTips ? html` <span class="dim">(${c.borderTips} at border)</span>` : ''}`],
+  ['branches', 'Branches', (c) => c.branches],
+  ['longestPathUm', 'Longest shortest path µm', (c) => fmt(c.longestPathUm, 0)],
+  ['longestTrailUm', 'Longest trail µm', (c) => `${c.trailExact ? '' : '≥ '}${fmt(c.longestTrailUm, 0)}`],
+  ['medBranch', 'Median branch µm', (c) => fmt(c.branchLength.med, 0)],
+  ['medDiameter', 'Median ⌀ µm', (c) => fmt(c.diameter.med, 1)],
+  ['meanTortuosity', 'Tortuosity', (c) => fmt(c.tortuosity.mean, 2)],
+  ['junctionsPerMm', 'Junct./mm', (c) => fmt(c.junctionsPerMm, 1)],
+  ['touchesBorder', 'Border', (c) => (c.touchesBorder ? (c.touchesSide ? 'side' : 'top/bottom') : '–')],
+];
+const key = (/** @type {Component} */ c, /** @type {string} */ k) => /** @type {{ readonly [k: string]: unknown }} */ ({ medBranch: c.branchLength.med, medDiameter: c.diameter.med, meanTortuosity: c.tortuosity.mean, touchesBorder: c.touchesBorder ? 1 : 0 })[k] ?? /** @type {{ readonly [k: string]: unknown }} */ (c)[k];
+// the sub-networks' table in the order a person chose, a row each
 /**
- * @param {Branch[]} every
- * @returns {RadiusBranch[]}
+ * @param {readonly Component[]} C
+ * @param {Frame} f
  */
-export function withRadii(every) {
-  /** @type {number[]} */
-  const known = [];
-  let missing = false;
-  for (const b of every) for (const p of b.path) if (Number.isFinite(p.r)) known.push(/** @type {number} */ (p.r)); else missing = true;
-  if (!missing) return /** @type {RadiusBranch[]} */ (every);
-  const rs = Float64Array.from(known).sort(), r0 = rs.length ? rs[rs.length >> 1] : 0;
-  for (const b of every) for (const p of b.path) if (!Number.isFinite(p.r)) p.r = r0;
-  return /** @type {RadiusBranch[]} */ (every);
+function table(C, f) {
+  const order = C.slice().sort((a, b) => { const x = key(a, sortBy), y = key(b, sortBy), u = Number.isFinite(x) ? /** @type {number} */ (x) : -Infinity, w = Number.isFinite(y) ? /** @type {number} */ (y) : -Infinity; return sortDown ? w - u : u - w; });
+  write(f.head, C.length ? html`<tr>${COLS.map(([k, t]) => html`<th data-sort="${k}" ${shell.attrs({ class: k === sortBy ? `sorted ${sortDown ? 'down' : 'up'}` : null })}>${t}</th>`)}</tr>` : html``);
+  f.rows.set(order.map((c) => keyed(html`<tr data-c="${c.id}">${COLS.map(([, , g]) => html`<td>${g(c)}</td>`)}</tr>`)));
 }
 
-// The seven numbers the model's own geometry gives, over the tissue the mask and the damaged areas leave: sums and
-// counts over its points and segments, nothing sampled. zStepUm: µm a slice stands for.
-// the model with the image's damaged areas among its own
-export const withDamaged = /** @returns {Model} */ (/** @type {Model} */ m, /** @type {Damaged} */ damaged) => (damaged.length ? { ...m, excluded_regions: [...(m.excluded_regions || []), ...damaged.map((polygon) => ({ polygon }))] } : m);
+// how many confirmed vessels meet at each point: tips, points along a vessel, junctions of three and of four or more
+/** @param {{ readonly [degree: string]: number }} d */
+function degreeChart(d) {
+  const ks = [['1', 'tips'], ['2', 'along a vessel'], ['3', 'junctions'], ['4+', 'junctions']], top = Math.max(1, ...ks.map(([k]) => d[k]));
+  const W = 300, H = 60, L = 6, T = 14, bw = W / ks.length;
+  const bars = ks.map(([k, what], i) => { const h = (d[k] / top) * H, x = L + i * bw + 8; return html`<rect class="bar${k === '2' ? ' quiet' : ''}" x="${x}" y="${T + H - h}" width="${bw - 16}" height="${Math.max(h, 0.5)}" rx="2"><title>${d[k]} points with ${k} vessel${k === '1' ? '' : 's'} (${what})</title></rect>
+    <text x="${x + (bw - 16) / 2}" y="${T + H - h - 3}" text-anchor="middle" class="val">${d[k].toLocaleString('en-US')}</text>
+    <text x="${x + (bw - 16) / 2}" y="${T + H + 12}" text-anchor="middle">${k}</text><text x="${x + (bw - 16) / 2}" y="${T + H + 23}" text-anchor="middle" class="dimt">${what}</text>`; });
+  return html`<div class="hist"><div>Node degree: vessels meeting at each of the model's points</div><svg viewBox="0 0 ${L + W + 2} ${T + H + 27}">${bars}<line class="grid" x1="${L}" x2="${L + W}" y1="${T + H}" y2="${T + H}"/></svg></div>`;
+}
 
+// Spatial heterogeneity: vessel length density in each cell of the grid from above, darker where denser
+/** @param {Net['grid']} g */
+function heat(g) {
+  const top = Math.max(1e-9, ...g.cells.map((c) => c.density || 0)), s = g.cellUm;
+  const cells = g.cells.map((c) => (c.tissue > 0 ? html`<rect x="${c.i * s}" y="${c.j * s}" width="${s}" height="${s}" class="cell${c.tissue < 0.5 ? ' part' : ''}" style="fill-opacity:${(0.06 + 0.94 * ((c.density || 0) / top)).toFixed(3)}"><title>${fmt(c.density, 0)} mm/mm³ (${fmt(c.lengthUm, 0)} µm of vessel)${c.tissue < 0.5 ? ', under half tissue: left out of the CV' : ''}</title></rect>` : ''));
+  return html`<div class="hist"><div>Vessel length density in ${s} µm squares from above: CV <b>${fmt(g.cv, 2)}</b> <span class="dim">over ${g.density.n} squares at least half tissue, ${fmt(g.density.min, 0)}–${fmt(g.density.max, 0)} mm/mm³</span></div>
+    <svg class="vm-heat" viewBox="0 0 ${g.nx * s} ${g.ny * s}">${cells}</svg>
+    <div class="vm-scale"><span>0</span><i></i><span>${fmt(top, 0)} mm/mm³</span></div></div>`;
+}
+
+// a histogram with a count axis, the mean as a line and one SD either side of it as a band, or marks of its own
 /**
- * @param {Model} m
- * @param {Over} [over]
+ * @param {string} label
+ * @param {HistStats} s
+ * @param {{ d?: number, lo?: number, hi?: number, bins?: number, marks?: readonly (readonly [name: string, at: number])[], unit?: string }} [look]
  */
-export function summarize(m, { mask = [], damaged = [], zStepUm } = {}) {
-  m = withDamaged(m, damaged);
-  const t3 = tissueUm3(m, mask, /** @type {number} */ (zStepUm)), mm3 = t3 * 1e-9, every = withRadii(branches(m, /** @type {number} */ (zStepUm)));
-  // the vessels' volume inside the tissue: each piece of tube, π r² times its length, counted where its middle lies
-  let vesselUm3 = 0;
-  for (const b of every) for (let k = 1; k < b.path.length; k++) {
-    const p = b.path[k - 1], q = b.path[k];
-    if (!counted(m, mask, (p.x + q.x) / 2, (p.y + q.y) / 2)) continue;
-    const r = (p.r + q.r) / 2;
-    vesselUm3 += Math.PI * r * r * len3(q.x - p.x, q.y - p.y, q.z - p.z);
-  }
-  const all = every.filter((b) => counted(m, mask, b.mid.x, b.mid.y));
-  let junctions = 0;
-  for (const [id, d] of Mo.degrees(m)) if (d >= 3) { const p = /** @type {Point} */ (m.nodes.get(id)); if (counted(m, mask, p.x, p.y)) junctions++; }
-  // a branch, for counting, ends at a junction at one end at least; for its length, at both
-  const counting = all.filter((b) => b.ends.includes('junction')), jj = all.filter((b) => b.ends[0] === 'junction' && b.ends[1] === 'junction');
-  const length = all.reduce((t, b) => t + b.length, 0);
-  const per = (/** @type {number} */ k) => (mm3 ? k / mm3 : null);
-  return {
-    tissueMm3: mm3,
-    volumeFraction: t3 ? vesselUm3 / t3 : null,
-    lengthDensity: per(length * 1e-3), lengthUm: length,
-    junctions, junctionDensity: per(junctions), junctionsPerMm: length ? junctions / (length * 1e-3) : null,
-    branches: counting.length, branchDensity: per(counting.length),
-    branchLength: stats(jj.map((b) => b.length)),
-    diameter: stats(all.map((b) => b.diameter)),
-    tortuosity: stats(all.filter((b) => b.span > 1).map((b) => b.length / b.span)),
-  };
+function hist(label, s, { d = 1, lo: lo0, hi: hi0, bins = 20, marks, unit = 'branches' } = {}) {
+  const W = 300, H = 60, L = 30, T = 6;
+  if (!s.n) return html`<div class="hist"><div>${label}: none</div></div>`;
+  const lo = lo0 ?? /** @type {number} */ (s.min), hi = hi0 ?? (s.max === s.min ? /** @type {number} */ (s.min) + 1 : /** @type {number} */ (s.max)), cnt = new Array(bins).fill(0);
+  for (const x of s.v) cnt[Math.max(0, Math.min(bins - 1, Math.floor(((x - lo) / (hi - lo)) * bins)))]++;
+  const top = Math.max(...cnt), bw = W / bins, X = (/** @type {number} */ v) => L + Math.min(W, Math.max(0, ((v - lo) / (hi - lo)) * W)), Y = (/** @type {number} */ c) => T + H - (c / top) * H;
+  const ticks = [...new Set([0, top])].map((t) => html`<line class="grid" x1="${L}" x2="${L + W}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L - 4}" y="${Y(t) + 3}" text-anchor="end">${t >= 1e4 ? Math.round(t / 1e3) + 'k' : t}</text>`);
+  const bars = cnt.map((c, k) => html`<rect class="bar" x="${L + k * bw + 0.5}" y="${Y(c)}" width="${bw - 1}" height="${T + H - Y(c)}"><title>${c} ${unit}, ${fmt(lo + (k * (hi - lo)) / bins, d)}–${fmt(lo + ((k + 1) * (hi - lo)) / bins, d)}</title></rect>`);
+  const sd = s.sd || 0, mid = (lo + hi) / 2;
+  // under the bars the SD band; over them the mean, or the marks asked for, each named
+  const under = marks ? '' : html`<rect class="sd" x="${X(/** @type {number} */ (s.mean) - sd)}" y="${T}" width="${X(/** @type {number} */ (s.mean) + sd) - X(/** @type {number} */ (s.mean) - sd)}" height="${H}"/>`;
+  const over = marks
+    ? marks.map(([name, v], k) => html`<line class="mark" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${T + H}"/><text class="marktext" x="${X(v) + (v > mid ? -2 : 2)}" y="${T + 8 + 9 * k}" text-anchor="${v > mid ? 'end' : 'start'}">${name}</text>`)
+    : html`<line class="mean" x1="${X(/** @type {number} */ (s.mean))}" x2="${X(/** @type {number} */ (s.mean))}" y1="${T}" y2="${T + H}"/>`;
+  const head = marks ? html`median <b>${fmt(s.med, d)}</b>, 90th ${fmt(s.p90, d)}, 95th ${fmt(s.p95, d)}, mean ${fmt(s.mean, d)}, n ${s.n.toLocaleString('en-US')}`
+    : html`mean <b>${fmt(s.mean, d)}</b> ± ${fmt(sd, d)} SD, median ${fmt(s.med, d)}, n ${s.n.toLocaleString('en-US')}`;
+  return html`<div class="hist"><div>${label}: ${head}</div><svg viewBox="0 0 ${L + W + 2} ${T + H + 14}">
+    ${ticks}${under}<g>${bars}</g>${over}
+    <text x="${L}" y="${T + H + 12}">${fmt(lo, d)}</text><text x="${L + W}" y="${T + H + 12}" text-anchor="end">${fmt(hi, d)}</text></svg></div>`;
 }
 
-// The eighth number, the one that is not the model's alone: how far the tissue lies from its nearest vessel wall,
-// measured from an even lattice of about `points` points through the tissue, to any vessel, the mask's or not; a point
-// inside a vessel has none. Its cost grows with the points, not the model.
+// ---------- what is saved ----------
+// the summary as the shell's Download Summary saves it: a row per measurement, a distribution with its statistics
+const dist = /** @returns {SummaryRow} */ (/** @type {string} */ measurement, /** @type {string} */ unit, /** @type {Stats} */ st) => ({ measurement, unit, n: st.n, mean: st.mean, sd: st.sd, median: st.med, min: st.min, max: st.max });
+const rows = /** @returns {SummaryRow[]} */ (/** @type {Numbers} */ s, /** @type {Net} */ n) => [
+  { measurement: 'Tissue volume', unit: 'mm³', value: s.tissueMm3 },
+  { measurement: 'Vascular volume fraction', unit: '%', value: 100 * /** @type {number} */ (s.volumeFraction) },
+  { measurement: 'Vessel length density', unit: 'mm/mm³', value: s.lengthDensity },
+  { measurement: 'Vessel length', unit: 'µm', value: s.lengthUm },
+  { measurement: 'Junction density', unit: 'per mm³', value: s.junctionDensity },
+  { measurement: 'Junction density', unit: 'per mm of vessel', value: s.junctionsPerMm },
+  { measurement: 'Junctions', unit: 'count', value: s.junctions },
+  { measurement: 'Branch density', unit: 'per mm³', value: s.branchDensity },
+  { measurement: 'Branches', unit: 'count', value: s.branches },
+  dist('Branch length, junction to junction', 'µm', s.branchLength),
+  dist('Vessel diameter', 'µm', s.diameter),
+  dist('Vessel tortuosity', 'length ÷ end-to-end', s.tortuosity),
+  dist('Nearest-vessel distance', 'µm', s.nearest),
+  { measurement: 'Nearest-vessel distance, 90th percentile', unit: 'µm', value: s.nearest.p90 },
+  { measurement: 'Nearest-vessel distance, 95th percentile', unit: 'µm', value: s.nearest.p95 },
+  { measurement: `Tissue farther than ${farUm} µm from a vessel`, unit: '%', value: s.nearest.n ? 100 * /** @type {number} */ (s.nearest.beyond(farUm)) : null },
+  { measurement: 'Sub-networks', unit: 'count', value: n.components.length },
+  { measurement: 'Sub-networks touching the border', unit: 'count', value: n.components.filter((c) => c.touchesBorder).length },
+  { measurement: 'Largest sub-network', unit: '% of vessel length', value: n.components.length ? 100 * /** @type {number} */ (n.components[0].share) : null },
+  dist('Sub-network length', 'µm', stats(n.components.map((c) => c.lengthUm))),
+  dist('Longest shortest path per sub-network', 'µm', stats(n.components.map((c) => c.longestPathUm))),
+  dist('Longest trail per sub-network', 'µm', stats(n.components.map((c) => c.longestTrailUm))),
+  ...Object.entries(n.degrees).map(([k, v]) => ({ measurement: `Points where ${k} vessels meet`, unit: 'count', value: v })),
+  dist('3D branching angle', '°', n.angles),
+  { measurement: `Vessel length density CV over ${n.grid.cellUm} µm squares`, unit: 'ratio', value: n.grid.cv },
+];
+
+// a table beside it, a column's name and what of a row it holds; a number to six figures, nothing where it is not known
+/** @typedef {string | number | null | undefined} Cell */
 /**
- * @param {Model} m
- * @param {Over & { points?: number }} [over]
+ * @template T
+ * @param {{ key: string, label: string, suffix: string, linked?: boolean }} table
+ * @param {readonly (readonly [column: string, value: (row: T) => Cell])[]} cols
+ * @param {() => readonly T[]} list
  */
-export function nearestVessel(m, { mask = [], damaged = [], zStepUm, points = 2000 } = {}) {
-  m = withDamaged(m, damaged);
-  const T = lattice(m, mask, /** @type {number} */ (zStepUm), points), near = walls(withRadii(branches(m, /** @type {number} */ (zStepUm))).map((b) => b.path), 20), far = /** @type {number[]} */ ([]);
-  for (const [x, y, z] of T.out) { const d = near(x, y, z); if (d != null && d > 0) far.push(d); }
-  const st = stats(far), v = st.v;
-  // the share of the tissue outside the vessels lying farther than d µm from the nearest wall
-  const beyond = (/** @type {number} */ d) => { if (!v.length) return null; let lo = 0, hi = v.length; while (lo < hi) { const k = (lo + hi) >> 1; if (v[k] > d) hi = k; else lo = k + 1; } return (v.length - lo) / v.length; };
-  return { ...st, p90: quantile(v, 0.9), p95: quantile(v, 0.95), beyond, samples: T.out.length, spacingUm: T.s };
-}
+const tableOf = (table, cols, list) => ({ ...table, head: () => cols.map(([k]) => k), rows: () => list().map((r) => cols.map(([, of]) => { const v = of(r); return typeof v !== 'number' ? v : Number.isFinite(v) ? Number(v.toPrecision(6)) : null; })) });
+const TABLES = [
+  tableOf({ key: 'networks', label: 'Sub-networks CSV', suffix: '_subnetworks.csv', linked: true }, /** @type {[string, (c: Component) => Cell][]} */ ([
+    ['subnetwork', (c) => c.id], ['length_um', (c) => c.lengthUm], ['share_of_length', (c) => c.share], ['nodes', (c) => c.nodes],
+    ['junctions', (c) => c.junctions], ['tips', (c) => c.tips], ['border_tips', (c) => c.borderTips], ['branches', (c) => c.branches],
+    ['mean_branch_um', (c) => c.branchLength.mean], ['median_branch_um', (c) => c.branchLength.med],
+    ['median_diameter_um', (c) => c.diameter.med], ['min_diameter_um', (c) => c.diameter.min], ['max_diameter_um', (c) => c.diameter.max],
+    ['mean_tortuosity', (c) => c.tortuosity.mean], ['longest_shortest_path_um', (c) => c.longestPathUm],
+    ['longest_trail_um', (c) => c.longestTrailUm], ['longest_trail_exact', (c) => (c.trailExact ? 'yes' : 'no, the longest found')],
+    ['junctions_per_mm', (c) => c.junctionsPerMm], ['touches_border', (c) => (c.touchesBorder ? (c.touchesSide ? 'side' : 'top/bottom') : 'no')],
+  ]), () => net?.components ?? []),
+  tableOf({ key: 'branches', label: 'Branches CSV', suffix: '_branches.csv', linked: true }, /** @type {[string, (b: Net['branches'][number]) => Cell][]} */ ([
+    ['subnetwork', (b) => b.component], ['from_point', (b) => b.at[0]], ['to_point', (b) => b.at[1]], ['from_kind', (b) => b.ends[0]], ['to_kind', (b) => b.ends[1]],
+    ['length_um', (b) => b.length], ['end_to_end_um', (b) => b.span], ['tortuosity', (b) => (b.span > 1 ? b.length / b.span : null)],
+    ['diameter_um', (b) => b.diameter], ['mid_x_um', (b) => b.mid.x], ['mid_y_um', (b) => b.mid.y],
+  ]), () => net?.branches ?? []),
+];

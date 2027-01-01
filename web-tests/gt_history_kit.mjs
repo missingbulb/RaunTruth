@@ -25,11 +25,11 @@ export function kit({ drive, png }) {
     if (start) await tagger(page); else await openImage(page);
     return page;
   };
-  const model = (page) => page.evaluate(() => window.teststudy.model());
+  const model = (page) => page.evaluate(() => window.shellForTests?.watched?.get().model);
   const marks = async (page) => JSON.stringify((await model(page))?.marks ?? null);
   // the Count that Run pressed has answered
-  const counted = (page) => until(page, () => !!window.teststudy.model());
-  const center = (page, id) => page.evaluate((id) => { const r = document.querySelector(`#fx-marks circle[data-mark="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
+  const counted = (page) => until(page, () => !!window.shellForTests?.watched?.get().model);
+  const center = (page, id) => page.evaluate((id) => { const r = document.querySelector(`[data-layer="study:marks"] circle[data-id="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
   // a mark pressed, moved by (dx, dy) screen pixels and, unless held, let go
   const dragMark = async (page, id, dx, dy, { hold = false } = {}) => {
     const [x, y] = await center(page, id);
@@ -40,7 +40,7 @@ export function kit({ drive, png }) {
   const moved = async (page, id, dx, dy) => {
     const before = await marks(page);
     await dragMark(page, id, dx, dy);
-    await until(page, (b) => JSON.stringify(window.teststudy.model().marks) !== b, before);
+    await until(page, (b) => JSON.stringify(window.shellForTests?.watched?.get().model?.marks) !== b, before);
   };
   const records = storedDrafts;
 

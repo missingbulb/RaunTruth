@@ -34,16 +34,18 @@ self.addEventListener("unhandledrejection", (e) => toPages(/** @type {PromiseRej
 /** @type {ServiceWorkerScope} */ (self).addEventListener("install", () => /** @type {ServiceWorkerScope} */ (self).skipWaiting());
 /** @type {ServiceWorkerScope} */ (self).addEventListener("activate", (e) => e.waitUntil(/** @type {ServiceWorkerScope} */ (self).clients.claim()));
 
-// What this worker downloads for each page and for each page's Python, for the status bar's network: a response
-// it answers reports no size to the page. Bytes by client id as the browser's timings give them (a revalidated
-// file counts its headers alone, one from Cache Storage nothing); which page each Python worker belongs to; and
-// the fetches waiting for their timing, by URL.
-const /** @type {{ [client: string]: number }} */ got = {}, /** @type {{ [worker: string]: string }} */ workerOf = {}, /** @type {Map<string, string[]>} */ waiting = new Map();
+// What this worker downloads for each page, for the status bar's network: a response it answers reports no size to the
+// page. Bytes by client id and by the folder the file is in, by which the page tells its Python's from its own, as the
+// browser's timings give them (a revalidated file counts its headers alone, one from Cache Storage nothing); and the
+// fetches waiting for their timing, by URL.
+const /** @type {{ [client: string]: { [folder: string]: number } }} */ got = {}, /** @type {Map<string, string[]>} */ waiting = new Map();
 new PerformanceObserver((l) => {
   for (const e of l.getEntries()) {
     const ids = waiting.get(e.name), id = ids?.shift();
     if (ids && !ids.length) waiting.delete(e.name);
-    if (id) got[id] = (got[id] || 0) + /** @type {PerformanceResourceTiming} */ (e).transferSize;
+    if (!id) continue;
+    const by = got[id] ||= {}, folder = e.name.replace(/[^/]*(?:[?#].*)?$/, "");
+    by[folder] = (by[folder] || 0) + /** @type {PerformanceResourceTiming} */ (e).transferSize;
   }
 }).observe({ type: "resource" });
 /**
@@ -56,8 +58,7 @@ const download = (req, id, init) => {
   /** @type {string[]} */ (waiting.get(req.url)).push(id);
   return fetch(req, init);
 };
-// a page asks what was downloaded for it and for its Python, naming the Python workers it already knows; and
-// asks for the site's copy to be brought up to the release now published, answered once it is with how many
+// a page asks what was downloaded for it; and asks for the site's copy to be brought up to the release now published, answered once it is with how many
 // files it holds, whether the site answered at all (unreached: no network, though the browser may say it is
 // online, or something other than the site answering) and the cache the copy is in (null when none is whole), or why it could not be
 /** @type {ServiceWorkerScope} */ (self).addEventListener("message", (e) => {
@@ -65,9 +66,9 @@ const download = (req, id, init) => {
     const answer = async (/** @type {Kept | { error: string, unreached: boolean }} */ m) => /** @type {Client} */ (e.source).postMessage({ type: "site", cache: (await siteCopy())?.name || null, ...m });
     return e.waitUntil(keepSite().then((m) => answer(m), (err) => answer({ error: String(err.message || err), unreached: err instanceof TypeError })));
   }
-  if (e.data?.type !== "net") return;
-  const page = /** @type {Client} */ (e.source).id, workers = new Set([...(e.data.workers || []), ...Object.keys(workerOf).filter((w) => workerOf[w] === page)]);
-  /** @type {Client} */ (e.source).postMessage({ type: "net", page: { id: page, bytes: got[page] || 0 }, workers: Object.fromEntries([...workers].map((w) => [w, got[w] || 0])) });
+  if (e.data?.type !== "downloaded") return;
+  const { id } = /** @type {Client} */ (e.source);
+  /** @type {Client} */ (e.source).postMessage({ type: "downloaded", bytes: got[id] || {} });
 });
 
 /** @type {ServiceWorkerScope} */ (self).addEventListener("fetch", (e) => {
@@ -78,7 +79,6 @@ const download = (req, id, init) => {
   const code = !own && (u.origin === self.location.origin || u.hostname === "cdn.jsdelivr.net");
   if (req.method !== "GET" || !(own || code)) return;
   const id = req.mode === "navigate" ? e.resultingClientId : e.clientId;
-  if (req.destination === "worker") workerOf[e.resultingClientId] = e.clientId;
   // own files are revalidated on every load: from the browser's plain HTTP cache a fresh page could
   // arrive with the previous release's stylesheet or scripts
   e.respondWith(own ? fresh(req, id) : cached(req, id));
@@ -118,7 +118,7 @@ async function cached(req, id) {
 // one of the site's own files: the network's, else the site's copy. The copy is the whole release, so a file it
 // lacks is not on the site: an address the copy holds with its trailing slash added or taken away is redirected
 // there, as the site does; any other address opens the page, which tells a study's address from any other; and
-// any other file is not found, as Python's importer asks of every module name it lacks
+// any other file is not found
 /**
  * @param {Request} req
  * @param {string} id
@@ -205,6 +205,8 @@ async function keepSiteNow() {
       }
       await copy.put(key, kept);
     }
+    // the list itself, which names a study's Python modules
+    await copy.put(LIST, new Response(text, { headers: { "content-type": "application/json", [SIZE]: String(new TextEncoder().encode(text).length) } }));
     await copy.put(DONE, new Response("", { headers: { [SIZE]: "0" } }));
   }
   await Promise.all(others.map((n) => caches.delete(n)));

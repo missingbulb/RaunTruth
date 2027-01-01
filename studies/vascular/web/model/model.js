@@ -45,11 +45,11 @@
 /** @typedef {{ last: [number, number], lastSeg: [number, number] }} Held */
 /**
  * @typedef {{ format: string, status?: string, source?: string, slices: number, size_px: [W: number, H: number], um_per_px: number,
- *   z_step_um?: number | null, nodes: Points, segments: Segment[], dense_regions?: UmBox[], reviewed_regions?: Region[],
+ *   z_step_um?: number | null, points: Slots, segments: Segment[], dense_regions?: UmBox[], reviewed_regions?: Region[],
  *   excluded_regions?: Excluded[], checked_junctions?: number[], unclear_junctions?: number[], last?: number, lastSeg?: number,
  *   held?: Held }} Model
  */
-/** @typedef {Omit<Model, 'nodes'> & { nodes: Map<number, Point> }} ModelRead */
+/** @typedef {(Point | undefined)[]} Slots the model's points in the order they were added, a gap where one was deleted */
 /** @typedef {'checked_junctions' | 'unclear_junctions'} JunctionList */
 /** @typedef {{ node: number, segment?: undefined, t?: undefined, point?: undefined }} AtNode */
 /** @typedef {{ segment: number, t: number, node?: undefined, point?: undefined }} AtSegment */
@@ -110,7 +110,8 @@ export class ModelError extends Error {}
 const CHUNK = 1024, indexed = Number.isSafeInteger, chunkOf = (/** @type {number} */ id) => Math.floor(id / CHUNK), inChunk = (/** @type {number} */ id) => ((id % CHUNK) + CHUNK) % CHUNK;
 // The model's points, read as a Map (get, has, size, keys, values, entries, forEach, each in the order the points were
 // added) and written only by an edit here, through edit(). They are kept as arrays, so an edit copies two arrays and the
-// points it changes, never every point.
+// points it changes, never every point. The model holds the points' own array alone, plain data that passes between the
+// parts of the study; what finds a point by its id stands beside it, made once for each such array (nodesOf).
 /** @extends {Map<number, Point>} */
 class Points extends Map {
   /** @type {(Point | undefined)[]} */ #slots; /** @type {Map<number, (number | undefined)[]>} */ #at; /** @type {Map<number, number> | null} */ #odd; /** @type {number} */ #size;
@@ -126,6 +127,7 @@ class Points extends Map {
    * @returns {Points}
    */
   static from(entries) { const w = new Points().edit(); for (const [id, n] of entries) w.set(id, n); return w.done(); }
+  get slots() { return this.#slots; }
   /** @param {number} id */
   #slot(id) { return indexed(id) ? this.#at.get(chunkOf(id))?.[inChunk(id)] : this.#odd?.get(id); }
   /** @param {number} id */
@@ -151,6 +153,22 @@ class Points extends Map {
   delete() { this.set(); }
   /** @returns {never} */
   clear() { this.set(); }
+  /** @param {Slots} slots @returns {Points} */
+  static over(slots) {
+    /** @type {Map<number, (number | undefined)[]>} */
+    const at = new Map(), odd = /** @type {Map<number, number>} */ (new Map());
+    let size = 0;
+    slots.forEach((n, k) => {
+      if (n === undefined) return;
+      size++;
+      if (!indexed(n.id)) return void odd.set(n.id, k);
+      const c = chunkOf(n.id);
+      let ids = at.get(c);
+      if (!ids) { ids = []; at.set(c, ids); }
+      ids[inChunk(n.id)] = k;
+    });
+    return new Points(slots, at, odd, size);
+  }
   // a writer over these points that copies an array on its first write to it; done() gives the points it leaves, these
   // same points when it wrote none
   edit() {
@@ -195,12 +213,24 @@ class Points extends Map {
   }
 }
 
+/** @type {WeakMap<Slots, Points>} */
+const indexes = new WeakMap();
+/** @param {Points} points @returns {Slots} */
+const kept = (points) => { indexes.set(points.slots, points); return points.slots; };
+// the model's points by their ids
+/** @param {{ readonly points: Slots }} m @returns {Points} */
+export function nodesOf({ points }) {
+  let found = indexes.get(points);
+  if (!found) { found = Points.over(points); indexes.set(points, found); }
+  return found;
+}
+
 // One edit's working copy of model m: d.model is the new model, its fields m's until the edit writes one. A point or a
 // segment is copied on the edit's first write to it (node, segment), the arrays that hold them on their first change;
 // done() gives the new model.
 /** @param {Model} m */
 function draft(m) {
-  const o = { ...m }, points = m.nodes.edit(), mine = /** @type {Set<Point | Segment>} */ (new Set());
+  const o = { ...m }, points = nodesOf(m).edit(), mine = /** @type {Set<Point | Segment>} */ (new Set());
   let own = false;
   const segments = () => { if (!own) { o.segments = m.segments.slice(); own = true; } return o.segments; };
   return {
@@ -220,7 +250,7 @@ function draft(m) {
     /** @param {(s: Segment) => boolean} keep */
     keep(keep) { o.segments = o.segments.filter(keep); own = true; },
     /** @returns {Model} */
-    done() { o.nodes = points.done(); return o; },
+    done() { o.points = kept(points.done()); return o; },
   };
 }
 /** @typedef {ReturnType<typeof draft>} Draft */
@@ -263,19 +293,20 @@ export function parse(j) {
   const list = j.edges;
   if (!Array.isArray(j.nodes) || !Array.isArray(list)) throw new ModelError('it has no "nodes" or "edges"');
   const { nodes: _n, segments: _s, edges: _e, work: _w, ...rest } = j;
-  /** @type {ModelRead} */
-  const m = { ...rest, format: FORMAT, nodes: new Map(), segments: [] };
+  const nodes = /** @type {Map<number, Point>} */ (new Map());
+  /** @type {Model} */
+  const m = { ...rest, format: FORMAT, points: [], segments: [] };
   for (const n of j.nodes) {
     if (![n.x, n.y, n.z].every(Number.isFinite)) throw new ModelError(`point ${n.id} has no position`);
-    m.nodes.set(n.id, pt(n.id, n));
+    nodes.set(n.id, pt(n.id, n));
   }
-  let next = newId(m.nodes);
+  let next = newId(nodes);
   const seen = new Set();
   // the ids the file gives: a curve point's own, when it is a whole number no other point holds, and an edge's segment_ids,
   // when it names one segment of its edge each and none another edge has
   const reserved = new Set(), claimed = /** @type {Set<number>} */ (new Set()), given = /** @type {Map<number, number[]>} */ (new Map());
   list.forEach((e, k) => {
-    for (const p of e.via || []) if (Number.isInteger(p?.id) && !m.nodes.has(/** @type {number} */ (p.id)) && !reserved.has(p.id)) reserved.add(p.id);
+    for (const p of e.via || []) if (Number.isInteger(p?.id) && !nodes.has(/** @type {number} */ (p.id)) && !reserved.has(p.id)) reserved.add(p.id);
     const want = (e.via || []).length + 1, own = e.segment_ids;
     if (Array.isArray(own) && own.length === want && own.every((x) => Number.isInteger(x) && x > 0) && new Set(own).size === want && own.every((x) => !claimed.has(x))) {
       own.forEach((x) => claimed.add(x)); given.set(k, own);
@@ -283,11 +314,11 @@ export function parse(j) {
   });
   let nextSeg = 1;
   const freshSeg = () => { while (claimed.has(nextSeg)) nextSeg++; claimed.add(nextSeg); return nextSeg++; };
-  const freshPoint = () => { while (m.nodes.has(next) || reserved.has(next)) next++; return next++; };
+  const freshPoint = () => { while (nodes.has(next) || reserved.has(next)) next++; return next++; };
   const taken = new Set();
   for (const n of j.nodes) if (n.width != null) readWidth(n.width, `(point ${n.id})`);
   for (const [ei, s] of list.entries()) {
-    if (!m.nodes.has(s.a) || !m.nodes.has(s.b)) throw new ModelError(`an edge names a point that does not exist (${s.a}–${s.b})`);
+    if (!nodes.has(s.a) || !nodes.has(s.b)) throw new ModelError(`an edge names a point that does not exist (${s.a}–${s.b})`);
     // an edge with no state is one the extractor drew, a vessel of the model whatever its probability; an old file's
     // state is read with the meaning it was written with: its edge not proposed as a vessel is a doubt
     const state = s.state ?? 'vessel';
@@ -302,7 +333,7 @@ export function parse(j) {
       if (![p.x, p.y, p.z].every(Number.isFinite)) throw new ModelError(`a curve point on edge ${s.a}–${s.b} has no position`);
       if (p.width != null) readWidth(p.width, `(a curve point on edge ${s.a}–${s.b})`);
       const id = Number.isInteger(p.id) && reserved.has(p.id) && !taken.has(p.id) ? /** @type {number} */ (p.id) : freshPoint();
-      taken.add(id); m.nodes.set(id, pt(id, p)); ids.push(id);
+      taken.add(id); nodes.set(id, pt(id, p)); ids.push(id);
     }
     ids.push(s.b);
     for (let i = 1; i < ids.length; i++) {
@@ -319,8 +350,8 @@ export function parse(j) {
     for (const r of j.excluded_regions) if (!Array.isArray(r?.polygon) || r.polygon.length < 3 || !r.polygon.every((q) => q?.length === 2 && q.every(Number.isFinite)))
       throw new ModelError('an excluded area has no outline of at least three points');
   }
-  m.last = topId(m.nodes.keys()); m.lastSeg = Math.max(0, ...claimed);
-  return pruned(m);
+  m.last = topId(nodes.keys()); m.lastSeg = Math.max(0, ...claimed);
+  return pruned(m, nodes);
 }
 
 // ---------- the model as its file holds it ----------
@@ -342,7 +373,7 @@ export function graph(m) {
   const um = m.um_per_px, px = (/** @type {number} */ v) => milli(v / um), links = m.segments.filter(confirmed), met = new Set(links.flatMap((s) => [s.a, s.b]));
   const areas = (m.excluded_regions || []).map((r) => ({ polygon: r.polygon.map(([x, y]) => /** @type {[number, number]} */ ([px(x), px(y)])), ...(r.reason != null && { reason: r.reason }) }));
   return { image: { size: [...m.size_px, m.slices], um_per_px: um, ...(m.z_step_um != null && { z_step_um: m.z_step_um }) },
-    nodes: [...m.nodes.values()].filter((n) => met.has(n.id)).map((n) => { const r = radius(m, n.id); return /** @type {[number, number, number, number, number?]} */ ([n.id, px(n.x), px(n.y), milli(n.z), ...(r != null ? [px(2 * r)] : [])]); }),
+    nodes: [...nodesOf(m).values()].filter((n) => met.has(n.id)).map((n) => { const r = radius(m, n.id); return /** @type {[number, number, number, number, number?]} */ ([n.id, px(n.x), px(n.y), milli(n.z), ...(r != null ? [px(2 * r)] : [])]); }),
     links: links.map((s) => /** @type {[number, number]} */ ([s.a, s.b])),
     ...(areas.length && { excluded: areas }) };
 }
@@ -360,28 +391,29 @@ function fromGraph(j) {
   if (!(W > 0) || !(H > 0) || !(Z > 0)) throw new ModelError('it has no "size"');
   const work = j.work ?? {}, said = new Map((work.widths ?? []).map(([id, how]) => [id, how]));
   const approved = new Set(/** @type {[number, number][]} */ ((work.approved ?? []).filter(Array.isArray)).map(([a, b]) => key(a, b)));
-  /** @type {ModelRead} */
+  const nodes = /** @type {Map<number, Point>} */ (new Map());
+  /** @type {Model} */
   const m = { format: FORMAT, status: j.links.length ? 'corrected' : 'draft', source: im.name, slices: Z, size_px: [W, H], um_per_px: um, z_step_um: im.z_step_um ?? null,
-    nodes: new Map(), segments: [], dense_regions: [],
+    points: [], segments: [], dense_regions: [],
     reviewed_regions: (work.checked ?? []).filter((c) => c.box?.length === 6).map(({ kind, box: [x0, y0, z0, x1, y1, z1], area }) => (
       { x: [hundredth(x0 * um), hundredth(x1 * um)], y: [hundredth(y0 * um), hundredth(y1 * um)], z: [z0, z1], step: kind, ...(area != null && { area }) })),
     excluded_regions: (j.excluded ?? []).map((r) => ({ polygon: r.polygon.map(([x, y]) => [x * um, y * um]), ...(r.reason != null && { reason: r.reason }) })),
     checked_junctions: /** @type {number[]} */ ((work.approved ?? []).filter(Number.isInteger)).sort((a, b) => a - b), unclear_junctions: [...(work.unclear ?? [])].sort((a, b) => a - b) };
   if (!/** @type {number[]} */ (m.unclear_junctions).length) delete m.unclear_junctions;
   for (const [id, x, y, z, w] of /** @type {[number, number, number, number, number][]} */ (j.nodes)) {
-    if (!Number.isInteger(id) || m.nodes.has(id) || ![x, y, z].every(Number.isFinite)) throw new ModelError(`point ${id} has no position, or is listed twice`);
+    if (!Number.isInteger(id) || nodes.has(id) || ![x, y, z].every(Number.isFinite)) throw new ModelError(`point ${id} has no position, or is listed twice`);
     const how = said.get(id), width = how === 'unclear' ? { how } : how && w > 0 ? { um: w * um, how } : null;
-    m.nodes.set(id, { id, x: x * um, y: y * um, z, ...(w > 0 && { r: w * um / 2 }), ...(width && { width }) });
+    nodes.set(id, { id, x: x * um, y: y * um, z, ...(w > 0 && { r: w * um / 2 }), ...(width && { width }) });
   }
   const seen = new Set();
   // a third value on a link, a score written before, is read as nothing
   for (const [a, b] of j.links) {
-    if (!m.nodes.has(a) || !m.nodes.has(b) || a === b || seen.has(key(a, b))) throw new ModelError(`a link names a point that does not exist, or is listed twice (${a}–${b})`);
+    if (!nodes.has(a) || !nodes.has(b) || a === b || seen.has(key(a, b))) throw new ModelError(`a link names a point that does not exist, or is listed twice (${a}–${b})`);
     seen.add(key(a, b));
     m.segments.push(seg(a, b, { id: m.segments.length + 1, verdict: approved.has(key(a, b)) ? 'accepted' : undefined }));
   }
-  m.last = topId(m.nodes.keys()); m.lastSeg = m.segments.length;
-  return pruned(m);
+  m.last = topId(nodes.keys()); m.lastSeg = m.segments.length;
+  return pruned(m, nodes);
 }
 // a length in µm as an area's box keeps it
 /** @param {number} v */
@@ -398,7 +430,7 @@ export function work(m) {
   const um = m.um_per_px, px = (/** @type {number} */ v) => milli(v / um), there = new Set(m.segments.filter(confirmed).flatMap((s) => [s.a, s.b]));
   // a point of a declined vessel alone is not in the file, and nothing said of it is work on the file
   const has = (/** @type {number} */ id) => there.has(id);
-  const widths = [...m.nodes.values()].filter((n) => n.width && has(n.id)).map((n) => /** @type {SaidWidth} */ ([n.id, /** @type {Width} */ (n.width).how]));
+  const widths = [...nodesOf(m).values()].filter((n) => n.width && has(n.id)).map((n) => /** @type {SaidWidth} */ ([n.id, /** @type {Width} */ (n.width).how]));
   const unclear = (m.unclear_junctions || []).filter(has);
   return { approved: [...(m.checked_junctions || []).filter(has), ...m.segments.filter((s) => confirmed(s) && approved(s)).map((s) => /** @type {[number, number]} */ ([s.a, s.b]))],
     checked: (m.reviewed_regions || []).filter((g) => g.x?.length === 2 && g.y?.length === 2).map((g) => (
@@ -532,7 +564,7 @@ function readWidth(w, at) {
  * @returns {number | null}
  */
 export function radius(m, id) {
-  const n = m.nodes.get(id), w = n?.width;
+  const n = nodesOf(m).get(id), w = n?.width;
   if (measured(w)) return w.um / 2;
   return Number.isFinite(n?.r) ? /** @type {number} */ (/** @type {Point} */ (n).r) : null;
 }
@@ -563,7 +595,7 @@ export function widthPoints(m, segs) {
  * @param {number} id
  * @returns {Width | null}
  */
-export const widthAt = (m, id) => m.nodes.get(id)?.width ?? null;
+export const widthAt = (m, id) => nodesOf(m).get(id)?.width ?? null;
 // the points given each their width ([id, width] pairs), or none with width null
 /**
  * @param {Model} m
@@ -594,7 +626,7 @@ export function midpoint(m, segs) {
  * @param {{ readonly [key: string]: unknown }} [extra]
  */
 export function toJSON(m, extra = {}) {
-  const { nodes, segments, last: _l, lastSeg: _ls, ...rest } = m;
+  const { points: _p, segments, last: _l, lastSeg: _ls, ...rest } = m, nodes = nodesOf(m);
   const es = edges(m), ends = new Set(es.flatMap((e) => [e.ids[0], e.ids.at(-1)]));
   const at = (/** @type {number} */ id) => ({ ...nodes.get(id) });
   return { ...rest, ...extra, format: FORMAT,
@@ -627,24 +659,25 @@ export function neighbourhood(m) {
   return out;
 }
 
-// The point at t (0..1) along segment i's stretch of its curve: centripetal Catmull-Rom through the
+// Where a point is along segment i's stretch of its curve, by t (0..1): centripetal Catmull-Rom through the
 // segment's ends and the points either side, with an edge's end continued straight past itself.
+/** @param {Model} m @param {number} i @returns {(t: number) => CurvePoint} */
+function curve(m, i) {
+  const s = m.segments[i], [pa, pb] = neighbourhood(m)[i], points = nodesOf(m);
+  const P1 = /** @type {Point} */ (points.get(s.a)), P2 = /** @type {Point} */ (points.get(s.b));
+  const mirror = (/** @type {Place} */ p, /** @type {Place} */ q) => ({ x: 2 * p.x - q.x, y: 2 * p.y - q.y, z: 2 * p.z - q.z });
+  const at = catmullRom(pa != null ? /** @type {Point} */ (points.get(pa)) : mirror(P1, P2), P1, P2, pb != null ? /** @type {Point} */ (points.get(pb)) : mirror(P2, P1));
+  const [r1, r2] = segmentRadii(m, i);
+  if (r1 === null || r2 === null) return at;
+  return (t) => { const out = at(t); out.r = r1 + (r2 - r1) * t; return out; };
+}
 /**
  * @param {Model} m
  * @param {number} i
  * @param {number} t
  * @returns {CurvePoint}
  */
-export function curvePoint(m, i, t) {
-  const s = m.segments[i], [pa, pb] = neighbourhood(m)[i];
-  const P1 = /** @type {Point} */ (m.nodes.get(s.a)), P2 = /** @type {Point} */ (m.nodes.get(s.b));
-  const mirror = (/** @type {Place} */ p, /** @type {Place} */ q) => ({ x: 2 * p.x - q.x, y: 2 * p.y - q.y, z: 2 * p.z - q.z });
-  const P0 = pa != null ? /** @type {Point} */ (m.nodes.get(pa)) : mirror(P1, P2), P3 = pb != null ? /** @type {Point} */ (m.nodes.get(pb)) : mirror(P2, P1);
-  /** @type {CurvePoint} */
-  const out = catmullRom(P0, P1, P2, P3, t), [r1, r2] = segmentRadii(m, i);
-  if (r1 != null && r2 != null) out.r = r1 + (r2 - r1) * t;
-  return out;
-}
+export const curvePoint = (m, i, t) => curve(m, i)(t);
 
 // Segment i's radius at its two ends, the width running straight between them: a junction end takes the other end's;
 // null where unknown.
@@ -655,31 +688,27 @@ export function curvePoint(m, i, t) {
  */
 export function segmentRadii(m, i) {
   const s = m.segments[i], ja = isJunction(m, s.a), jb = isJunction(m, s.b);
-  const own = (/** @type {number} */ id) => { const r = m.nodes.get(id)?.r; return Number.isFinite(r) ? /** @type {number} */ (r) : null; };
+  const own = (/** @type {number} */ id) => { const r = nodesOf(m).get(id)?.r; return Number.isFinite(r) ? /** @type {number} */ (r) : null; };
   // a segment between two junctions, a vessel with no point between: its ends' own size
   if (ja && jb) return [own(s.a), own(s.b)];
   const ra = radius(m, s.a), rb = radius(m, s.b);
   return [ja ? rb : ra, jb ? ra : rb];
 }
 
-// Centripetal Catmull-Rom between P1 and P2 (Barry and Goldman's form), over x, y and z as stored.
-/**
- * @param {Place} P0
- * @param {Place} P1
- * @param {Place} P2
- * @param {Place} P3
- * @param {number} t
- * @returns {Place}
- */
-export function catmullRom(P0, P1, P2, P3, t) {
-  const P = [P0, P1, P2, P3].map((p) => [p.x, p.y, p.z]);
-  const d = (/** @type {number[]} */ a, /** @type {number[]} */ b) => Math.max(Math.sqrt(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])), 1e-6);
-  const t0 = 0, t1 = d(P[0], P[1]), t2 = t1 + d(P[1], P[2]), t3 = t2 + d(P[2], P[3]);
-  const u = t1 + (t2 - t1) * t;
-  const lerp = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ ta, /** @type {number} */ tb) => a.map((v, k) => ((tb - u) * v + (u - ta) * b[k]) / (tb - ta));
-  const A1 = lerp(P[0], P[1], t0, t1), A2 = lerp(P[1], P[2], t1, t2), A3 = lerp(P[2], P[3], t2, t3);
-  const B1 = lerp(A1, A2, t0, t2), B2 = lerp(A2, A3, t1, t3), C = lerp(B1, B2, t1, t2);
-  return { x: C[0], y: C[1], z: C[2] };
+// Centripetal Catmull-Rom between P1 and P2 (Barry and Goldman's form), over x, y and z as stored: the place at t.
+/** @param {Place} P0 @param {Place} P1 @param {Place} P2 @param {Place} P3 @returns {(t: number) => CurvePoint} */
+export function catmullRom(P0, P1, P2, P3) {
+  const d = (/** @type {Place} */ a, /** @type {Place} */ b) => Math.max(Math.sqrt(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)), 1e-6);
+  const t1 = d(P0, P1), t2 = t1 + d(P1, P2), t3 = t2 + d(P2, P3);
+  return (t) => {
+    const u = t1 + (t2 - t1) * t;
+    const lerp = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ ta, /** @type {number} */ tb) => ((tb - u) * a + (u - ta) * b) / (tb - ta);
+    const along = (/** @type {number} */ p0, /** @type {number} */ p1, /** @type {number} */ p2, /** @type {number} */ p3) => {
+      const a = lerp(p1, p2, t1, t2);
+      return lerp(lerp(lerp(p0, p1, 0, t1), a, 0, t2), lerp(a, lerp(p2, p3, t2, t3), t1, t3), t1, t2);
+    };
+    return { x: along(P0.x, P1.x, P2.x, P3.x), y: along(P0.y, P1.y, P2.y, P3.y), z: along(P0.z, P1.z, P2.z, P3.z) };
+  };
 }
 
 // n + 1 points along segment i's stretch of curve, ends included.
@@ -689,7 +718,7 @@ export function catmullRom(P0, P1, P2, P3, t) {
  * @param {number} n
  * @returns {CurvePoint[]}
  */
-export const sampleSegment = (m, i, n) => Array.from({ length: n + 1 }, (_, k) => curvePoint(m, i, k / n));
+export const sampleSegment = (m, i, n) => { const at = curve(m, i); return Array.from({ length: n + 1 }, (_, k) => at(k / n)); };
 
 // The model with every segment that has no id, or repeats one an earlier segment has, given the next one; the model
 // itself when none needs one.
@@ -726,7 +755,7 @@ function identified(segs) {
 
 // How many segments meet at each point: confirmed vessels by default, or those `which` picks.
 /**
- * @param {Model | ModelRead} m
+ * @param {Model} m
  * @param {(s: Segment) => boolean} [which]
  */
 export function degrees(m, which = confirmed) {
@@ -747,16 +776,16 @@ export const neighbours = (m, id) => m.segments.filter((s) => live(s) && (s.a ==
  */
 const between = (m, a, b) => m.segments.find((s) => live(s) && key(s.a, s.b) === key(a, b));
 
-// a file's model, read into a Map, with no point that no segment reaches, its points as an edit keeps them
+// a file's model with the points read for it, but those no segment reaches
 /**
- * @param {ModelRead} m
+ * @param {Model} m
+ * @param {Map<number, Point>} nodes
  * @returns {Model}
  */
-function pruned(m) {
+function pruned(m, nodes) {
   const d = degrees(m, () => true);
-  for (const id of [...m.nodes.keys()]) if (!d.get(id)) m.nodes.delete(id);
-  m.nodes = Points.from(m.nodes);
-  return /** @type {Model} */ (m);
+  m.points = kept(Points.from([...nodes].filter(([id]) => d.get(id))));
+  return m;
 }
 // of the points ids, those no segment reaches any more taken out of the draft; a model has no other such point
 /**
@@ -876,7 +905,7 @@ export function removeBend(m, id) {
   const p = /** @type {Segment} */ (between(m, id, nb[0])), q = /** @type {Segment} */ (between(m, id, nb[1])), here = from(p, nb[0]), there = from(q, nb[1]);
   const d = draft(m);
   prune(d, dropped(d, (s) => !live(s) || (s.a !== id && s.b !== id)));
-  for (const n of nb) if (!d.points.has(n)) d.points.set(n, /** @type {Point} */ (m.nodes.get(n)));
+  for (const n of nb) if (!d.points.has(n)) d.points.set(n, /** @type {Point} */ (nodesOf(m).get(n)));
   link(d, nb[0], nb[1], { ...bare(merged(p, q)), ...flowing({ out: here.out ?? (there.out == null ? null : !there.out) }) });
   return d.done();
 }
@@ -926,8 +955,8 @@ export function cutSegment(m, i, ta, tb) {
 export function splitJunction(m, id, zScale = 1) {
   const nb = neighbours(m, id);
   if (nb.length < 3) return m;
-  const N = /** @type {Point} */ (m.nodes.get(id));
-  const dir = nb.map((k) => { const P = /** @type {Point} */ (m.nodes.get(k)), v = [P.x - N.x, P.y - N.y, (P.z - N.z) * zScale], l = Math.hypot(...v) || 1; return v.map((x) => x / l); });
+  const N = /** @type {Point} */ (nodesOf(m).get(id));
+  const dir = nb.map((k) => { const P = /** @type {Point} */ (nodesOf(m).get(k)), v = [P.x - N.x, P.y - N.y, (P.z - N.z) * zScale], l = Math.hypot(...v) || 1; return v.map((x) => x / l); });
   const left = new Set(nb.map((_, i) => i)), groups = [];
   while (left.size >= 2) {
     let best = /** @type {[number, number, number] | null} */ (null);
@@ -943,7 +972,7 @@ export function splitJunction(m, id, zScale = 1) {
   d.keep((s) => !live(s) || (s.a !== id && s.b !== id));
   if (!d.model.segments.some((s) => s.a === id || s.b === id)) d.points.delete(id);
   for (const g of groups) {
-    const ps = g.map((i) => /** @type {Point} */ (m.nodes.get(nb[i])));
+    const ps = g.map((i) => /** @type {Point} */ (nodesOf(m).get(nb[i])));
     /** @type {CurvePoint} */
     const p = g.length === 2
       ? { x: N.x, y: N.y, z: (ps[0].z + ps[1].z) / 2 }
@@ -953,7 +982,7 @@ export function splitJunction(m, id, zScale = 1) {
     if (rs.length) p.r = rs.reduce((a, b) => a + b) / rs.length; else if (Number.isFinite(N.r)) p.r = N.r;
     const nid = addNode(d, p);
     // the pair is one vessel running through
-    for (const i of g) { if (!d.points.has(nb[i])) d.points.set(nb[i], /** @type {Point} */ (m.nodes.get(nb[i]))); link(d, nid, nb[i], { ...bare(like[i]), vessel: like[g[0]].vessel, ...flowing(from(like[i], id)) }); }
+    for (const i of g) { if (!d.points.has(nb[i])) d.points.set(nb[i], /** @type {Point} */ (nodesOf(m).get(nb[i]))); link(d, nid, nb[i], { ...bare(like[i]), vessel: like[g[0]].vessel, ...flowing(from(like[i], id)) }); }
   }
   return d.done();
 }
@@ -980,7 +1009,7 @@ export function attach(m, id, to) {
   const own = m.segments.flatMap((s, i) => (live(s) && (s.a === id || s.b === id) ? [i] : []));
   if (own.length !== 1) return m;
   const i = own[0], s = m.segments[i], nb = s.a === id ? s.b : s.a;
-  if (to.node != null ? to.node === id || to.node === nb || !m.nodes.has(to.node) : !m.segments[/** @type {number} */ (to.segment)]) return m;
+  if (to.node != null ? to.node === id || to.node === nb || !nodesOf(m).has(to.node) : !m.segments[/** @type {number} */ (to.segment)]) return m;
   let o = m, at = to.node;
   if (at == null) [o, at] = splitSegment(m, /** @type {number} */ (to.segment), /** @type {number} */ (to.t));
   if (between(o, nb, at)) return m;
@@ -1058,7 +1087,7 @@ function radiusTo(d, id, r) {
 function radiusAt(m, id) {
   const rs = /** @type {number[]} */ (m.segments.flatMap((s, i) => (live(s) && (s.a === id || s.b === id) ? [curvePoint(m, i, s.a === id ? 0 : 1).r] : [])).filter(Number.isFinite));
   if (rs.length) return rs.reduce((a, b) => a + b) / rs.length;
-  const r = m.nodes.get(id)?.r;
+  const r = nodesOf(m).get(id)?.r;
   return Number.isFinite(r) ? /** @type {number} */ (r) : null;
 }
 // the mean radius of the model's vessels, each segment by its length in the image plane; null when none has a width
@@ -1070,7 +1099,7 @@ function meanRadius(m) {
   let sum = 0, length = 0;
   m.segments.forEach((s, i) => {
     if (!confirmed(s)) return;
-    const a = /** @type {Point} */ (m.nodes.get(s.a)), b = /** @type {Point} */ (m.nodes.get(s.b)), ra = curvePoint(m, i, 0).r, rb = curvePoint(m, i, 1).r, L = Math.hypot(b.x - a.x, b.y - a.y);
+    const a = /** @type {Point} */ (nodesOf(m).get(s.a)), b = /** @type {Point} */ (nodesOf(m).get(s.b)), ra = curvePoint(m, i, 0).r, rb = curvePoint(m, i, 1).r, L = Math.hypot(b.x - a.x, b.y - a.y);
     if (Number.isFinite(ra) && Number.isFinite(rb)) { sum += (/** @type {number} */ (ra) + /** @type {number} */ (rb)) / 2 * L; length += L; }
   });
   return length ? sum / length : null;
@@ -1226,12 +1255,12 @@ export function pieceCounts(m) {
 // Counts over the confirmed vessels, leaving out whatever lies in an area marked as damaged.
 /** @param {Model} m */
 export function stats(m) {
-  const d = degrees(m), all = degrees(m, live), out = (/** @type {number} */ id) => excluded(m, /** @type {Point} */ (m.nodes.get(id)));
+  const d = degrees(m), all = degrees(m, live), out = (/** @type {number} */ id) => excluded(m, /** @type {Point} */ (nodesOf(m).get(id)));
   let junctions = 0, tips = 0, pending = 0, segments = 0, excludedSegments = 0;
   for (const [id, v] of d) { if (out(id)) continue; if (v >= 3) junctions++; else if (v === 1) tips++; }
   for (const [id, v] of all) if (v >= 3 && !((d.get(id) || 0) >= 3) && !out(id)) pending++;
   m.segments.forEach((s, i) => { if (confirmed(s)) { if (excluded(m, curvePoint(m, i, .5))) excludedSegments++; else segments++; } });
-  return { points: m.nodes.size, segments, excludedSegments, junctions, tips, pendingJunctions: pending };
+  return { points: nodesOf(m).size, segments, excludedSegments, junctions, tips, pendingJunctions: pending };
 }
 
 // ---------- areas excluded from analysis ----------

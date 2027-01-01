@@ -1379,7 +1379,7 @@ nobody has decided: what the page does there is not a requirement yet.
   built a moment ago is found. A study with a Drive root and no index yet lists nothing and says "This study has no image index
   yet: a study owner builds it in Study Setup." (owner, 2026-12-09); its recent images and the images kept on this
   device still open from the image selector. A study whose page brings an image browser of its own
-  (`req/shell/study/parts`, the `image-browser` part: the Image Viewer's, `req/viewer/image-browser`) shows that in the
+  (`req/shell/study/sandbox/image-browser`: the Image Viewer's, `req/viewer/image-browser`) shows that in the
   dialog in place of the index's list, and the shell's index list is never drawn for it. A click only selects a row;
   Open (or a double click, or Enter) opens it. Each image row shows its size, a small colour thumbnail and, for one
   opened before in the study, how long since, as the image selector says it (`req/shell/load/selector`). Thumbnails are
@@ -1459,7 +1459,7 @@ nobody has decided: what the page does there is not a requirement yet.
   `rauntruth-previews.tiff` inside a data folder, where previews were kept before, is no longer read). The
   `Previews` folder is found in the root's listing the page already reads, and listed once a visit at most.
   The file is made by Update previews (`req/shell/data/update-previews`): a multi-page TIFF, its pages
-  deflate-compressed, whose first page's description is a JSON index (version 2) naming each image, its SHA-256,
+  deflate-compressed, whose first page's description is a JSON index (version 3) naming each image, its SHA-256,
   its pages and what the file says of each channel (its name and colour). Changed by the owner on 2026-12-15: a preview
   follows the study's channel settings (`req/shell/channels/rows`, `req/setup/settings/view-defaults`) as the viewer
   does, drawn with them each time it is shown, so changing them needs no new preview: a hidden channel is not drawn,
@@ -1467,7 +1467,7 @@ nobody has decided: what the page does there is not a requirement yet.
   owner on 2026-12-20: a stack's preview draws a channel coloured by depth (its `depth`, `req/shell/channels/rows`) in
   its depth palette as the 3D view does, each point of the picture in the palette's colour at the depth of the
   brightest point behind it, a channel whose `depth` names no palette taking one no other channel has. So each
-  channel is kept apart, in the study's channel order and 8-bit on the viewer's own scale, the one the black and
+  channel is kept apart, in the file's channel order and 8-bit on the viewer's own scale, the one the black and
   white points are set on: a flat image has one page per channel; a stack has a mini-volume, one page per
   slice and channel, each slice the brightest of its group. An image in a file of an older version has no
   preview, Update previews making it again (where before, set by the owner on 2026-12-09, a flat image had one
@@ -1759,8 +1759,8 @@ nobody has decided: what the page does there is not a requirement yet.
   read as an envelope: a file that is no envelope, one of before it with the study's keys and the shell's side by side
   among them, is refused as the page refuses any file it cannot read, in the store, a draft or a file of this computer;
   the files of before it are no longer read. A `run` action records `version`, `{site, code}`: the site's version string and a hash of the
-  study's Python as the release's offline list names its files (the worker reads it from the list it already fetches, so no
-  call is added; where the page has no list the hash is null). A file written before has no `version`: it loads
+  study's Python as the release's offline list names its files (the page reads it from the list it fetches to find the
+  study's modules, so no call is added). A file written before has no `version`: it loads
   as before, its run's version is unknown, and none is guessed. Tests: `web-tests/test_truth_actions.py`,
   `web-tests/test_python_files.py`, `web-tests/test_model_to_lock_saga.py`.
   </details>
@@ -2303,9 +2303,11 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-13, in place of Load earlier edits (2026-11-17), which offered such a store once as a base
   or as the GT actions it implied: edits a browser kept then and never saved are let go. The shell deletes the drafts it
-  kept in the settings' storage (`gt-draft|…`) as the page opens, and each study the keys of its own as it mounts, each
-  study's spec naming its own; Analysis Tasks shows no Load
-  earlier edits. Tests: `web-tests/test_storage_page.py`.
+  kept in the settings' storage (`gt-draft|…`) as the page opens, and the keys a study kept as that study mounts, each
+  study's spec naming its own and its `study.json`'s `keeps.old` listing them for the shell, a key ending in `:` standing
+  for every key that begins so. An old key that starts like a key of the shell's or of another study's, or is the start of
+  one, is not deleted, and the page warns of it. Analysis Tasks shows no Load
+  earlier edits. Tests: `web-tests/test_storage_page.py`, `web-tests/test_old_keys_js.py`.
   </details>
 
 - `req/shell/ground-truth/run-first` The algorithm runs only as the first action of an image's history; its model is its output alone, and nothing done before it is carried onto it.
@@ -2436,6 +2438,20 @@ nobody has decided: what the page does there is not a requirement yet.
   where it is cut out, and gives the image back whole out of the mode; changed by the owner on 2026-11-19, no picture
   shows behind it; since 2026-11-29 no study cuts anything out (owner, study by study that day), so the viewer cuts nothing out of the image and offers no way to. A study hears the mode through its tasks' `tagging` hook, which runs when the mode begins, which
   may be before it has a model, and `tasks.tagging()`. Test: `web-tests/test_model_to_lock_saga.py`.
+  </details>
+
+- `req/shell/ground-truth/task-tools` The open task's row carries its walk's tools, drawn by the page as the study says: the options' cogwheel, Back and Skip.
+  <details>
+
+  Set by the owner on 2026-12-31 (missingbulb/RaunTruth#1879): the row is the page's, so the page draws what stands on
+  it, in every study with a walk alike. For the step at hand the study says whether Back and Skip are there and can be
+  pressed, and whether the item has options, open or shut, with the cogwheel's hover help in its own words; a press is
+  told to the study, which moves the walk or shows its options in its own panel. Nothing it does not name is there, and
+  the tools go with the row. The options shut on a second press, on Escape and on a press elsewhere on the page, and take
+  the page's keys while open, as a menu does. Tentative: options that are words to choose from may be said as a menu
+  instead, which the page opens under the cogwheel, the one chosen told to the study. A study's keys for Back and Skip are its declared actions on
+  `#task-back` and `#task-skip` (`req/shell/image/keys`). Test: `web-tests/test_panel_frames_page.py`,
+  `web-tests/test_protocol_js.py`.
   </details>
 
 - `req/shell/ground-truth/tasks` The shell shows the study's tasks in the Analysis box, split by purpose: progress in a strip under the header, the open task under the runner, Upload last; how a task is worked through is the study's.
@@ -2864,7 +2880,9 @@ nobody has decided: what the page does there is not a requirement yet.
   itself. What each study puts where is its own spec's: TestStudy's counted pixels and marks are model, its selected mark's
   ring edit.
   **Tentative**: the walk's area frame is a tool, not an edit glyph as the design's table has it, so that it still
-  says where the walk is with the model turned off. Test: `web-tests/test_image_layers_page.py`.
+  says where the walk is with the model turned off. What a study draws from the sandbox
+  (`req/shell/study/sandbox/drawings`) is in these layers too, a mask of its in one that lies over the image and under
+  all three kinds of shapes. Test: `web-tests/test_image_layers_page.py`, `web-tests/test_drawings_page.py`.
   </details>
 
 - `req/shell/image/markings-key` Key W, the shell's in every study with a model, Markings, on while what is
@@ -2912,7 +2930,8 @@ nobody has decided: what the page does there is not a requirement yet.
   note among the items; neither can be chosen (`{label, run}`, `{label, why}`, `{note}`). The 3D view
   (`viewer3d.js`) opens the same menu on a right-click let go where it was pressed, which the study's own drag (a
   right-drag between two pieces, say) does not count as, and a study may open it at a point itself (on a
-  click on a faded item, say). Test: `web-tests/test_image_point_page.py`.
+  click on a faded item, say). A study in the sandbox answers its items after the click
+  (`req/shell/study/sandbox/menu`). Test: `web-tests/test_image_point_page.py`, `web-tests/test_drawings_page.py`.
   </details>
 
 - `req/shell/image/minimap` While an analysis's areas are worked, a minimap is embedded in the Analysis Tasks, under their strip's head: the whole image, the part in view outlined, the areas over it; it has no control of its own.
@@ -3001,9 +3020,10 @@ nobody has decided: what the page does there is not a requirement yet.
   and its brightest 1.3% full colour, the window the owner set by eye on a study's stack (owner, 2026-11-08). What a study's `study.json` says of a channel (its name, description, whether it shows, its
   black point, its colour, coloured by depth) is only where that channel's row starts, every one of them the
   user's to change (`req/shell/channels/rows`). A file's display colours do not say which channel is which
-  (a stack's may show DAPI red, and one study's files come in three arrangements), so a study may give a rule, in its page
-  part, that puts the file's channels in its own channels' order by what each holds, for these first settings
-  alone; a study with none takes the file's order (owner, 2026-11-07). A study whose `view.stretch` is false
+  (a stack's may show DAPI red, and one study's files come in three arrangements). The channels still stay in the file's
+  order: neither a study nor the shell reorders them or guesses which holds what, and what a study says of a channel
+  goes
+  by its place in the file (owner, 2026-12-30). A study whose `view.stretch` is false
   shows an 8-bit image as stored, a photo as the camera took it. A file the shell cannot read says why in the
   status line. Test: `web-tests/test_image_open.py`.
   </details>
@@ -3016,18 +3036,6 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-10, in every study and the 2D viewer. An image larger than the view opens shrunk to
   fit it; one smaller opens at 100%, centred in the view. The next image opens the same way, whatever the last one
   was zoomed to. Test: `web-tests/test_image_fit_page.py`.
-  </details>
-
-- `req/shell/image/progressive` An image shows while it downloads.
-  <details>
-
-  An uncompressed TIFF like the lab's paints onto the page from its bytes as they arrive from
-  Google Drive, in grey from the channels in so far, with the megabytes so far and the elapsed
-  time below. Once every byte is in, its colours wipe down over the grey; a file from the computer,
-  or one already kept, fades up from black into its colours instead, quickly. No pixel ever shows a
-  colour its final one lacks: each is grey, black, or a darker shade of the colour it ends in, and
-  the colours it ends in are the brightness the page draws once the image is read (`req/shell/image/open`), so
-  that drawing, which replaces it, changes nothing visible. Any other image shows the byte count.
   </details>
 
 - `req/shell/image/proportions` No image is ever drawn out of its proportions.
@@ -3147,9 +3155,10 @@ nobody has decided: what the page does there is not a requirement yet.
   side, and 3D or 2D, No markings having become the shell's Markings. An item that does not
   apply now (no model, no walk) is greyed out, never removed. Model is a second menu, the shell's, after Show: the
   controls a study declares in its `study.json` (`modelMenu`: toggles, a row of choices, a slider, a colour, each with its
-  key, label and tooltip, and groups of them), drawn by the shell in one look and heard by the study's code; a study
-  declaring none has no Model menu, so a study that brings only an algorithm adds no control there. A study fills no
-  toolbar slot with a menu of its own. Set by the owner the same day: a study's item card may keep its own options menu.
+  key, label and tooltip, and groups of them, a group shown only while a choice it names is made where it says so), drawn
+  by the shell in one look and heard by the study's code; a study
+  declaring none has no Model menu, so a study that brings only an algorithm adds no control there. A study adds nothing
+  to the toolbar itself (`req/shell/study/sandbox/panels`). Set by the owner the same day: a study's item card may keep its own options menu.
   Test: `web-tests/test_study_contract.py`, `web-tests/test_toolbar_menus_page.py`.
 
   What follows was set before, kept for the record.
@@ -3314,15 +3323,13 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-11-24, in place of the four boxes Load Image, Processing, Ground Truth Tasks and Summary.
   The left bar has three boxes, the shell's own: Load (the image, its details and channels); Analysis, which holds the
-  choice of Start and Load (`req/shell/annotate/choice`), the study's processing (its runner, the settings and tools of
-  its own, from Start on), and Analysis Tasks, the study's tasks, while the user annotates
-  (`req/shell/ground-truth/tasks`); and Summary (what the result adds up to), which waits until the image carries a
-  model and then shows beside the tasks. A study adds no box anywhere: it fills `processing`, `tasks` and `summary`,
-  and a box it puts nothing in is not shown (the Image Viewer has Load alone). A box's header carries its title at the
-  near edge and its own actions at the far one, shown while the box is open: on Load, unload image; on Analysis, Unload
-  analysis and Download Analysis; on Summary, Download Summary. Test: `web-tests/test_study_contract.py`,
-  `web-tests/test_left_bar_page.py`,
-  `web-tests/test_tagger_saga.py`.
+  choice of Start and Load (`req/shell/annotate/choice`), the run of its algorithm, and Analysis Tasks, the study's
+  tasks, while the user annotates (`req/shell/ground-truth/tasks`); and Summary (what the result adds up to), which
+  waits until the image carries a model and then shows beside the tasks. A study adds no box anywhere: it fills
+  `tasks` and `summary`, and a box it puts nothing in is not shown (the Image Viewer has Load alone). A box's header
+  carries its title at the near edge and its own actions at the far one, shown while the box is open: on Load,
+  unload image; on Analysis, Unload analysis and Download Analysis; on Summary, Download Summary. Test:
+  `web-tests/test_study_contract.py`, `web-tests/test_left_bar_page.py`, `web-tests/test_tagger_saga.py`.
   </details>
 
 - `req/shell/left-bar/static` The left bar stays open: nothing collapses it, and it has no chevron and no Steps label.
@@ -3338,8 +3345,7 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Folding or unfolding a box never changes the bar's width. Set by the owner on 2026-10-31: the page
-  has no right bar; what a study once put there goes over the image (its `over-image` slot) or at
-  the toolbar's right end (its `toolbar-end` slot).
+  has no right bar.
   </details>
 
 - `req/shell/load/button` In a study opening from this computer alone, Load opens an image from it and shines until one is open; "unload image" on the box's header closes it.
@@ -3481,7 +3487,8 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Opening image after image, running the study's actions again and moving its controls leaves the
   page, its worker and the Python inside holding no more than the last time it did the same thing
-  . Held for the shell, on a stand-in study: the worker's bridge hands back what it hands out, and the page opening
+  . Held for the shell, on a stand-in study: the bridge in Python's worker hands back what it hands out, and the page
+  opening
   image after image and switching study and back keeps no more nodes, listeners or heap (owner, 2026-12-20: no
   study-specific memory test). Test: `web-tests/test_memory_page.py`.
   </details>
@@ -3716,6 +3723,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/processing/runner` The Analysis box's runner is the shell's: one Run algorithm button runs the study's default algorithm, its steps in order, from Start New on and only while the image carries no model, the Analysis Tasks hidden while it shows; a study adds no control to it.
   <details>
 
+  Set by the owner on 2026-12-31: while a run is under way the button is disabled, and pressing it again starts no second
+  one. Test: `web-tests/test_python_sandbox_page.py`.
+
   Changed by the owner on 2026-12-07 (`req/shell/batch`): the batch run that presses the runner for each image is on the
   study's own page, from the avatar's menu, not on Study Setup.
 
@@ -3744,9 +3754,9 @@ nobody has decided: what the page does there is not a requirement yet.
   settings or choices in the UI." The shell draws one Run algorithm button in the Analysis box, the same in every study.
   A step of the study's `phases` that the algorithm runs names its Python `action` in place of a button; Run algorithm
   calls each such action in order with the default algorithm (`req/shell/processing/algorithms`), waiting for one to
-  answer before the next, and the study's code may add arguments to a call (`runArgs(action)`), never a control. The
-  study says when its own steps are done (`req/shell/steps`), as before. Its panels fill no `processing` slot: no run
-  button, no choice of reader, no threshold or other setting. Start presses Run algorithm for the user
+  answer before the next, and the study's logic may add arguments to a call (`starting(action, algorithm)`), never a
+  control. The study says when its own steps are done (`req/shell/steps`), as before. Its panels hold no run button,
+  no choice of reader, no threshold or other setting. Start presses Run algorithm for the user
   (`req/shell/analysis/start`), and a batch run on Study Setup presses it too (`req/setup/batch`). Test:
   `web-tests/test_study_contract.py`, `web-tests/test_study_runs.py`.
   </details>
@@ -3805,9 +3815,10 @@ nobody has decided: what the page does there is not a requirement yet.
   files not all here, the status line says the study's Python is not on this device, plainly and not as an error,
   before any Run; once the network is back they are kept, with no reload. Online, the server they come from not
   answering (down, or refused on that network), it says that server did not answer, never that the internet cannot be
-  reached, also plainly (set by the owner on 2026-12-18, `req/checks/host-matrix`). Python's importer asks the
-  site only for a module the study's folders hold on the release (its offline list), never for a name they
-  lack, as scipy's and scikit-image's optional imports are. Test: `web-tests/test_python_files.py`,
+  reached, also plainly (set by the owner on 2026-12-18, `req/checks/host-matrix`). The page fetches
+  every module the study's folders hold on the release (its offline list) and hands them over before the study's
+  entry is imported (`req/shell/study/sandbox/algorithm`); a name they lack, as scipy's and scikit-image's optional
+  imports are, is asked of no one. Test: `web-tests/test_python_files.py`,
   `web-tests/test_study_runs.py`, `web-tests/test_host_cells_page.py`.
   </details>
 
@@ -3817,18 +3828,18 @@ nobody has decided: what the page does there is not a requirement yet.
   The shell's Python runtime runs the study contract the lab runs too (`lab/README.md`; the owner, 2026-11-17: each
   study gives one algorithm entry point that both the page and the lab run). It opens a file with the study's
   `read(path)`; `run` runs one of its `VERSIONS` on it, and any other action one of its `STAGES` on the last run's
-  answer, which stays in Python. An answer comes back as JSON, its arrays as bytes. A version that needs a service
-  only the page has (reading text) asks for it, the page's study answers through its `serve` hook, and the version
-  goes on. A version or stage that takes `damaged` is handed the image's damaged areas with every call
+  answer, which stays in Python. An answer comes back as JSON, its arrays as bytes. A version can ask the page
+  for nothing (`req/shell/study/sandbox/algorithm`). A version or stage that takes `damaged` is handed the image's
+  damaged areas with every call
   (`req/shell/data/damaged`), `[[[x, y], ...], ...]` in the image's pixels, `[]` for none. It never names a study's
-  action. Test: `web-tests/test_study_runs.py` runs TestStudy, and a
-  version asking for a service, through the bridge in Pyodide and TestStudy through the real worker in the page.
+  action. Test: `web-tests/test_study_runs.py` runs TestStudy
+  through the bridge in Pyodide and through the real worker in the page.
   </details>
 
 - `req/shell/python/packages` A study's Python needs only the packages its `study.json` names.
   <details>
 
-  Every module of the study's own Python imports in the page's Python with those packages alone, as the worker picks
+  Every module of the study's own Python imports in the page's Python with those packages alone, as the page picks
   them, nothing they might pull in added. Set by the owner on 2026-12-20, in place of each study's test running its
   algorithm through the bridge: what the algorithm answers is the study's own tests', the bridge carrying a run is
   TestStudy's. Test: `web-tests/test_study_imports.py`.
@@ -3859,8 +3870,8 @@ nobody has decided: what the page does there is not a requirement yet.
   quoted attribute, as a link's address (a web address only), as a style, or as a set of attributes; a value is
   refused in a tag's or an attribute's name, an unquoted attribute, an event handler, and inside script, style or
   textarea. Only markup made so reaches the page; markup the page itself holds is marked `trusted`, each place
-  listed with the owner's approval in the nor-finder pack's `trusted-markup.txt`, and a study writes its markup with
-  the `html` the shell lends it. Tests: `web-tests/test_markup_js.py`, `web-tests/test_dom_helper_page.py`,
+  listed with the owner's approval in the nor-finder pack's `trusted-markup.txt`, and a study's panel writes its own
+  with the same `html`, in its frame. Tests: `web-tests/test_markup_js.py`, `web-tests/test_dom_helper_page.py`,
   `web-tests/test_image_dialog_page.py`, `web-tests/test_redrawn_page.py`.
   </details>
 
@@ -3870,20 +3881,19 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-17: a log of actions, usage counts and errors, kept on the device only, hyper-conservative
   about storage. The Study page and Study Setup each keep their own log, the same code over a database of its own
   (IndexedDB), never one shared. Each is held to 256 KB and 21 days, the oldest going first, and keeps at most 50
-  distinct errors. A record is a code from the shell's table (or, for a study's own code, one its study.json declares in
-  `logCodes`; any other is not written, only counted) with one short value, and says so where the study on show did
-  it. The same action again straight after is one record counting the repeats, so a hundred small edits are one
-  record; a click on the image and a right-click are counted, never written one by one; no position, coordinate or typed
-  text is logged. Each page load is a session of its own, so two tabs, of one study or two, never write into each other's
-  records; a report quotes the current visit's lines, then an earlier visit's under a line saying so. An error is kept
-  whole: its kind, message, stack, causes, where it was met (the page, Python and its traceback, the worker, the service
-  worker, a file that could not load, the content rules, the browser's warnings), the site's version,
-  and the 30 records before it; the same error again counts, its first kept, and past ten new errors a minute the rest
-  are only counted. Messages are cleared of emails, keys and tokens in addresses, and long ids. A count of every code is
-  kept apart, by week for 8 weeks and, summed, for the weeks before them, and outlives the log's pruning. The records
-  follow the OpenTelemetry log model, in the order they were made. Tests:
-  `web-tests/test_client_log_page.py` (the budget under a storm, the days, the repeats, the two pages apart, the codes
-  declared and never taken back), `web-tests/test_problem_report_page.py`.
+  distinct errors. A record is a code from the shell's table (any other is not written, only counted) with one short
+  value, and says so where it is an error of the study's own. The same action again straight after is one record
+  counting the repeats, so a hundred small edits are one record; a click on the image and a right-click are counted,
+  never written one by one; no position, coordinate or typed text is logged. Each page load is a session of its own,
+  so two tabs, of one study or two, never write into each other's records; a report quotes the current visit's
+  lines, then an earlier visit's under a line saying so. An error is kept whole: its kind, message, stack, causes,
+  where it was met (the page, Python and its traceback, the worker, the service worker, a file that could not load,
+  the content rules, the browser's warnings), the site's version, and the 30 records before it; the same error again
+  counts, its first kept, and past ten new errors a minute the rest are only counted. Messages are cleared of
+  emails, keys and tokens in addresses, and long ids. A count of every code is kept apart, by week for 8 weeks and,
+  summed, for the weeks before them, and outlives the log's pruning. The records follow the OpenTelemetry log model,
+  in the order they were made. Tests: `web-tests/test_client_log_page.py` (the budget under a storm, the days, the
+  repeats, the two pages apart, the codes declared and never taken back), `web-tests/test_problem_report_page.py`.
 
   Changed by the owner on 2026-12-29: the log as copied or downloaded carries nothing a reader does not need. A record
   has no number of its own, its place in the file saying its order, and names no scope where the shell made it; a value
@@ -4073,8 +4083,8 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Third-party code (Pyodide, its packages, vendored wheels) is cached in the browser for 30 days.
-  The site's own files are fetched fresh whenever the network answers, so a release shows on the
-  next load; a copy is kept only to open the page offline (`req/shell/offline/default`).
+  The site's own files, a study's Python modules among them, are fetched fresh whenever the network answers, so a
+  release shows on the next load; a copy is kept only to open the page offline (`req/shell/offline/default`).
   </details>
 
 - `req/shell/site/crawlers` `sitemap.xml` lists the site's own pages, never the app or a study; `robots.txt` keeps crawlers off the app.
@@ -4170,14 +4180,17 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   The published site is the shell's page and, from each study, only what its standard layout says
-  the page loads: `study.json`, the study's page part under `web/` (never its Python, nor a type
+  the page loads: `study.json`, the study's page code under `web/` (never its Python, nor a type
   declaration, `req/checks/types`), and the
   modules directly in the folder its Python is imported from (`req/shell/study/layout`), which is all the
   page's importer can reach; the build runs none of a study's code (owner, 2026-11-14: a study contributes data).
   A study's docs, data, tests and lab notes stay in the repo, and nothing
   in a study says how, where or whether it is published; of its docs the site carries one thing the build writes, the list of each study's
   article summaries by file, heading and paper named (`literature.json`, `req/setup/literature`; owner, 2026-11-25), never their text. The build (`dev/tools/build/build.py`)
-  assembles the set under `dev/build/site/`, the tree the release uploads. Test:
+  assembles the set under `dev/build/site/`, the tree the release uploads. three.js, which draws a study's 3D drawing
+  (`req/shell/study/sandbox/drawings/gltf`), is a file of the site's own (owner, 2026-12-30, #1879): the build takes one
+  version of it from npm, only where each file's SHA-256 is the one the repo holds (`dev/tools/build/vendored.py`), and
+  serves it under an address that names the version, since the page's service worker keeps such files for weeks. Test:
   `web-tests/test_published_site.py`.
   </details>
 
@@ -4237,7 +4250,8 @@ nobody has decided: what the page does there is not a requirement yet.
   page it is asked for (an image opened, one kept, the offline download), is shown by the Drive client itself, by the file's name and
   how much of it is in, "Loading from Google Drive: <name> · 45%", from its request until its last byte is in, not only until Drive
   begins to answer; the offline download's Python shows the same way on jsDelivr's logo. Not yet through it, and so not shown:
-  thumbnails, a study's list of algorithms and what the Python worker fetches itself. Test: `web-tests/test_offline_progress_page.py`
+  thumbnails, a study's list of algorithms and what a study's Python is started from. Test:
+  `web-tests/test_offline_progress_page.py`
   with `web-tests/offline_progress_driver.mjs`, for the downloads. Test:
   `web-tests/test_setup_study_saga.py`; `web-tests/test_github_facts_page.py` for GitHub's call.
   </details>
@@ -4573,11 +4587,11 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/study/files-early` Opening a study, its own files are asked for at once, as soon as the visitor may open it.
   <details>
 
-  Set by the owner on 2026-12-15. Its page module and the parts and modules it imports, its ground truth's actions,
-  its algorithms' list and numbers and the panels its page module and parts name are asked for as soon as the check whether
+  Set by the owner on 2026-12-15. Its logic and its panels' modules, with all they import, the panels' markup and
+  stylesheets, and its algorithms' list and numbers are asked for as soon as the check whether
   the visitor may open the study allows it (a study refused loads none of its code, `web-tests/test_study_members_page.py`),
-  beside the reads of its Drive storage, not after them; the shell still adds and mounts them in the order `req/shell/study/parts` says. The same
-  files are asked for, earlier; its stylesheets are added when they were. Test: `web-tests/test_study_files_early_page.py`.
+  beside the reads of its Drive storage, not after them, and handed to the study's frames as text. Test:
+  `web-tests/test_study_files_early_page.py`.
   </details>
 
 - `req/shell/study/folder-and-address` A study is a folder, and the app runs the one its address names: rauntruth.com/app/<id>.
@@ -4596,24 +4610,25 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Nothing in `web/` names a study, its channels, its algorithms or its flow. Everything
-  study-specific reaches the page through the study's `study.json`, its Python entry module and its
-  `mount(shell)`. Test: `web-tests/test_study_contract.py` reads `web/` for the studies' own words,
-  and the shell's page tests run on TestStudy, which shares none of them.
+  study-specific reaches the page through the study's `study.json` and the messages of its sandbox
+  (`req/shell/study/sandbox/messages`). Test: `web-tests/test_study_contract.py` reads `web/` for the studies' own
+  words, and the shell's page tests run on TestStudy, which shares none of them.
   </details>
 
-- `req/shell/study/layers` A study's page code sits in three layers, model, parts and services, and an import may cross them one way only.
+- `req/shell/study/layers` A study's page code sits in three layers, model, panels with the logic, and services, and
+  an import may cross them one way only.
   <details>
 
-  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). Under a study's `web/`: `model/` holds its pure
-  code, the actions, their `run` and what is computed from a model, importing only `model/` and touching no page,
-  timer or network; each part's folder (`req/shell/study/parts`) imports only itself and `model/`; `services/`
-  holds what reaches an engine, a worker or the network, imports only itself and `model/`, and is started by the
-  page module alone; the page module may import all three, a part only to list it in `parts`. Any other folder
-  holds data and no script. Only the page module listens to the log (`gt.on`), and only to start work on a
-  logged action, never to draw. A crossing kept while a study is brought over is listed in
-  `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, a list that only shrinks. The
-  `adding-a-study` skill's page layers (`.claudinite/local/packs/nor-finder/skills/adding-a-study/page-layers.md`)
-  picture it. Test: the `study-layers-apart` check (`req/checks/study-layers`).
+  Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). Under a study's `web/`: `model/` holds its pure code,
+  the actions, their `run` and what is computed from a model, importing only `model/` and touching no page, timer or
+  network; each panel's folder (`req/shell/study/parts`) imports only itself and `model/`; `services/` holds what
+  reaches an engine, imports only itself and `model/`, and is started by the logic alone; the logic, `web/logic.js`,
+  imports `model/` and `services/` and touches no page. Any other folder holds data and no script. Only the logic
+  listens to the log (`gt.on`), and only to start work on a logged action, never to draw. A crossing kept while a
+  study is brought over is listed in `.claudinite/local/packs/nor-finder/study-layer-crossings.txt`, a list that
+  only shrinks. The `adding-a-study` skill's page layers
+  (`.claudinite/local/packs/nor-finder/skills/adding-a-study/page-layers.md`) picture it. Test: the
+  `study-layers-apart` check (`req/checks/study-layers`).
   </details>
 
 - `req/shell/study/layout` A study's folder fixes where its files are; its `study.json` names none of them.
@@ -4626,12 +4641,14 @@ nobody has decided: what the page does there is not a requirement yet.
   history keeps it in `web/development_history.json` (`req/setup/algorithm/history`), one more place the layout file
   fixes.
 
-  Set by the owner on 2026-12-07, to keep `study.json` to what the study decides. A study's id is its folder's name; its
-  icon is `web/icon.svg`, its poster `web/poster.jpg` and its page module `web/<id>.js`; a study that runs Python keeps
-  it in `algorithm/`, its list of algorithms in `web/algorithms.json` and their numbers in `web/algorithm_metrics.json`,
-  and its ground truth's pure actions in `web/model/gt_actions.js`. The places are one file's,
-  `web/storage/study_layout.json`, which the page, the build and the lab read alike. The toolbar's Model menu is
-  `modelMenu` in `study.json`. Test: `web-tests/test_study_contract.py`.
+  Set by the owner on 2026-12-07, to keep `study.json` to what the study decides. A study's id is its folder's name;
+  its icon is `web/icon.svg`, its poster `web/poster.jpg` and its logic `web/logic.js`; a panel it names in `panels`
+  (`tasks`, `summary`, `browser`) is `web/ground-truth-tasks/tasks.js`, `web/summary-box/summary.js` or
+  `web/image-browser/browser.js`, with its `.html` beside it, and its `.css` where `"style": true`; a study that
+  runs Python keeps it in `algorithm/`, its list of algorithms in `web/algorithms.json` and their numbers in
+  `web/algorithm_metrics.json`, and its ground truth's pure actions in `web/model/gt_actions.js`. The places are one
+  file's, `web/storage/study_layout.json`, which the page, the build and the lab read alike. The toolbar's Model
+  menu is `modelMenu` in `study.json`. Test: `web-tests/test_study_contract.py`.
   </details>
 
 - `req/shell/study/members` Signed in, the switcher lists the studies whose root the user can read; signed out, the released ones.
@@ -4744,47 +4761,31 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_study_index_page.py`, `web-tests/test_fake_drive.py`.
   </details>
 
-- `req/shell/study/parts` A study's page is split by the parts of the shell's page it adds, each mounted by the shell into its own slot.
+- `req/shell/study/parts` A study's page code is its logic and a panel for each place it draws in, which meet only
+  through the page's watched state.
   <details>
 
-  Set by the owner on 2026-12-02. A study's `web/` keeps its page module at the top and a folder per UI part it adds,
-  each folder named by its part (named by the owner on 2026-12-07): `channel-display` (how the file's channels are
-  ordered and its picture painted while it downloads), `model-view-layer` (the model drawn over the image, and what is
-  under the pointer), `model-edit-layer` (the study's own tools that change the model on the image),
-  `ground-truth-tasks` (the left bar's tasks and their cards), `context-menu`, `toolbar-controls`, `summary-box` and
-  `image-browser` (the study's own way to find an image to open, shown in the Open Image dialog in place of the study
-  index's list, `req/shell/drive/dialog`; set by the owner on 2026-12-09).
-  The page module lists its parts (`export const parts = {"context-menu": menu, …}`, each the module of that part's
-  folder), and each module names, beside it, the panels (slot templates) and stylesheet it adds to the page
-  (`export const panels = "tasks.html", style = "tasks.css"`); `study.json` names none of them (owner, 2026-12-07). Each
-  such stylesheet is one `@layer studies { … }` block, a layer the shell's declared order puts after its own, so a
-  study's rule beats the shell's as it did when it loaded last (owner, 2026-12-12; `web-tests/test_study_contract.py`). The
-  shell adds the page module's panels and style, then each part's in the parts' order, before any module mounts;
-  the shell mounts the page module first, then each part into its slot, in a fixed order (channel display, model view
-  layer, model edit layer, ground-truth tasks, context menu, toolbar controls, summary box, image browser), handing each what the page module shares (its hooks' `shared`), which
-  holds constants and pure functions only and is frozen before the first part mounts: no part adds to it (changed by
-  the owner on 2026-12-11, missingbulb/RaunTruth#1313). Parts do not call each other: a part imports only its own
-  folder and the study's `model/` (`req/shell/study/layers`), changes the model only through `gt.act`, and learns of
-  every change through the shell's watched state (`req/shell/study/watched`). A part receives the shell narrowed to
-  that: no `gt.on`, a read-only `state`. A study imports nothing from `web/`: the shell lends it the page's own
-  building blocks, `el` (an element from its properties and children), `esc` (text made safe in markup), `svg`, `popup`,
-  `template` and `timing` (a motion's duration and easing from the pace the page's tokens name, `timing("slide")`, as
-  `animate()` takes them) (set by the owner on 2026-12-12, in the web/ restructure plan). A part's fixed markup is written as
-  `<template data-template="name">` in its panels file, beside its slot templates: the shell puts it nowhere on the
-  page, keeps it while the study is on show and drops it as the study leaves, and `template(name)` gives a fresh copy of
-  its content each time, which the part fills with its values; a name the study does not hold is refused. The shell takes a slot's
-  hooks from its part alone, never from the page module: how the image is read and previewed (`order`, `painter`)
-  are the channel display's; what is drawn over the image and a click on it (`pickAt`, `pick`, `open`, `zoomed`,
-  `showTruth`, `dropTruth`) the model view layer's; the study's own tool taking the pointer (`capturesPointer`) the
-  model edit layer's; the empty model and the walk's next item (`blank`, `step`) the ground-truth tasks'; the right-click menu's items
-  (`menuAt`, `req/shell/image/menu`) the context menu's. How the Open Image dialog's own browser starts or lists a folder opened, follows the network, holds
-  through the store's wait and goes (`browserOpened`, `browserOnline`, `browserHeld`, `browserLeft`) are the image browser's, which draws its rows and opens an image through the shell's
-  `imageBrowser`: the same rows, thumbnails, kept copies and throttle wait as the index's list. The 3D view calls the same hooks as the 2D viewer, on the stack
-  and on the canvases a study draws in its camera. The page module keeps the study's lifecycle: opening,
-  running its algorithm, results. A part the shell has no slot for is refused, with a warning. Test:
-  `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`, and the study page tests on TestStudy,
-  whose page is split into every part; `web-tests/test_watched_page.py`; `web-tests/test_dom_helper_page.py`;
-  `web-tests/test_fold_motion_page.py`; the `study-layers-apart` check.
+  Changed by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): all of it runs in the sandbox
+  (`req/shell/study/sandbox`), and nothing of it on the page. The logic, `web/logic.js`, draws over the image, answers a
+  click, a gesture and the right-click menu there, and keeps the model (`req/shell/study/sandbox/drawings`,
+  `/gestures`, `/menu`, `/state`).
+
+  Set by the owner on 2026-12-02. A study's `web/` keeps a folder per panel, each named by its place (named by the owner
+  on 2026-12-07): `ground-truth-tasks` (the left bar's tasks and their cards), `summary-box`, and `image-browser`,
+  its own way to find an image to open, shown in the Open Image dialog in place of the study index's list
+  (`req/shell/drive/dialog`; set by the owner on 2026-12-09; `req/shell/study/sandbox/image-browser`). Each is a
+  module with its markup and its stylesheet beside it, at the places `req/shell/study/layout` fixes. Each such
+  stylesheet is one `@layer studies { … }` block, a layer the shell's declared order puts after its own, so a
+  study's rule beats the shell's (owner, 2026-12-12; `web-tests/test_study_contract.py`). Panels do not call each
+  other or the logic: one imports only its own folder and the study's `model/` (`req/shell/study/layers`), changes
+  the model only through `gt.act`, and learns of every change through the page's watched state
+  (`req/shell/study/watched`). A study imports nothing from `web/`: its panels are lent the page's own building
+  blocks, `el` (an element from its properties and children), `html`, `svg` and `template` among them (set by the
+  owner on 2026-12-12, in the web/ restructure plan). A panel's fixed markup is written as `<template
+  data-template="name">` in its markup file, and `template(name)` gives a fresh copy of its content each time, which
+  the panel fills with its values; a name it does not hold is refused. Test: `web-tests/test_image_point_page.py`,
+  `web-tests/test_study_contract.py`, and the study page tests on TestStudy; `web-tests/test_watched_page.py`;
+  `web-tests/test_dom_helper_page.py`; `web-tests/test_fold_motion_page.py`; the `study-layers-apart` check.
   </details>
 
 - `req/shell/study/reads` Once a study's settings file is loaded every other read of its storage is asked for at once, at most six in flight together and the index file first: the settings file names each file by id, and no read waits on what another read holds.
@@ -4902,6 +4903,382 @@ nobody has decided: what the page does there is not a requirement yet.
   Google account: the study opens at its address, whose root the site's key can then read, and the switcher does not
   list it to anyone signed out: its stage in the study file is Review (`req/shell/study/stage`). Test:
   `web-tests/test_study_members_page.py`.
+  </details>
+
+- `req/shell/study/sandbox` A study's code never runs in the page: it runs in a sandbox, and all that passes between
+  the two is messages the page treats as data.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879), in the study page and in Study Setup alike. The study's
+  algorithm runs in a worker, its page code in sandboxed frames; neither has a network, an origin of the site's or any
+  storage. A study is never given:
+  - the user's Google token, or Drive: the shell reads, saves and submits;
+  - the network, by any route: a request, a socket, WebRTC, a name looked up, a frame sending itself to an address;
+  - storage: a study keeps nothing on the device, and what one kept before is not read;
+  - the page's elements, its address, another study, or any place on it but the study's own panels
+    (`req/shell/study/sandbox/panels`).
+
+  The browser refuses each of these; a study's source is not checked for them. The policy that refuses is part of the
+  frame's own document (owner, 2026-12-30), so a study opened offline is held by the same one. Every study runs this
+  way, with no second route for one the sandbox does not serve yet. A study still ships with the site. Not covered:
+  what a study's own panels say to the user.
+  Tentative: the shell keeps for the user which of a study's Model menu toggles were on, the same for every study; a
+  study is not told they are kept.
+  Not built yet: each `req/shell/study/sandbox` entry below that names no test. `req/checks/hostile-study` is what
+  holds it. Test: `web-tests/test_sandbox_page.py`, and the nor-finder pack's `study-code-in-the-page` check,
+  which refuses an import, a stylesheet or trusted markup of a study's in the site's own pages.
+  </details>
+
+- `req/shell/study/sandbox/algorithm` A study's algorithm is handed the image and the settings and answers a model; it
+  can ask for nothing else.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). The page fetches all that Python needs, Python itself,
+  the packages and wheels the study's `study.json` names (`req/shell/python/packages`) and the study's own modules,
+  and hands them over before the algorithm starts; a module or package not handed over is missing, never fetched. The
+  same holds for a study's `STAGES`, which are also handed the last run's answer, and what `req/shell/data/damaged`
+  gives a version is part of the settings. Each study has a Python of its own (owner, 2026-12-30): nothing a study
+  leaves in Python is there for another, and coming back to a study starts its Python again. Unload Python after each
+  run keeps its checkbox and its timing (`req/shell/resources-dialog/unload-python`).
+  Python runs in a worker of its own in a hidden frame of the study's sandbox, apart from the study's page code; the
+  status bar's words while it loads and runs are the page's (`req/shell/python/on-run`).
+  Tentative: a run has no time limit; one that is slow or never ends leaves the rest of the page working, and leaving
+  its image and running on another, or leaving the study, ends its Python. A Python that cannot start or floods the
+  page with messages is said to have stopped (`req/shell/study/sandbox/unanswering`), and the next run starts it again.
+  Not built yet: an algorithm saying itself how far it has come, and a control that stops a run on the image it is on.
+  In the tests every study's algorithm runs in that worker, in a browser, on its sample, and finds what the lab's own
+  Python finds; no test puts anything in the sandbox's own place (the owner, 2026-12-31: the tests' fakes never hide
+  it).
+  Test: `web-tests/test_study_python_page.py`, `web-tests/test_python_sandbox_page.py`,
+  `web-tests/test_sandbox_not_stood_in.py`, `web-tests/test_pyodide_shim.py`, `web-tests/test_study_imports.py`.
+  </details>
+
+- `req/shell/study/sandbox/drawings` A study does not draw on the image: it sends the shell a drawing, as SVG, a mask
+  or glTF, and the shell draws it as sent.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). A drawing is a layer of one kind, tools, model or
+  edit (`req/shell/image/layers`), which the shell shows, hides and orders. The study colours it
+  (`req/shell/study/sandbox/looks`); the shell adds only the highlight of `req/shell/study/sandbox/picking`. Each
+  element that stands for one of the model carries that element's `id`. To change what shows, a study sends the
+  drawing again, or only its changed elements; what did not change stays in place (`req/shell/rendering/no-rebuild`).
+  Each form has a list of what it may hold, and the shell checks a drawing against it before any of it is used.
+  Tentative: a drawing holding anything else is refused whole, as a malformed message is
+  (`req/shell/study/sandbox/messages`), and the layer keeps the drawing it had.
+  Tentative: a study's sample pictures of its looks (`req/setup/settings/looks`) pass the SVG list too.
+  Tentative: a drawing says which image it is of, and one of an image no longer open is left out; what a study draws
+  is sent again for the next image, but a mask of another size.
+  Tentative: a change names a layer's outermost elements alone, and a study has at most 40 layers.
+  Test: `web-tests/test_drawings_page.py`, `web-tests/test_study_drawings_js.py`.
+  </details>
+
+- `req/shell/study/sandbox/drawings/gltf` A 3D drawing is binary glTF 2.0 in the stack's coordinates, drawn by a 3D
+  library over the stack, in the stack's camera.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879).
+  - **Coordinates**: x and y in pixels, z in slices; the shell applies the spacing between slices, so a change of it
+    asks the study nothing, and nor does turning the stack.
+  - **What it may hold**: triangle meshes, for surfaces and tubes; `LINES` for hairlines; `POINTS` for points; one
+    node per model element, its name the element's `id`. There are no dashed lines: an element awaiting a verdict is
+    told apart by colour or transparency.
+  - **Over the stack**: the drawing is never hidden behind the stack's signal.
+  - **Tubes**: a vessel is a tube as wide, at each point of its centre line, as the vessel there. The library the
+    sandbox gives a study makes one from a line with radii.
+  - **The library**: three.js at one pinned version, checked against a fixed SHA-256 as the site is built, served from
+    the site, and loaded only when a study shows a 3D drawing (owner, 2026-12-30).
+
+  Tentative: all its data is in the one file. A file naming any address, or holding an image, a texture, a camera, a
+  skin, an animation or an extension, is refused, as is one over the size and counts the shell allows.
+  Tentative: what glTF does not have goes in a node's `extras`, and nothing else does: a text the page writes beside the
+  element, `label`, or several, each at a place of its own, `labels`, of which the one nearest the pointer is written; how
+  wide a point is drawn, `size`, a line, `width`, and the ring a point is drawn as, `ring`, in screen pixels; and `pick`,
+  false for an element no click takes.
+  Tentative: a point or a line may say how far what it stands for reaches at each of its points, `_RADIUS`, in the image's
+  pixels. A point is drawn no smaller. A line is drawn by how wide that is on the screen: under 2 pixels out, the line
+  alone; from there, the outline of all such lines together, so that their walls merge where they meet, with the line
+  fainter in it and the stack read through it; from 6, rings along it too. A click finds it at its line.
+  Tentative: a study may have what is far from a place of the stack dimmed while something there is dragged, and write one
+  line at the view's corner.
+  Tentative: an element's points may each have a colour of its own, `COLOR_0`. Points are drawn over the surfaces of
+  their layer. A clear surface shows through to what is opaque, never to another clear one, so it is no darker where two
+  meet. A patch names the elements it changes and those gone; the rest stay.
+  Test: `web-tests/test_model3d_page.py`, `web-tests/test_gltf_allowed_js.py`.
+  </details>
+
+- `req/shell/study/sandbox/drawings/mask` A picture made of pixels is sent as a mask: the image's width by its height,
+  one byte a pixel, with its look.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). A mask of any other size is refused.
+  Tentative: a byte names one of the looks sent with the mask, each a colour and an opacity, so one mask can hold
+  several; 0 is clear, and a byte naming no look is refused.
+  Test: `web-tests/test_drawings_page.py`, `web-tests/test_study_drawings_js.py`.
+  </details>
+
+- `req/shell/study/sandbox/drawings/svg` A 2D drawing is an SVG fragment in the image's coordinates, holding shapes,
+  paths, text and groups alone.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): no script, link, `image`, `foreignObject`, event
+  attribute or outside reference.
+  Tentative, the whole list, anything not on it refused:
+  - elements: `g`, `path`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `rect`, `text`, `tspan`, `title`;
+  - attributes: an element's own geometry, `transform`, `fill`, `stroke`, `stroke-width`, `stroke-dasharray`,
+    `stroke-linecap`, `stroke-linejoin`, `opacity`, `fill-opacity`, `stroke-opacity`, `font-size`, `text-anchor`,
+    `dominant-baseline`, `pointer-events`, `vector-effect`, `data-id` (the element's `id`) and `data-fixed`;
+  - no `class` or `style`, and no value holding `url(`.
+
+  Tentative: a group with `data-fixed`, naming a point of the image, keeps its size on the screen about that point at
+  every zoom, as handles and labels do, with no message to the study. Such a group has no `transform` of its own and
+  holds no other. Two elements of one layer never carry the same `data-id`, and a drawing not written whole, or holding
+  a comment, a declaration or an entity but XML's own five, is refused.
+  Test: `web-tests/test_svg_allowed_js.py`, `web-tests/test_drawings_page.py`.
+  </details>
+
+- `req/shell/study/sandbox/gestures` A pointer gesture over the image is the shell's; the study draws the handles and
+  answers an ended gesture with an action.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). A study's edit layer sends a drawing of its handles.
+  When a gesture on one ends, the shell asks the study once for the action it makes and logs it like any other
+  (`req/shell/ground-truth/history`). Escape cancels the gesture with nothing changed (`req/shell/drag/escape`).
+  While something is dragged the model moves with it, not the handle alone, in 2D and in 3D (the owner's choice, from
+  the measured cost of both): the study is told where the pointer is once a frame at most, and not again before it has
+  answered, and sends what of its drawing that changes, with the model it would make as the preview
+  (`req/shell/study/drag-preview`).
+
+  Tentative: a study names its gestures, and says of each at any time what a press of it is on (elements of the layers it
+  lists, of any kind; the image where no element is; or anywhere on it) and its shape:
+
+  - a drag: from a press on it that then moves more than 4 px on the screen. Let go in place it is a click as any other,
+    or with the right button opens the menu;
+  - a stroke: from the press itself, a dab included, every point the pointer went through told. While one is taken
+    anywhere on the image, a press neither pans nor picks;
+  - a click: a press let go in place, before the page picks what is there. It may be followed: the study is then told
+    where the pointer goes from one click to the next, no button down, and Escape or Enter gives that up, the Esc key showing.
+
+  A gesture may be the right button's, may name the layers whose element under the pointer it is told of, never the one
+  it holds, and may give the pointer a cross, or a ring as wide as it says in the image's pixels, which the page draws.
+  A place is a point of the image; over a stack in 3D it has a slice too, at the depth of the element held, else at the
+  brightest voxel shown under the pointer, and beside the stack a click is none. A press on an element is its gesture's
+  before one that takes the image. The page's own come first: the ruler, and in 3D the pan's press.
+  Tentative: a study's gestures are taken only while the user annotates. An action that is not taken, a study that stops,
+  and another image opened each leave the model as it was.
+  Test: `web-tests/test_gestures_page.py`.
+  </details>
+
+- `req/shell/study/sandbox/ground-truth` The shell holds the model and its log; the study says what an action makes of
+  a model.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). Handed a model and an action, a study's ground-truth
+  code answers the model after it. The same model and action give the same answer
+  (`req/shell/ground-truth/history-replay`). But for a run of its algorithm, a study changes the model in no
+  other way: a panel, a menu item or a gesture sends an action. A model's
+  progress, in Study Setup too, is its tasks done out of all its tasks (owner, 2026-12-30).
+  Tentative: an action the study fails to run, or answers with what is no model, is not logged and the model stays as
+  it was; a whole log is replayed in one exchange, the answer naming the actions skipped. An undo, a redo or a jump in
+  Edit History is one exchange too. Changes asked for while one is under way are made in their turn. An action is kept
+  as
+  who acted and when, which the shell says and the study is not told. Test: `web-tests/test_sandboxed_state_js.py`,
+  `web-tests/test_sandboxed_state_page.py`.
+  </details>
+
+- `req/shell/study/sandbox/image-browser` A study's own way to find an image is handed the list of images and answers
+  the one chosen; the shell fetches and opens it.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). The shell draws the rows the study asks it to list, and
+  opens them: the same rows, thumbnails, kept copies and throttle wait as the index's list. The study is told when the
+  dialog opens or a folder row is opened, when the store's wait begins and ends and when the network is back, and says
+  which folder to list, or passes on the link typed.
+  Tentative: a folder is named to the study by a ref the shell made for it, never by its id in the store, and a ref the
+  shell did not hand it is refused.
+  Tentative: drawn in a frame in the Open Image dialog, the two frames of `req/shell/study/sandbox/panels` being
+  those of the left bar; Escape in it closes the dialog, and its hover help is the page's.
+  Test: `studies/viewer/web-tests/test_image_browser.py`.
+  </details>
+
+- `req/shell/study/sandbox/looks` The study's looks, set in Study Setup, are the colours of what it draws: the shell
+  hands them over as the study starts and whenever one changes.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879; `req/setup/settings/looks`). On a change the study sends
+  its drawing again in the new colours; the shell recolours nothing itself. A look's colour is the one of the theme on
+  show, so a change of theme is a change of the looks. Test: `web-tests/test_drawings_page.py`.
+  </details>
+
+- `req/shell/study/sandbox/menu` The right-click menu asks the study what it offers for what is under the pointer, and
+  the shell draws it.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). The study is handed the `id` under the pointer and
+  answers the items of `req/shell/image/menu`; choosing one does the action the study gave it.
+  Tentative: it is also handed the point of the image, over a stack in 3D with its slice, since an item may add
+  something where there is nothing; an
+  answer that comes after the user has pressed elsewhere opens no menu.
+  Tentative: over the image of a study that has a menu, the browser's own menu never opens, a point the study offers
+  nothing at included: the page must allow or refuse it before a study can answer.
+  Test: `web-tests/test_drawings_page.py`, `web-tests/test_image_point_page.py`, `web-tests/test_model3d_page.py`.
+  </details>
+
+- `req/shell/study/sandbox/messages` A message from a study does only what its kind allows; one that is malformed does
+  nothing.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): the shell treats a message as data. Text in one shows
+  as text (`req/shell/rendering/outside-text`), and nothing in one is run or taken as markup, an address to fetch or a
+  file to open.
+  Tentative: a message is malformed when its kind is unknown, a field is missing or of the wrong type, a number is not
+  finite, an `id` it answers was never asked, or a text or a buffer is over its kind's limit. It is dropped whole,
+  changes nothing and is counted in the page's log as that study's; the study goes on, and its next good message is
+  taken. Malformed messages, however many, neither throw in the page nor fill its log.
+  Tentative: a study says nothing that passes for the page's own: none of its tasks is keyed as the Upload row, a key
+  its panel says was pressed there presses no button of the page's, its cursor's icon is shapes alone, and its table is saved as a CSV, in
+  which a word that a spreadsheet would run as a formula is written with an apostrophe before it.
+  Tentative: messages are taken only from the frames the shell made for the study on show; what arrives after the
+  study has left is dropped. A study built for another version of the messages opens with no page code of its own.
+
+  Test: `web-tests/test_hostile_study_page.py`, `web-tests/test_protocol_js.py`.
+  </details>
+
+- `req/shell/study/sandbox/panels` A study draws in two places, both in the left bar: its ground-truth tasks and its
+  summary box.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): "2 rendering frames in the left bar and that's it."
+  Each is a sandboxed frame; a third, never shown, holds the worker the study's logic runs in. A study adds nothing to
+  the toolbar and floats nothing over the image. What is selected on the image shows inside the tasks, in the same box
+  in every study. Each panel is handed the model and the current item, and sends actions. The shell's own parts of those
+  boxes stay the shell's (`req/shell/ground-truth/tasks`, `req/shell/summary/mask`).
+  A panel's hover help and menus are drawn by the page, as plain text, so they are not cut off at the left bar's edge
+  (set by the owner on 2026-12-30).
+  Tentative: a panel is as tall as its content, with no scroll bar of its own; it follows the page's theme; the page's
+  keys act with the focus in it as they do elsewhere (`req/shell/image/keys`); it is not loaded again while its study
+  is on show, the tasks' standing under whichever task is open; it is handed a picture of a part of the image when it
+  asks for one; and it sends an upload only after the user pressed Update Common Model.
+  Tentative: the summary's panel may offer tables of the study's own beside the analysis (`req/shell/extractions/save`),
+  asked for as one is saved, there or by a link in the panel (or by that alone, as it says), on the user's press alone; and is told the mask
+  (`req/shell/summary/mask`); a panel that brings a point of the image
+  into view leaves the view alone where the point is in its middle already; one may have the image shown plain, the
+  model over it and a stack in 3D, for its area alone or from then on; and a drag inside a panel is given up by Esc
+  as the page's are (`req/shell/drag/escape`), which the keys legend says (`req/shell/drag/hint`).
+  Tentative: a panel's own settings are kept in this browser by the shell, under the key the study's `study.json` names
+  (`keeps.settings`), and told to its panels as they begin. Settings lists them (`req/shell/account/settings`), and the
+  Model menu's toggles of the study on show, where its `keeps` has words for them.
+  A study says in its `study.json` which of the two it has (`req/shell/study/layout`).
+
+  Test: `web-tests/test_panel_frames_page.py`, `web-tests/test_protocol_js.py`.
+  </details>
+
+- `req/shell/study/sandbox/picking` The shell finds the element under the pointer and highlights it, and the selected
+  one, asking the study nothing.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). In 2D it is the SVG element under the pointer, in 3D
+  the first node a ray through the scene meets; both give the `id` the study put on it. The highlight is the shell's,
+  the same in every study.
+  An element's `title` is shown in the page's own box for hover help, beside the pointer, never in the browser's tooltip.
+  Tentative: a pointer within a few screen pixels of a thin line or a point is on it; an element with no `id` is never
+  picked; a mask holds no elements, so what a study shows only as a mask is pickable where it also sends an SVG shape,
+  which may be clear. A pick is told to the study, which says what task it belongs to
+  (`req/shell/ground-truth/selection`).
+  Set by the owner on 2027-01-01 (missingbulb/RaunTruth#1879): the highlight is a thin ring in every study, in 2D and in
+  3D, one mark alone: no study draws a ring of its own round what is selected or under the pointer.
+  Tentative, how it looks: it is in the Ring colour (`req/setup/settings/tagging`), two screen pixels wide round the one
+  selected and thinner round the one under the pointer. In 2D it is a circle a few screen pixels clear of the element,
+  with a dark edge that keeps it seen over a bright image, under what the study draws, so its own colours stay; the one
+  selected has it even where it draws nothing. Edit History's ring round a row's item is drawn so too. In 3D it follows
+  the element's edge. Vascular selects nothing: the item its walk asks about is traced in that study's own look,
+  "Current item".
+  A handle, in an edit layer, is not picked; one that a gesture takes (`req/shell/study/sandbox/gestures`) is marked
+  under the pointer as an element is, and while a stroke takes every press nothing is. Test:
+  `web-tests/test_drawings_page.py`.
+  Tentative, in 2D: an element may say a point and how near it is met (`data-near`), and is then met by that alone, the
+  nearest of those the pointer is that near, drawn or not; under the pointer it is marked only while it draws something,
+  and so is an element that says it is clear (`opacity="0"`), which the study is told is under the pointer. An element may
+  ask for the pointer cursor, which shows over what of it is drawn.
+  Tentative, in 3D: an element with no name, or said not to be picked, is seen through; a wholly clear one is picked; a
+  point is met before the surfaces of its layer, as it is drawn over them; and the study may name more elements to be
+  marked as the one selected is. Test: `web-tests/test_picking3d_js.py`, `web-tests/test_model3d_page.py`.
+  </details>
+
+- `req/shell/study/sandbox/state` Each part of a study in the sandbox is sent what it watches of the page's state, only
+  what changed of it, and writes only what is its own.
+  <details>
+
+  From the owner's decisions of 2026-12-30 (missingbulb/RaunTruth#1879): the shell holds the model, its log and the view
+  state (`req/shell/study/watched`), and all that passes is messages. The study's logic runs in a worker, which has no
+  page.
+  Tentative, how it is done:
+  - A study names what each of its parts watches: the model, a key of the view state, a value of the page's. A part is
+    sent those keys alone, once an event, and of them the ones whose value changed. A model is sent once, then only as
+    what changed of it, so a hover sends no model.
+  - An image is told of by its name, size and scale, never where it is kept. The file a study writes of its model is
+    given the image's name and SHA-256 by the shell, where it names an image, and where the image is kept, where it leaves
+    room for that (a `location` of null).
+  - The algorithm chosen is told to whichever part watches it, and so are the Model menu's toggles, choices and sliders
+    (`req/shell/image/toolbar`). The shell keeps each toggle as the user left it, for each study, on the device (set by the
+    owner on 2026-12-31, missingbulb/RaunTruth#1879).
+  - A part may watch how many edits the image's log counts, for a line that says so.
+  - A panel is mounted once the logic has said what the study's own view state is, so it never finds a key of it missing
+    and nothing it writes of it is lost.
+  - One table says who writes each key of the view state. A write of another's
+    key is refused whole, with what came with it, and so is an action while the user is not annotating, or before there
+    is a model.
+
+  Test: `web-tests/test_sandboxed_state_js.py`, `web-tests/test_sandboxed_state_page.py`.
+  </details>
+
+- `req/shell/study/sandbox/unanswering` A study that fails or does not answer costs the user its own part of the page
+  and nothing more.
+  <details>
+
+  Set by the owner on 2026-12-30: the status line says "This study stopped answering." beside a button "Restart
+  study", shown only when it happens.
+  Tentative, the rest of it (missingbulb/RaunTruth#1879 asks for the sandbox and does not say):
+  - An error in a study's code is written to the page's log, and so to a problem report, as "The study's code failed:"
+    and the kind of error, never its text, which could hold a file's name; a message the page took no notice of, as
+    "Ignored a message from the study:" and why (the words approved by the owner on 2026-12-31). The page goes on.
+  - A study asked something has 2 seconds to answer; a run of the algorithm has no limit and can be stopped. Past the
+    limit the shell stops waiting, says so on the status line and offers to start the study again; a late answer is
+    dropped.
+  - The image, the model, its log and the draft are the shell's: nothing marked is lost, and the study started again
+    is handed them as they stand.
+  - An algorithm that does not stop when told is ended all the same.
+
+  A study's logic runs in a worker, so one that never yields is stopped like one that does not answer. Not covered: a
+  panel's own drawing code that never yields freezes the page, but in a Chromium that gives the frame a process of its
+  own: the other browsers run a frame on the page's thread, which the page cannot then interrupt.
+  </details>
+
+- `req/shell/study/sandbox/view-changes` A drawing that depends on the view is sent again only when the zoom crosses a
+  threshold the study named, the depth colouring changes, or the user sets the spacing between slices.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879): the shell tells the study of those alone, and
+  nothing is recomputed while the stack turns. A zoom that crosses no threshold sends nothing.
+  Tentative: the study is told once per crossing, in either direction, with the zoom it is now at; a zoom exactly on
+  a threshold has crossed it. The 3D view's zoom, in times the whole stack, has thresholds of its own. `page.framed` says
+  whether the area being worked is alone in view (`req/shell/analysis/area-key`).
+  Tentative: of the depth colouring it is told which channel, over which slices and by which colours; of the spacing,
+  how wide and high a pixel is, how far apart the slices are now and whether anyone stated it. A study may also have
+  a point of the stack looked at from the side, and is told of the element under the pointer. Test: `web-tests/test_model3d_page.py`,
+  `web-tests/test_drawings_page.py`, `web-tests/test_study_drawings_js.py`.
+  </details>
+
+- `req/shell/study/sandbox/voxels` A study whose code reads the stack is handed one copy of it for each image opened.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). The copy is at full resolution and is let go with the
+  image. A mask the study makes from it is handed to the shell, not copied back. Memory shared between the two is
+  considered only if the copy misses its target (`req/checks/study-cost`).
+  Tentative: a flat image's planes are handed over the same way; only the hidden frame of
+  `req/shell/study/sandbox/panels` is handed either.
+  Tentative: the copy is handed over when the study asks, a slice of a channel to a message, each slice once an image. A
+  mask is of the volume the 3D view draws, whose size the study is told, and one of any other size is refused.
+  Test: `web-tests/test_model3d_page.py`.
   </details>
 
 - `req/shell/study/scorer` A study that makes a model scores one model against a ground-truth model in `scorer.py` at the top of its folder: how it scores, in words, and the code that does it.
@@ -5030,11 +5407,11 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Choosing a study in the switcher, or going back and forward between studies, changes the address
-  and swaps the study without reloading the page: Python stays loaded and adds only the packages the
-  new study needs. The image on show is unloaded, as Unload does, and nothing of it carries over (its
+  and swaps the study without reloading the page: the leaving study's Python goes with it, and the new
+  study's starts at its first run (owner, 2026-12-30, `req/shell/study/sandbox/algorithm`). The image on show is
+  unloaded, as Unload does, and nothing of it carries over (its
   steps, its results, Python's copy of it), so the new study starts as one just opened. The study that leaves
-  takes its panels, its stylesheet, its drawing and its listeners with it (each listener it adds
-  outside its own panels carries `shell.signal`), and an answer its Python was still working on is
+  takes its frames and its drawing with it, and an answer its Python was still working on is
   dropped. Set by the owner on 2026-11-07, in place of a reload: the page then is what loading the new
   study's address afresh shows, element by element (each one's attributes, text, form values, scroll and open
   popups) and in the shell's own state, nothing of the study before left anywhere: not the zoom, the 3D view's
@@ -5048,15 +5425,14 @@ nobody has decided: what the page does there is not a requirement yet.
   2026-12-21).
   </details>
 
-- `req/shell/study/viewer-choice` The shell chooses the viewer per image: a flat image in 2D, a stack in 3D where the study's layers draw in 3D, else in 2D.
+- `req/shell/study/viewer-choice` The shell chooses the viewer per image: a flat image in 2D, a stack in 3D where
+  the study draws in 3D, else in 2D.
   <details>
 
-  Changed by the owner on 2026-12-07: the viewer is not a study setting, and `study.json` names none. A study's layers
-  (its model view layer and its model edit layer) say which viewers they draw on, `on2d` and `on3d`; the shell puts each
-  on whenever a viewer it draws on is showing, and nothing else is the study's to decide. A stack opens in 3D when one of
-  the study's layers draws in 3D or the study has none, and in 2D otherwise; key E switches it either way
-  (`req/shell/image/views-2d`). A study that wants no stacks refuses them by the files it accepts. Test:
-  `web-tests/test_viewer3d_page.py`, `web-tests/test_study_contract.py`.
+  Changed by the owner on 2026-12-07: the viewer is not a study setting, and `study.json` names none. A stack opens
+  in 3D but where the study draws over none there, which its logic says (`on3d`, tentative), and in 2D then. Key E
+  switches it either way (`req/shell/image/views-2d`). A study that wants no stacks refuses them by the files it
+  accepts. Test: `web-tests/test_viewer3d_page.py`, `web-tests/test_study_contract.py`.
 
   Both viewers are behind one interface: show the opened image, draw the study's layers over it, report a pick and a
   lasso in image coordinates, zoom and pan. The 3D viewer (`req/shell/viewer-3d`) keeps that interface and shows a stack
@@ -5081,17 +5457,15 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). The shell keeps, beside the model its log holds,
   the view state of the study's page: its own keys (`selected`, `hover`, `task`, `area`, `preview`, `tagging`,
-  `areas`, `mask`, `zoom`) and the keys the study's page module declares (`export const viewState = {…}`, each
+  `areas`, `mask`, `zoom`) and the keys the study's logic declares (`export const viewState = {…}`, each
   with its first value); writing a key nobody declared is refused. A part registers a watch under a name: what it
   selects from one snapshot (`model`, `shown`, the view state, the page's state) and how it draws it. A change to
   the log or to the view state is drawn at the end of the event it happened in, every selection made on the same
   snapshot before anything is drawn, and a watch is drawn only when what it selected is no longer the same;
   a list is drawn item by item, only the items that entered, changed or left. A canvas and the 3D view still
   paint once a frame at most. A watch ends with the study, or with the signal it was given. The shell counts
-  every draw by its watch's name, which the tests read. Every study's page module declares its view state (`{}`
-  where it keeps none); one that declares none is refused, with a warning, as a part with no slot is, and the study
-  opens with no page code of its own. Test: `web-tests/test_watched_state_js.py`, `web-tests/test_watched_page.py`,
-  `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`.
+  every draw by its watch's name, which the tests read. Test: `web-tests/test_watched_state_js.py`,
+  `web-tests/test_watched_page.py`, `web-tests/test_image_point_page.py`, `web-tests/test_study_contract.py`.
   </details>
 
 - `req/shell/summary/download` Download Summary, a download icon on the Summary box's header, saves the study's summary as one standard CSV.
@@ -5336,7 +5710,7 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-09 (missingbulb/RaunTruth#1370).
   `studies/<id>/web/development_history.json` (format `rauntruth-development-history/1`), published with the study's
-  page part (`req/shell/site/published-files`, `req/shell/study/layout`). It holds, for the current algorithm, its
+  page code (`req/shell/site/published-files`, `req/shell/study/layout`). It holds, for the current algorithm, its
   pseudocode, about eight lines, and the scorer's; and one entry per version, newest first: the version's key as the
   study's list of algorithms names it, its date, null where nobody recorded it and never a guess, its idea in one sentence, the lab's grade where there is one (F1, and
   what judged it), and the counts of what it took: cycles, tokens, owner prompts, options considered and images
@@ -5573,7 +5947,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Approved by the owner on 2026-12-08 (missingbulb/RaunTruth#1370) as a network call, on two conditions: a GitHub fake
   in `web-tests/fakes/` like Drive's, and the call shown in the status bar with GitHub's logo turning, as Drive's
   calls are (`req/shell/status-bar/calls`; the indicator as drawn approved on 2026-12-09). The site
-  publishes a study's `study.json`, its page part and its algorithm's modules, but not its model schema
+  publishes a study's `study.json`, its page code and its algorithm's modules, but not its model schema
   (`req/shell/site/published-files`), so that is read from the repo itself: the model format (the
   schema's title and the version of the study's model) from `studies/<id>/model.schema.json`, on the repo's default
   branch, with no sign-in and no token, sending nothing but the request. The scorer's own words on how it scores are
@@ -5741,16 +6115,18 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-12-16. The card's side column, beside the last edit and the count, shows **100%** where
-  the study calls the model final (`req/shell/ground-truth/final`), with Final in its hover help, else the share of the study's tasks done on it as a
-  whole percentage, where the study's module gives one by its optional `progress(model)`, from 0 to 1; a study giving
-  none shows neither. An image whose model was requested (`req/setup/batch`) and has none saved reads **Wanted**, as
+  the study calls the model final (`req/shell/ground-truth/final`), with Final in its hover help, else the tasks done on
+  it out of all the study's tasks, as a whole percentage (set by the owner on 2026-12-30, missingbulb/RaunTruth#1879,
+  in place of a mean of each task's share), where the study's module gives it by its optional `progress(model)`, from 0
+  to 1; a study giving none shows neither. A study whose logic runs in the sandbox is asked there for this, for whether
+  the model is final and for its drawing, and none of its code runs in Study Setup's page (`req/shell/study/sandbox`).
+  Tentative: a study not yet moved to the sandbox still gives the mean, until it is moved. An image whose model was requested (`req/setup/batch`) and has none saved reads **Wanted**, as
   the members' Open Image shows it (`req/shell/extractions/marks-shown`). The cube's hover help names who saved the
   model last, as its history says, after whether it is locked; the time is the card's last edit. All of it comes from
   the folder's model summary (`req/shell/extractions/summary`), whose entries now hold `final`, `progress` and
-  `saved_by`; an entry written before them is read again once. The percentage, chosen by the owner on 2026-12-16, is
-  the mean of the done share of each of the study's own tasks: of its verdicts, those decided; of its area to check,
-  the share checked; of its counts, those tallied; of its regions, those done. Tests:
-  `web-tests/test_setup_images_saga.py`.
+  `saved_by`; an entry written before them is read again once. Tests:
+  `web-tests/test_setup_images_saga.py`,
+  `web-tests/test_setup_images_page.py`.
   </details>
 - `req/setup/images-models/name-filter` A field over the images lists those whose name holds what is typed.
   <details>
@@ -6108,6 +6484,8 @@ nobody has decided: what the page does there is not a requirement yet.
   mark, which keep it readable over any colour, and the page's own controls are not looks. **Tentative**: the rows
   carry no hover help; the labels and the sections' names wait for the owner's review. Test:
   `web-tests/test_setup_study_saga.py`, `web-tests/test_study_looks_page.py`, `web-tests/test_study_looks_figures.py`.
+  A picture holding more than a picture may (`req/shell/study/sandbox/drawings/svg`) is not shown. Test:
+  `web-tests/test_look_pictures_js.py`.
   </details>
 
 - `req/setup/settings/models` Retired: the Models sub-tab is Tagging settings (`req/setup/settings/tagging`); its counts are Images & Models' chips.
@@ -6308,7 +6686,7 @@ nobody has decided: what the page does there is not a requirement yet.
   folders, the Literature folder, the settings file, the index file, and the files accepted (`study.json`'s
   `files.accept`), as rows of plain names, with one Open ↗, to the root folder in Drive. **GitHub**: the study's
   folder in the repo, its `study.json`, its algorithm, its model format and its scorer (`req/setup/github-facts`), and
-  its UI controls (its page part), as rows of plain names, with one Open ↗, to the study's folder on GitHub. The
+  its UI controls (its page code), as rows of plain names, with one Open ↗, to the study's folder on GitHub. The
   folders the study's images come from are added and taken out here (`req/shell/data/folders`), in the Google Drive
   section, while the stage lets the study's data change. Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the sections' heads read Google Drive and
   GitHub; each row is a name and, where it has one, a value (the files accepted, the model format's title); adding a
@@ -6424,7 +6802,7 @@ nobody has decided: what the page does there is not a requirement yet.
   <details>
 
   Set by the owner on 2026-11-20. Each engine's image (`dev/tools/test-image/`) holds the Python packages, Node, the
-  page's libraries and Pyodide's packages, the studies' vendored wheels, Tesseract and the files the tests would
+  page's libraries and Pyodide's packages, the studies' vendored wheels and the files the tests would
   otherwise fetch once, and that engine's browser alone, so a Chromium run pulls half what an image of all three
   weighed. The site's code is never in them: each run mounts the checkout. They are tagged by a hash of what they take in
   and the engine: the files they are built by, the Python packages, the
@@ -6537,6 +6915,22 @@ nobody has decided: what the page does there is not a requirement yet.
   line above it. A study's own loads from the host are outside this table. A decoder whose load failed is loaded again
   by the next file that needs it. `dev/requirements/host-matrix.GENERATED.md` shows the table and what claims each
   cell. Test: `web-tests/test_host_cells_page.py`, `web-tests/test_host_census.py`.
+  </details>
+
+- `req/checks/hostile-study` A test study written to break out tries every way out of the sandbox, and reaches nothing
+  in any engine the tests run.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879), for all that `req/shell/study/sandbox` says a study is
+  never given, from its page code and from its algorithm. Undecided: whether a study in the page tests is the way to
+  check it (owner, 2026-12-30: "Not sure this is the right way to check that"); until then the sandbox is tried by
+  itself, outside the page.
+  Tentative: what it reached is read outside the browser too, by the server and the network it tried, not only from
+  what the study says, and each try is shown to have run and to get out where there is no sandbox. It also
+  sends malformed messages and refused drawings of every kind (`req/shell/study/sandbox/messages`,
+  `req/shell/study/sandbox/drawings`). It runs on Chromium on every pull request, and on Firefox and WebKit in their
+  own run (`req/checks/other-engines`).
+  Not built yet: the study and its test.
   </details>
 
 - `req/checks/live-site` After each release, and every night, every study on the released site is opened as a visitor not signed in and run, on the real Google and CDNs.
@@ -6668,6 +7062,8 @@ nobody has decided: what the page does there is not a requirement yet.
   (its shares round differently on the larger model; the owner, 2026-12-20); idle counts nothing; an edit and its undo leave nothing
   behind.
   The page's cadences are held before it comes to rest, so that a tick is drawn before the counts start.
+  The browser draws a frame only once it is at rest, every sandbox's answer in, so that layouts and style
+  recalculations count the work done and never which frame an answer fell in. Test: `web-tests/test_held_frames.py`.
   A second test runs every action's `run` on models up to forty times larger, frozen, and counts the items
   it replaced. A recorded count changes only by a run asked to record it (`RENDER_COUNTS=update`,
   `MODEL_EDIT_COUNTS=update`, as the `adding-a-study` skill's page layers say), which fails so the change is read.
@@ -6812,13 +7208,35 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_store_matrix.py`, `web-tests/test_store_census.py`, `web-tests/test_store_contract.py`.
   </details>
 
+- `req/checks/study-cost` Opening a study, drawing its model and showing an edit each take at most 20% longer than
+  before studies were sandboxed.
+  <details>
+
+  Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879), for each study, against numbers taken before the
+  change:
+  - the time to open the study;
+  - the time to draw a model once the algorithm has answered;
+  - the time to show an edit, from the action to the frame that shows the changed model;
+  - the frames a second while panning and zooming in 2D, and turning the stack in 3D, with a model shown. Tentative:
+    held to the same 20%.
+
+  This one check holds time, where `req/checks/render-cost` holds counts alone.
+  Tentative: the time held is the processor's, measured against a fixed piece of work done beside it, so that neither
+  a slower nor a busier machine fails it.
+  Tentative, proposed in the issue and the owner's to change, each reported once and failing no test: a message to a
+  study and its answer in 5 ms at the median; a 170 MB stack copied in under 1 s, with no more than one extra copy in
+  memory; the largest vascular model built, sent and drawn in under 200 ms; 30 frames a second turning the stack with
+  it shown. One that is missed goes to the owner with what was measured.
+  Not built yet: the check and its numbers.
+  </details>
+
 - `req/checks/study-layers` A check refuses a study file outside its layer's place and an import that crosses the layers.
   <details>
 
   Set by the owner on 2026-12-11 (missingbulb/RaunTruth#1313). The check reads every script under a study's
-  `web/`, the test study's included, and fails on: a script outside the page module, a part's folder, `model/`
+  `web/`, the test study's included, and fails on: a script outside the logic, a panel's folder, `model/`
   and `services/`; an import `req/shell/study/layers` does not allow; page, timer or network use in `model/`; a
-  part listening to the log or writing to `shared`; the page module using a part other than by listing it. A
+  page named in the logic; a panel listening to the log. A
   crossing on the kept list passes, and an entry of that list that matches nothing fails. Test:
   `.claudinite/local/packs/nor-finder/checks/study_layers_test.go`.
   </details>
@@ -6908,8 +7326,9 @@ nobody has decided: what the page does there is not a requirement yet.
   gone. The files stay `.js` and are served as they are; `tsconfig.json` checks them with `checkJs` under `strict`,
   and the shapes more than one file shares (a study's records, `study.json`, what the page keeps, a worker's messages)
   are declared once, in `.d.ts` files. TypeScript is pinned beside the page's libraries (`web-tests/page_libraries.py`),
-  so the cloud VM's setup and the test image install it and a test run fetches nothing. The page and its two workers
-  (`web/worker.js`, `web/sw.js`), which run in a worker's scope, are two programs (`tsconfig.json`,
+  so the cloud VM's setup and the test image install it and a test run fetches nothing. The page, with Python's worker
+  (`web/python_worker.js`), and the service worker (`web/sw.js`), which runs in a worker's scope, are two programs
+  (`tsconfig.json`,
   `tsconfig.workers.json`). A `.d.ts` file stays home beside its module and never ships
   (`req/shell/site/published-files`). The check is incremental and runs in the quick loop of every change it reads a
   file of, marked `every_loop`,

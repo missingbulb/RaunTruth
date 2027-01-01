@@ -1,5 +1,5 @@
 """The page's stylesheets under one declared cascade: both pages link the layer order first, it names exactly the
-layers the stylesheets use, every stylesheet under web/ is linked by a page, and none imports another; and the light
+layers the stylesheets use, every stylesheet under web/ is linked by a page or given to a study's panel, and none imports another; and the light
 theme a person picks is the light theme the system asks for. Read as text, no browser.
 
 How it works: it globs every stylesheet under web/ and the studies' web/ and reads their text and the pages' links as
@@ -39,13 +39,21 @@ def sheets():
     return sorted(f for f in glob.glob(os.path.join(WEB, '**', '*.css'), recursive=True) if '/vendor/' not in f and '/web/www/' not in f)
 
 
+def panel_sheets():
+    """The stylesheets the page gives a study's panel, in a frame of its own (req/shell/study/sandbox/panels)."""
+    at = os.path.join(WEB, 'sandbox')
+    listed = re.search(r'const SHEETS = \[([^\]]*)\]', open(os.path.join(at, 'realm.js'), encoding='utf8').read())
+    return [os.path.relpath(os.path.join(at, f), WEB) for f in re.findall(r'"([^"]+)"', listed.group(1))]
+
+
 def uncommented(f):
     return re.sub(r'/\*.*?\*/', '', open(f, encoding='utf8').read(), flags=re.S)
 
 
-def test_both_pages_link_the_layer_order_first():
+def test_both_pages_and_the_panels_take_the_layer_order_first():
     for page in PAGES:
         assert links(page)[:1] == [ORDER], f'{page} links {links(page)[:1]} first'
+    assert panel_sheets()[:1] == [ORDER], f'a panel is given {panel_sheets()[:1]} first'
 
 
 def test_the_layer_order_opens_its_sheet_and_names_exactly_the_layers_used():
@@ -86,8 +94,8 @@ def test_every_rule_of_a_sheet_is_in_a_layer():
     assert not loose, loose
 
 
-def test_every_stylesheet_is_linked_by_a_page():
-    linked = {h for page in PAGES for h in links(page)}
+def test_every_stylesheet_is_linked_by_a_page_or_given_to_a_panel():
+    linked = {h for page in PAGES for h in links(page)} | set(panel_sheets())
     unlinked = [os.path.relpath(f, WEB) for f in sheets() if os.path.relpath(f, WEB) not in linked]
     assert not unlinked, unlinked
 

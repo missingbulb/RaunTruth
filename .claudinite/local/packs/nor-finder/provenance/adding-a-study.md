@@ -30,3 +30,9 @@
 - **Reason:** the check moved into every rest, the shell's own code held to it too.
 - **Actor:** @missingbulb (owner) asked for #1781.
 - **Landed:** #1787
+
+## 2026-12-31 · reworded · a study's page code is its logic and its panels, in the sandbox (#1879)
+- **Reason:** all a study's code runs in the sandbox, so the page module, its parts, their slots and
+  what the page lent them are gone. A study reaches the page by messages, under the names the sandbox
+  lends, and its writer had only the sandbox's sources to read them in: the page layers list them all.
+- **Actor:** @missingbulb (owner) asked for #1879; Claude, on the owner's decisions there.

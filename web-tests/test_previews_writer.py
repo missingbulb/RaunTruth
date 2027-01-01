@@ -102,9 +102,9 @@ def test_previews_follow_the_studys_channel_settings(tmp_path):
     assert v['channels'] == 2 and v['colours'] == [[1, 0, 1], [0, 0, 1]] and v['windows'] == [[0, 255], [128, 255]], v
 
 
-def test_previews_put_the_channels_in_the_studys_order(tmp_path):
-    """A study whose rule puts the file's channels in its own order (here, of two channels the second first) gets
-    previews in that order, as its viewer shows the image."""
+def test_previews_keep_the_channels_in_the_files_order(tmp_path):
+    """A study's previews hold each image's channels where its file does, as its viewer shows them, whatever the study's
+    own page would have of them."""
     study = tmp_path / 'acme'
     (study / 'web' / 'channel-display').mkdir(parents=True)
     (study / 'study.json').write_text('{}')
@@ -114,22 +114,23 @@ def test_previews_put_the_channels_in_the_studys_order(tmp_path):
     images = tmp_path / 'images'
     images.mkdir()
     stack = np.zeros((4, 2, 40, 40), np.uint16)
-    stack[:, 1, :, :20] = 3000
+    stack[:, 0, :, :20] = 3000
     tifffile.imwrite(images / 'two.tif', stack, imagej=True, metadata={'axes': 'ZCYX'})
     write(images, tmp_path / 'p.tiff', study=str(study))
     index, pages = read(tmp_path / 'p.tiff')
-    e = index['images'][0]
-    first = pages[e['page']]
-    assert first[:, :10].mean() > 200 and first[:, 30:].mean() < 10, 'the file\'s second channel is the preview\'s first'
+    first = pages[index['images'][0]['page']]
+    assert first[:, :10].mean() > 200 and first[:, 30:].mean() < 10, "the file's first channel is the preview's first"
 
 
-def test_an_older_previews_file_gives_no_previews(tmp_path):
-    """A previews file of before previews were kept per channel gives no image a preview, so Update previews makes them all again."""
+@pytest.mark.parametrize('version', [1, 2])
+def test_an_older_previews_file_gives_no_previews(tmp_path, version):
+    """A previews file of before previews were kept per channel (1), or in the file's order (2), gives no image a preview, so
+    Update previews makes them all again."""
     images = tmp_path / 'images'
     folder(str(images))
     write(images, tmp_path / 'old.tiff')
     index, pages = read(tmp_path / 'old.tiff')
-    index['version'] = 1
+    index['version'] = version
     with tifffile.TiffWriter(tmp_path / 'older.tiff') as w:
         for i, p in enumerate(pages):
             w.write(p, photometric='minisblack', metadata=None, description=json.dumps(index) if i == 0 else None)

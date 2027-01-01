@@ -66,11 +66,17 @@ export const colourIn = (l, theme) => l.set.colour ?? (l.colour == null ? null :
 /** @param {Look} l @returns {number | null} */
 export const widthOf = (l) => l.set.width ?? l.width ?? null;
 
-// a look's colour and width as the page draws it now, in the theme on show; null where the study declares none
-/** @param {string} key @returns {{ colour: string | null, width: number | null }} */
-export function lookNow(key) {
-  const css = getComputedStyle(document.documentElement), w = parseFloat(css.getPropertyValue(`--look-${key}-w`));
-  return { colour: css.getPropertyValue(`--look-${key}`).trim() || null, width: Number.isFinite(w) ? w : null };
+// each look by its key, its colour and width in the theme on show, as a function that answers the same object until the
+// theme turns
+/** @param {readonly Look[]} looks */
+export function looksNow(looks) {
+  /** @type {{ theme: string, by: Readonly<Record<string, { readonly colour: string | null, readonly width: number | null }>> } | null} */
+  let last = null;
+  return () => {
+    const set = document.documentElement.dataset.theme, theme = set === "light" || (set !== "dark" && matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
+    if (last?.theme !== theme) last = { theme, by: Object.freeze(Object.fromEntries(looks.map((l) => [l.key, Object.freeze({ colour: colourIn(l, theme), width: widthOf(l) })]))) };
+    return last.by;
+  };
 }
 
 // the style sheet that gives every look its CSS properties, --look-<key> and --look-<key>-w, in each theme as the page's tokens are

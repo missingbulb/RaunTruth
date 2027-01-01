@@ -405,6 +405,7 @@
                                 {"is": "hidden", "about": "no path saves while the store does not answer (approved by the owner on 2026-12-20)"}
                               ]
                             },
+                            {"name": "Study's tasks", "select": "#tasks-panel", "req": "req/shell/study/sandbox/panels"},
                             {"name": "Update Common Model", "select": "#gt-submit", "control": true, "req": "req/shell/extractions/save",
                               "rule": [
                                 {"when": {"maySave": [false]}, "is": "hidden", "req": "req/shell/annotate/no-save"},
@@ -451,6 +452,7 @@
                     }
                   ]
                 },
+                {"name": "Study's summary", "select": "#summary-panel", "req": "req/shell/study/sandbox/panels"},
                 {"name": "Download Summary", "select": "#summary-dl", "control": true, "req": "req/shell/summary/download",
                   "rule": [
                     {"when": {"route": ["scratch"], "counted": [false]}, "is": "hidden", "about": "nothing counted or marked yet (owner, 2026-12-30)"},

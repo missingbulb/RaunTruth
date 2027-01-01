@@ -5,6 +5,7 @@
 // is open as a popover; the focused element, the title; and the shell's own state (st, the page state). Each line
 // is a path to the element and what was read there. VOLATILE says what the comparison leaves out, and why.
 //   const lines = await snapshot(page); const diff = differ(lines, otherLines);
+import { panels } from "../page_panel.mjs";
 
 // what changes between two readings of the same page with nothing done on it
 export const VOLATILE = {
@@ -25,7 +26,13 @@ export const VOLATILE = {
   state: ["heap", "files", "busySince", "worker", "ready", "readyInfo", "failed"],
 };
 
-export const snapshot = (page) => page.evaluate((VOLATILE) => {
+// the page's lines, then those of each of the study's panels, in frames of their own
+export async function snapshot(page) {
+  const lines = await linesOf(page);
+  for (const [which, own] of await panels(page)) lines.push(...(await linesOf(own)).map((l) => `${which} panel: ${l}`));
+  return lines;
+}
+const linesOf = (page) => page.evaluate((VOLATILE) => {
   const lines = [];
   const name = (el) => {
     const i = el.parentElement ? [...el.parentElement.children].filter((c) => c.tagName === el.tagName).indexOf(el) : 0;
@@ -60,7 +67,7 @@ export const snapshot = (page) => page.evaluate((VOLATILE) => {
   };
   // the study page's own state; Study Setup keeps none
   for (const k of Object.keys(window.st ?? {}).sort()) if (!VOLATILE.state.includes(k)) lines.push(`st.${k} ${plain(window.st[k])}`);
-  if (shellForTests.page) for (const k of ["image", "opening"]) lines.push(`page.${k} ${plain(shellForTests.page.get(k))}`);
+  if (window.shellForTests?.page) for (const k of ["image", "opening"]) lines.push(`page.${k} ${plain(shellForTests.page.get(k))}`);
   return lines;
 }, VOLATILE);
 

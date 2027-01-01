@@ -3,9 +3,11 @@
 // image a few seconds after each edit (req/shell/ground-truth/save-draft). The study reaches it as shell.gt. The log itself, and what replays it, are
 // truth_actions.js; the drafts' storage is truth_drafts.js; the Edit History window is edit_history.js.
 "use strict";
-import { actionLog, check, writeHistory, modelOf, lastBy, withWork, readAreas } from "../../models/truth_actions.js";
+import { actionLog, check, writeHistory, modelOf, lastBy, once, played, withWork, readAreas } from "../../models/truth_actions.js";
+import { isAsked, isTold } from "./asked_truth.js";
+import { initial } from "../../models/replay.js";
 import { studyTag } from "../../models/model_file.js";
-import { checked } from "../../models/hints.js";
+import { checked, isRunOutput } from "../../models/hints.js";
 import { editHistory } from "./edit_history.js";
 import { work } from "../../base/pending.js";
 import { settle } from "../../base/pacing.js";
@@ -13,11 +15,13 @@ import { put } from "../../base/redrawn.js";
 import { addTips } from "../../base/tips.js";
 /** @import { GtAction, NewAction, TruthStudy, CheckResult, WrittenHistory, StoredHistory } from "../../models/truth_actions.js" */
 /** @import { ModelDoc } from "../../models/model_file.js" */
-/** @import { GtRun, GtBaseFrom, GtWhy, ViewerActionSpec } from "../study_contract.js" */
+/** @import { Box, GtRun, GtBaseFrom, GtWhy, ViewerActionSpec } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
+/** @import { Soon } from "../../models/truth_actions.js" */
+/** @import { AskedTruth } from "./asked_truth.js" */
 /** @import { Draft, truthDrafts } from "./truth_drafts.js" */
 /** @import { RingViewer } from "./edit_history.js" */
-/** @typedef {TruthStudy<object>} TruthModule */
+/** @typedef {TruthStudy<object> | AskedTruth} TruthModule a study's GT actions, run here or asked of its code in the sandbox */
 /** @typedef {ReturnType<typeof actionLog<object>>} ActionLog */
 /** @typedef {{name: string, sha256: string, width: number, height: number}} OpenImage */
 /** @typedef {GtAction & {from?: GtBaseFrom & {earlier?: boolean}}} RootAction */
@@ -40,6 +44,7 @@ import { addTips } from "../../base/tips.js";
  * @property {() => {site: string | null, code: string | null} | null} [version]
  * @property {() => string | null} [author]
  * @property {() => void} [drawn]
+ * @property {() => void} [read]
  * @property {(from: "local") => void} [took]
  */
 
@@ -49,14 +54,14 @@ const replayed = work.counting("the stored history's replay", withWork);
 const finalByAreas = work.counting("whether a model is final", async (/** @type {TruthModule} */ module, /** @type {ModelDoc} */ doc) => {
   try {
     const { history, ...plain } = doc;
-    let m = module.load(plain);
-    for (const a of await readAreas(/** @type {StoredHistory} */ (history), { columns: module.COLUMNS })) {
-      const r = module.run(m, a);
-      if (!("skip" in r)) m = r;
-    }
-    return !!module.final?.(m);
-  } catch (e) { console.warn("whether the model is final could not be told:", e); return false; }
+    const areas = await readAreas(/** @type {StoredHistory} */ (history), { columns: module.COLUMNS });
+    const { state: { model } } = await played(module, { ...initial(), model: await module.load(plain) }, areas, 0);
+    return !!(model && await module.final?.(model));
+  } catch (e) { if (!isTold(e)) console.warn("whether the model is final could not be told:", e); return false; }
 });
+// what a change asked of a study in the sandbox comes to, null where the study failed to answer, which is told already
+/** @template T @param {Soon<T>} op @returns {Soon<T | null>} */
+const settled = (op) => (op instanceof Promise ? op.catch((e) => { if (isTold(e)) return null; throw e; }) : op);
 
 // how long after the last edit the device's draft is written
 const AUTOSAVE_MS = 500;
@@ -71,7 +76,7 @@ const sig = (a) => `${a.type}@${a.at}`;
 /** @type {(doc: ModelDoc | null | undefined) => Promise<string | null>} */
 const savedAt = async (doc) => doc?.created ?? (await work.during(lastBy(doc?.history), "when a model was saved").catch(() => null))?.at ?? null;
 
-// drawn(): told each time the controls are drawn again; image(): {name, sha256, width, height} of the image open, null while none; studyId(): the study on show;
+// drawn(): told each time the controls are drawn again; read(): told a model shown read-only is there to be read; image(): {name, sha256, width, height} of the image open, null while none; studyId(): the study on show;
 // makesTruth(): whether the tagger tags now; dragging(): whether a drag is under way; keys: the viewer's actions
 // (add(spec)); drafts: truth_drafts.js's store; status and notice: the page's say; confirmBox: its question to the user;
 // viewer(): the viewer, which rings an item; readJSON and writeJSON: the shell's storage;
@@ -79,7 +84,7 @@ const savedAt = async (doc) => doc?.created ?? (await work.during(lastBy(doc?.hi
 // signed in, null while nobody is, whom each new action is by
 /** @param {TruthHistoryDeps} deps */
 export function truthHistory({ $, drafts, keys, dragging, status, notice, confirmBox = (t) => confirm(t), image, studyId, makesTruth, viewer, readJSON, writeJSON,
-  version = () => null, author = () => null, drawn = () => {}, took = () => {} }) {
+  version = () => null, author = () => null, drawn = () => {}, read = () => {}, took = () => {} }) {
   let module = /** @type {TruthModule | null} */ (null), log = /** @type {ActionLog | null} */ (null), replayState = /** @type {CheckResult["replay"]} */ ("verified");
   // what the device's draft of the image open held when last seen, the saved time of the one this visit loaded or saved,
   // and the actions in force then
@@ -136,19 +141,51 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   };
   /** @param {string | null} when */
   const markSaved = (when) => { lastSaved = when; savedSigs = active().map(sig); };
-  /** @param {GtAction} a */
-  const describe = (a) => (module?.describe ? module.describe(a, 1, /** @type {ActionLog} */ (log).model) : a.type);
+  // an action in the study's words. A study in the sandbox is asked for them, all that are wanted at once, and what it
+  // said last, or the action's kind, shows until they come; a run's and a base's, which no edit changes, once
+  /** @typedef {{ text: string, of: object | null }} Words of: the model they were said of */
+  /** @type {WeakMap<GtAction, Map<number, Words>>} */
+  let said = new WeakMap();
+  let wanted = /** @type {{ action: GtAction, count: number }[]} */ ([]);
+  function askWords() {
+    const of = wanted, m = module, model = log?.model ?? null;
+    wanted = [];
+    if (!m || !isAsked(m)) return;
+    const before = said;
+    m.words(of, model).then((texts) => {
+      if (m !== module || before !== said) return;
+      let differs = false;
+      of.forEach(({ action, count }, k) => {
+        const held = said.get(action) ?? new Map(), was = held.get(count);
+        if (was?.text !== texts[k]) differs = true;
+        held.set(count, { text: texts[k], of: model }); said.set(action, held);
+      });
+      if (differs) paintWords();
+    }).catch((e) => { if (!isTold(e)) throw e; });
+  }
+  /** @param {GtAction} a @param {number} [count] @returns {string} */
+  const describe = (a, count = 1) => {
+    if (!module || !log) return a.type;
+    if (!isAsked(module)) return module.describe ? module.describe(a, count, log.model) : a.type;
+    const had = said.get(a)?.get(count);
+    if (!had || (isUser(a) && had.of !== log.model)) { if (!wanted.length) queueMicrotask(askWords); wanted.push({ action: a, count }); }
+    return had?.text ?? a.type;
+  };
+  /** @param {GtAction} a @returns {Soon<Box | null>} */
+  const where = (a) => (!module || !log?.model ? null : isAsked(module) ? settled(module.where(a, log.model)) : module.where?.(a, log.model) ?? null);
 
-  function paint() {
+  function paint() { paintWords(); drawn(); }
+  // where the actions are said in the study's words
+  function paintWords() {
     const on = rooted();
     const undo = /** @type {HTMLButtonElement} */ ($("#gt-undo")), redo = /** @type {HTMLButtonElement} */ ($("#gt-redo"));
     const hidden = !on || !makesTruth(), canUndo = on && /** @type {ActionLog} */ (log).canUndo, canRedo = on && /** @type {ActionLog} */ (log).canRedo;
     put(undo, { hidden, disabled: !canUndo, attrs: { "data-help": `${canUndo ? `Undo: ${describe(/** @type {GtAction} */ (active().at(-1)))}` : "Nothing to undo"} (Ctrl+Z)` } });
     put(redo, { hidden, disabled: !canRedo, attrs: { "data-help": `${canRedo ? `Redo: ${describe(/** @type {ActionLog} */ (log).undone[0])}` : "Nothing to redo"} (Ctrl+Y)` } });
-    editWindow?.paint(); drawn();
+    editWindow?.paint();
   }
 
-  const editWindow = editHistory({ $, log: () => log, study: () => module, viewer, shown: () => rooted() && makesTruth(),
+  const editWindow = editHistory({ $, log: () => log, describe, where, viewer, shown: () => rooted() && makesTruth(),
     goto: (n) => session.api.goto(n), shared });
 
   // the edits kept as the device's draft once they rest, while the user annotates
@@ -160,28 +197,42 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
   const save = work.counting("the draft's save", async () => {
     const img = image();
     if (!module || !log || !img?.sha256 || log.model === null) return false;
-    const actions = active().slice(), saved = new Date().toISOString(), sigs = actions.map(sig);
+    const { COLUMNS } = module, actions = active().slice(), saved = new Date().toISOString(), sigs = actions.map(sig);
     // common: the SHA-256 of the store's file the draft is the same as, or null where it differs or that is not known
-    /** @type {Draft} */
-    const record = { study: studyId(), sha256: img.sha256, name: img.name, saved, count: userCount(actions), model: module.document(log.model), replay: replayState,
+    const held = { study: studyId(), sha256: img.sha256, name: img.name, saved, count: userCount(actions), replay: replayState,
       common: !differsFromStore() ? storeSha : null, shared: Math.min(shared(), actions.length) };
+    const document = module.document(log.model);
+    /** @type {Draft} */
+    let record;
     /** @param {unknown} e */
     const fail = (e) => { notice(`The draft could not be saved: ${/** @type {Error | undefined} */ (e)?.message || e}`); return false; };
-    try { record.log = await writeHistory(actions, { columns: module.COLUMNS }); await drafts.put(record); } catch (e) { return fail(e); }
+    try {
+      const model = document instanceof Promise ? await document : document;
+      record = { ...held, model, log: await writeHistory(actions, { columns: COLUMNS }) };
+      await drafts.put(record);
+    } catch (e) { return fail(e); }
     if (image()?.sha256 !== img.sha256) return true;
     stored = record; lastSaved = saved; savedSigs = sigs;
     paint();
     return true;
   });
+  // the last save that was asked for at once
+  let leftOver = /** @type {Promise<boolean>} */ (Promise.resolve(true));
   const autosave = settle(AUTOSAVE_MS, () => (unsaved() > 0 ? save() : null));
   // what is not yet in the draft written now
-  const flush = () => { autosave.cancel(); return unsaved() > 0 ? save() : Promise.resolve(true); };
+  // (an edit the study is still answering is waited for first)
+  const flush = () => {
+    autosave.cancel();
+    const of = log, going = of?.going;
+    if (going) return leftOver = going.then(() => (of === log && unsaved() > 0 ? save() : true));
+    return leftOver = unsaved() > 0 ? save() : Promise.resolve(true);
+  };
 
   // a stored log and model taken as the image's, the replay checked; what: how the status line names it, back: what it
   // says once the history replayed
   const take = work.counting("the stored history's replay", /** @type {(record: Pick<Draft, "log" | "model" | "saved">, what: string, back?: string) => Promise<boolean>} */ async (record, what, back = `${what} loaded`) => {
-    const { replay, actions, error } = await check(/** @type {TruthModule} */ (module), record.log, record.model);
-    try { /** @type {ActionLog} */ (log).load(actions); } catch (e) { notice(`${what} could not be loaded: ${/** @type {Error | undefined} */ (e)?.message || e}`); return false; }
+    const { replay, actions, error, played: had } = await check(/** @type {TruthModule} */ (module), record.log, record.model);
+    try { await /** @type {ActionLog} */ (log).load(actions, had); } catch (e) { notice(`${what} could not be loaded: ${/** @type {Error | undefined} */ (e)?.message || e}`); return false; }
     replayState = replay; markSaved(record.saved);
     // a history that does not replay is no error: the model saved is the one taken, only its edits are not undone one by one
     status(replay === "verified" ? `${back}: ${nameOfCount(userCount(actions))}.`
@@ -204,12 +255,38 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     return taken;
   }
 
+  // a change of the log, and what follows once it has landed, the image still the one it was made on; landed: null where
+  // the study failed to answer
+  /**
+   * @template T
+   * @param {(l: ActionLog) => Soon<T>} change
+   * @param {(r: T) => void} landed
+   * @returns {Soon<T | null>}
+   */
+  const changing = (change, landed) => {
+    const of = log;
+    if (!of) return null;
+    const r = once(settled(change(of)), (v) => { if (of === log && (v !== null || !module || !isAsked(module))) landed(/** @type {T} */ (v)); return v; });
+    if (r instanceof Promise) work.during(r, "the study's answer").catch(() => {});
+    return r;
+  };
+
+  // the model of a document shown read-only, asked of a study in the sandbox once for all that reads it
+  /** @type {WeakMap<object, Promise<object>>} */
+  let asked = new WeakMap();
+  /** @param {AskedTruth} m @param {ModelDoc} doc @returns {Promise<object>} */
+  const askedModel = (m, doc) => {
+    const { history: _, ...plain } = doc, made = asked.get(doc) ?? m.load(plain);
+    asked.set(doc, made);
+    return made;
+  };
+
   const session = {
     // the controls and the window drawn again, as the role or the image changed what shows
     paint,
     /** @param {TruthModule | null} m */
     mount(m) {
-      module = m; log = m ? actionLog(m, { author }) : null; replayState = "verified"; finals = new WeakMap(); readings = new WeakMap(); storeSha = null;
+      module = m; log = m ? actionLog(m, { author }) : null; replayState = "verified"; finals = new WeakMap(); readings = new WeakMap(); asked = new WeakMap(); said = new WeakMap(); storeSha = null;
       stored = null; lastSaved = null; savedSigs = [];
       paint();
     },
@@ -220,7 +297,9 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       const mine = ++opening, img = image();
       autosave.cancel();
       if (!module || !img) { stored = null; lookup("done"); paint(); return false; }
-      /** @type {ActionLog} */ (log).open({ name: img.name, sha256: img.sha256, width: img.width, height: img.height }, studyId());
+      // a log of its own for each image, which no answer still coming for the last one lands on
+      log = actionLog(module, { author });
+      log.open({ name: img.name, sha256: img.sha256, width: img.width, height: img.height }, studyId());
       replayState = "verified"; stored = null; markSaved(null);
       lookup("pending");
       paint(); notify(null, "open");
@@ -275,8 +354,10 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
       if (img?.sha256) await drafts.delete(studyId(), img.sha256);
       stored = null; markSaved(null);
     },
-    undo() { if (log?.undo()) mutated("undo"); },
-    redo() { if (log?.redo()) mutated("redo"); },
+    undo() { return changing((l) => l.undo(), (a) => { if (a) mutated("undo"); }); },
+    redo() { return changing((l) => l.redo(), (a) => { if (a) mutated("redo"); }); },
+    // settled once what was asked to be saved at once is, for the study's code to leave after
+    get leftOver() { return leftOver; },
     save, load,
     unsaved,
     // whether the study keeps its ground truth as GT actions
@@ -285,12 +366,18 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     // document shown read-only, its history aside; false where there is no model or the study cannot tell
     /** @param {ModelDoc} [doc] */
     final(doc) {
-      const key = doc ?? log?.model;
-      if (!module?.final || !key) return false;
+      const key = doc ?? log?.model, m = module;
+      if (!m?.final || !key) return false;
       if (!finals.has(key)) {
-        let is = false;
-        try { const { history: _, ...plain } = doc ?? {}; is = !!module.final(doc ? module.load(plain) : key); } catch (e) { console.warn("whether the model is final could not be told:", e); }
-        finals.set(key, is);
+        // a study in the sandbox says it later, and what shows it is drawn then
+        finals.set(key, false);
+        const { history: _, ...plain } = doc ?? {};
+        /** @param {unknown} e */
+        const untold = (e) => { if (!isTold(e)) console.warn("whether the model is final could not be told:", e); };
+        try {
+          const is = isAsked(m) ? (doc ? askedModel(m, doc).then((model) => m.final(model)) : m.final(key)) : m.final(doc ? m.load(plain) : key);
+          if (is instanceof Promise) { const into = finals; is.then((yes) => { if (into === finals && yes) { finals.set(key, true); paint(); } }).catch(untold); } else finals.set(key, !!is);
+        } catch (e) { untold(e); }
       }
       return finals.get(key);
     },
@@ -299,9 +386,14 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     modelOf(doc) {
       if (!module) return null;
       if (!readings.has(doc)) {
-        let m = null;
-        try { const { history: _, ...plain } = doc; m = module.load(plain); } catch (e) { console.warn("the model shown read-only could not be counted:", e); }
-        readings.set(doc, m);
+        readings.set(doc, null);
+        const { history: _, ...plain } = doc;
+        /** @param {unknown} e */
+        const unread = (e) => { if (!isTold(e)) console.warn("the model shown read-only could not be counted:", e); };
+        try {
+          const m = isAsked(module) ? askedModel(module, doc) : module.load(plain);
+          if (m instanceof Promise) { const into = readings; m.then((model) => { if (into === readings) { readings.set(doc, model); read(); } }).catch(unread); } else readings.set(doc, m);
+        } catch (e) { unread(e); }
       }
       return readings.get(doc);
     },
@@ -312,40 +404,53 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
      * @returns {Promise<ModelDoc & {study: string, history: WrittenHistory}>}
      */
     async fileDoc({ named = true } = {}) {
-      const doc = /** @type {TruthModule} */ (module).document(/** @type {object} */ (/** @type {ActionLog} */ (log).model));
-      return { ...doc, study: studyTag(studyId(), doc, /** @type {TruthModule} */ (module).VERSION), history: await writeHistory(active(), { named, columns: /** @type {TruthModule} */ (module).COLUMNS }) };
+      const m = /** @type {TruthModule} */ (module), l = /** @type {ActionLog} */ (log);
+      if (l.going) await l.going;
+      const actions = l.actions, id = studyId(), doc = await m.document(/** @type {object} */ (l.model));
+      return { ...doc, study: studyTag(id, doc, m.VERSION), history: await writeHistory(actions, { named, columns: m.COLUMNS }) };
     },
     // the columns the study's actions are written by, which reading a stored history as its actions needs
     columns: () => module?.COLUMNS,
     // a stored document as the study's viewer is handed it: its image and model alone, unread past them, where the study
     // says so, whether it is final told by its history's areas alone; else with the work its history says was done on it
-    // (req/shell/study/model-schema)
-    withWork: /** @type {<D extends ModelDoc | null | undefined>(doc: D) => Promise<D>} */ (async (doc) => {
+    // (req/shell/study/model-schema); null where the study is not there to draw it, which is told already
+    withWork: /** @type {<D extends ModelDoc | null | undefined>(doc: D) => Promise<D | null>} */ (async (doc) => {
+      if (module && isAsked(module)) try { await module.ready(); } catch (e) { if (isTold(e)) return null; throw e; }
       if (!module || !module.MODEL_ONLY_VIEW) return module ? replayed(module, doc) : doc;
       if (doc && module.final) finals.set(doc, await finalByAreas(module, doc));
       return doc;
     }),
     api: {
+      // the model it made, or null where it was not taken; promised by a study in the sandbox
       /**
        * @param {NewAction} action
-       * @returns {object | null}
+       * @returns {Soon<object | null>}
        */
       act(action) {
         if (!log) { console.warn("shell.gt.act: this study keeps no GT actions"); return null; }
-        /** @type {{skip?: string, model?: object}} */
-        let r;
-        try { r = log.act(action); } catch (e) { console.warn("shell.gt.act:", /** @type {Error} */ (e).message); return null; }
-        if (r.skip) { console.warn("a GT action was not recorded:", r.skip); return null; }
-        mutated("act", action);
-        return /** @type {object} */ (r.model);
+        /** @param {unknown} e */
+        const refused = (e) => { console.warn("shell.gt.act:", /** @type {Error} */ (e).message); return null; };
+        try {
+          const r = once(changing((l) => l.act(action), (made) => {
+            if ("skip" in made) console.warn("a GT action was not recorded:", made.skip); else mutated("act", action);
+          }), (made) => (made && "model" in made ? made.model : null));
+          return r instanceof Promise ? r.catch(refused) : r;
+        } catch (e) { return refused(e); }
       },
       // a run lands only as the image's first action (req/shell/ground-truth/run-first): one that answers once something
       // is on the image is dropped, and the status line says so
       /** @param {GtRun} run */
       ran(run) {
-        if (!log) return;
-        if (!log.runnable) { status("Answer not used: this image already has a model", true, { full: "The algorithm's answer was not used: this image already has a model." }); return; }
-        log.ran({ ...run, output: checked(run.output, module?.ids), version: run.version ?? version() }); mutated("run");
+        if (!log || !module) return;
+        const unused = () => status("Answer not used: this image already has a model", true, { full: "The algorithm's answer was not used: this image already has a model." });
+        if (!log.runnable) return unused();
+        const m = module, by = run.version ?? version();
+        if (!isAsked(m)) return void changing((l) => l.ran({ ...run, output: checked(run.output, m.ids), version: by }), () => mutated("run"));
+        const model = isRunOutput(run.output) && run.output.hints ? run.output.model : null;
+        return settled(once(model ? m.idsOf(model) : null, (ids) => {
+          if (log && !log.runnable) return unused();
+          return changing((l) => l.ran({ ...run, output: checked(run.output, ids ? () => ids : undefined), version: by }), () => mutated("run"));
+        }));
       },
       // whether Run algorithm may run on the image: nothing but its opening, or the study's empty model with nothing marked
       runnable: () => !!log && log.runnable,
@@ -372,12 +477,11 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
        */
       base(doc, from) {
         if (!log) return;
-        log.load([...active(), { type: "base", at: new Date().toISOString(), model: modelOf(doc), from: from ?? {} }]);
-        mutated("load");
+        return changing((l) => l.load([...active(), { type: "base", at: new Date().toISOString(), model: modelOf(doc), from: from ?? {} }]), () => mutated("load"));
       },
       /** @param {number} n */
-      goto(n) { if (log) { log.goto(n); mutated("goto"); } },
-      clear() { if (log) { log.clear(); mutated("clear"); } },
+      goto(n) { return changing((l) => l.goto(n), () => mutated("goto")); },
+      clear() { return changing((l) => l.clear(), () => mutated("clear")); },
     },
   };
 

@@ -1,214 +1,172 @@
-// The NoR Finder's ground-truth controls (req/shell/study/parts): the nodes' cards (cards.js), the tasks in the
-// left bar, one item at a time, area by area, the walk's area framed on the image and its areas on the minimap, how
-// finished the ground truth is, its Submit, and the image with no node before any finder has run. Each is drawn
-// from the shell's watched state (req/shell/study/watched); where the walk stands is computed by model/walk.js.
-import * as N from "../model/gt_actions.js";
+// The NoR Finder's ground-truth tasks, in the panel of their own (req/shell/study/sandbox/panels): one item at a time, tile
+// by tile, the walk's tile framed on the image and all of them on the minimap, its node's card (card.js), how finished the
+// ground truth is, and what its upload says. It moves the walk, but for what the right-click menu does (logic.js); where the
+// walk stands is computed by model/walk.js.
 import * as C from "../model/nodes.js";
 import * as W from "../model/walk.js";
-import { cards } from "./cards.js";
-/** @import { NorPartShell, NorShared, NorSnapshot } from "../nor.js" */
-/** @import { NodeItem } from "../model/nodes.js" */
-/** @import { TruthDoc } from "../model/gt_actions.js" */
+import { nodeCard } from "./card.js";
+/** @import { NorPanel, NorPatch, NorSnapshot, NorView } from "../nor_shell.js" */
 /** @import { Grid, Place, Step, StepType } from "../model/walk.js" */
-/** @import { Frozen, PartHooks } from "../../../../web/study/study_contract.js" */
-/** @import { StoreSource } from "../../../../web/storage/store_contract.js" */
-/** @import { SetsAnyAttribute } from "../dom_strings.js" */
-// the panels and stylesheet this part adds to the page, files beside it (req/shell/study/parts)
-export const panels = "tasks.html", style = "tasks.css";
 
-/** @param {NorPartShell} shell @param {Frozen<NorShared>} shared @returns {Required<PartHooks<NodeItem, TruthDoc>["ground-truth-tasks"]>} */
-export function mount(shell, shared) {
-  const { stepSelected } = cards(shell, shared);
-  const { $ } = shell, st = shell.state, el = shell.svg, w = shell.watched;
-  const AREAS = shell.tasks.areas;
-  const walked = () => { const s = w.get(); return { s, ...W.walkOf(s, AREAS) }; };
-  // a tool over the image, apart from the model: the walk's area frame
-  const framing = () => shell.viewer.layer("nor-area", "tools");
-  const image = () => { const src = st.source || { kind: "local" }; return C.imageOf(st, shell.remote.owns(src) ? shell.remote.locate(/** @type {StoreSource} */ (src)) : { source: "local" }); };
+export const watches = { tasks: ["model", "ui.selected", "ui.task", "ui.area", "ui.tagging", "ui.areas", "study.answer", "study.back", "study.dir", "study.went", "page.image", "page.toggles"] };
 
-  // how finished the ground truth is (model/walk.js progress)
-  /** @param {NorSnapshot} s @param {Readonly<Grid> | null} grid @param {readonly Step[]} steps */
-  const progressOf = (s, grid, steps) =>
-    W.progress(s.model, s.study.run, s.ui.tagging, steps, W.areasChecked(s.model, grid), grid?.count ?? 0, !shell.remote.owns(st.source), shell.remote.label);
-  // The file Submit Ground Truth gives is the shell's: the log's model as gt_actions.js's document, with the history that made it. What it
-  // marks, for the popup: each node approved or rejected, each added NoR approved. A node nobody voted on is ambiguous and
-  // is only listed.
-  const submit = () => {
-    const { s, grid, w: steps } = walked(), m = s.model;
-    const count = m ? m.nodes.filter((c) => c.approved).length + m.deleted.length + m.added.filter((a) => a.approved).length : 0;
-    shell.submitTruth({ count, items: progressOf(s, grid, steps).items,
-      empty: "Vote on nodes with the thumbs, or right-click the image to add a NoR the finder missed." });
-  };
+/** @param {NorPanel} shell */
+export function mount(shell) {
+  // the study's own state is its logic's to begin with, which may be there after this panel: until then none of it is
+  const { $ } = shell, w = shell.watched, tiles = shell.tasks.areas, NONE = Object.freeze(/** @type {string[]} */ ([]));
+  const button = (/** @type {string} */ selector) => /** @type {HTMLButtonElement} */ ($(selector));
+  const nodes = C.onShow(), runOf = (/** @type {NorSnapshot} */ s) => nodes(s.model, s.study.answer);
+  const walkOf = (/** @type {NorSnapshot} */ s) => { const run = runOf(s); return { s, run, ...W.walkOf(s, run, tiles) }; };
 
-  // ---------- the ground-truth tasks: in the left bar, one item at a time, area by area ----------
-  // A task per area of the image, then Submit; the open area's steps, its finalists and its look for missed NoRs, at its
-  // head. The open step shows its current item; a verdict moves on to the next with none.
-  /** @param {number} count */
-  const areaRows = (count) => Array.from({ length: count }, (_, a) => ({ key: W.areaKey(a), name: `Tile ${a + 1}`, title: "Every node in the tile decided, and the tile checked for NoRs the finder missed" }));
-  /** @param {number | null} n */
-  const rowsOf = (n) => areaRows(n == null ? /** @type {number} */ (AREAS.count()) ** 2 : n * n);
-  // the walk moved: each a patch of the view state (model/walk.js)
-  /** @param {(steps: readonly Step[], p: Place, s: NorSnapshot["study"]) => ReturnType<typeof W.goBack> | null} patchOf */
-  const go = (patchOf) => { const { s, w: steps, p } = walked(), patch = patchOf(steps, p, s.study); if (patch) w.set(patch); };
-  /** @param {string} key @param {{ dir?: number, remember?: boolean }} [o] */
-  const goTo = (key, o) => go((steps, p, s) => W.goTo(steps, key, o, p, s));
-  const moveOn = () => go(W.moveOn);
-  $("#task-skip").onclick = () => go((steps, p, s) => { const x = W.nextOpen(steps, p.cur); return x ? W.goTo(steps, x.key, {}, p, s) : null; });
+  // ---------- the walk moved ----------
+  // Each move waits for the one before to have come back from the page, so that two keys pressed fast each act on the item
+  // they find, never both on the first.
+  let moves = /** @type {Promise<unknown>} */ (Promise.resolve()), arrived = () => {};
+  const inTurn = (/** @type {() => unknown} */ move) => { moves = shell.work.during(moves.then(move, move)); };
+  /** @typedef {(steps: readonly Step[], p: Place, s: NorView) => NorPatch | null} Move */
+  /** @param {Move} patchOf */
+  function put(patchOf) {
+    const { s, w: steps, p } = walkOf(w.get()), patch = patchOf(steps, p, s.study);
+    if (!patch) return undefined;
+    w.set(patch);
+    return patch.went === undefined ? undefined : /** @type {Promise<void>} */ (new Promise((ok) => { arrived = ok; }));
+  }
+  const go = (/** @type {Move} */ patchOf) => inTurn(() => put(patchOf));
+  w.watch("arrived", (s) => ({ went: s.study.went, image: s.page.image }), () => arrived(), { same: w.shallow });
+
+  // a verdict on the card's node, by its thumb, a second press undoing it; one made or changed moves the walk on
+  const card = nodeCard(shell, { runOf, opened: (is) => { open = is; tools(); }, decide: (_id, way) => inTurn(async () => {
+    const { s, run } = walkOf(w.get()), c = s.ui.tagging ? C.nodeOf(s.model, run, s.ui.selected) : null;
+    if (!c || (way === "remove" && !c.added)) return undefined;
+    const v = C.verdictOf(s.model, c);
+    if (!await shell.gt.act(C.verdictAction(c, way === "up" ? (v === "in" ? null : "approve") : way === "down" && v === "out" ? null : "reject"))) return undefined;
+    const now = w.get(), cc = C.nodeOf(now.model, runOf(now), c.id);
+    return cc && C.verdictOf(now.model, cc) ? put(W.moveOn) : undefined;
+  }) });
+  const skip = () => go((steps, p, s) => { const x = W.nextOpen(steps, p.cur); return x ? W.goTo(steps, x.key, {}, p, s) : null; });
   // Back skips a step that is gone (an added NoR removed)
-  $("#task-back").onclick = () => go(W.goBack);
-  $("#area-ok").onclick = () => {
-    const { grid, p } = walked();
-    if (p.area == null) return;
-    shell.gt.act({ type: "check-area", area: p.area, grid: /** @type {Readonly<Grid>} */ (grid).n, box: /** @type {Readonly<Grid>} */ (grid).box(p.area), on: true });
-    moveOn();
-  };
-
-  // where the walk starts, and where it goes on from a step that is gone, written back to the view state
-  w.watch("settle", (s) => W.settled(W.walkOf(s, AREAS).p, s.ui), (patch) => { if (patch) w.set(patch); }, { same: w.shallow });
-
-  // a task per area; rows made anew for another grid would take what is on the open one with them
-  w.watch("rows", (s) => (s.ui.tagging ? s.ui.areas : undefined), (n) => {
-    if (n === undefined) return;
-    const rows = rowsOf(n);
-    if (!shell.tasks.row(/** @type {{ key: string }} */ (rows.at(-1)).key) || shell.tasks.row(W.areaKey(rows.length))) $("#nor-tasks").append($("#task-tools"), $("#task-now"), $(".missed-slot"), $("#area-check"));
-    shell.tasks.list(rows);
+  const back = () => go(W.goBack);
+  // the page draws them on the tile's row (req/shell/ground-truth/task-tools): what the step at hand offers, null outside a
+  // tile, and whether its card's options are open
+  let offers = /** @type {{ back: boolean, skip: boolean, card: boolean } | null} */ (null), open = false;
+  const tools = () => shell.tasks.tools(offers && { back: offers.back, skip: offers.skip, ...(offers.card ? { options: { open, title: "Card options" } } : {}) },
+    { back, skip, options: (is) => card.options(is) });
+  button("#area-ok").onclick = () => inTurn(async () => {
+    const { grid, p } = walkOf(w.get());
+    if (p.area == null || !grid) return undefined;
+    return await shell.gt.act({ type: "check-area", area: p.area, grid: grid.n, box: grid.box(p.area), on: true }) ? put(W.moveOn) : undefined;
   });
-  // each area's row as long as its steps and filled as far as they are done, counting nothing on its row
-  w.watch("counts", (s) => {
-    if (!s.ui.tagging) return null;
-    const { grid, w: steps } = W.walkOf(s, AREAS), ready = !!s.study.run;
-    return { n: s.ui.areas, ready, steps: ready ? W.areaSteps(steps, grid) : null };
-  }, (now, was) => {
-    if (!now) return;
-    const rows = rowsOf(now.n), all = !was || was.n !== now.n || was.ready !== now.ready || !was.steps !== !now.steps;
-    rows.forEach(({ key }, a) => {
-      const x = now.steps?.[a], y = was?.steps?.[a];
-      if (!all && x && y && x.did === y.did && x.of === y.of) return;
-      shell.tasks.count(key, now.ready ? x?.did ?? 0 : null, x?.of || 1, now.ready && !!x && x.did === x.of, "");
-    });
+
+  // where the walk starts, and where it goes on from a step that is gone, written back to the view state; of other nodes, or
+  // another count of tiles, it starts again from its first step not done
+  w.watch("settle", (s) => ({ run: runOf(s), model: s.model, ...s.ui }), ({ run, areas }, was, s) => {
+    const again = !!was && (was.run !== run || was.areas !== areas), ui = again && s.ui.tagging ? { ...s.ui, task: null, area: null, selected: null } : s.ui;
+    const patch = W.settled(W.walkOf({ ...s, model: s.model, page: s.page, ui }, run, tiles).p, s.ui);
+    if (again || patch) w.set({ ...(again ? { back: NONE } : {}), ...patch });
   }, { same: w.shallow });
 
-  // the open area: its tools on its row, its steps at its head, and the step's item under them
+  // ---------- a task per tile, then Submit ----------
+  /** @param {number | null} n */
+  const rowsOf = (n) => Array.from({ length: (n ?? 1) ** 2 }, (_, a) => ({ key: W.areaKey(a), name: `Tile ${a + 1}`, title: "Every node in the tile decided, and the tile checked for NoRs the finder missed" }));
+  // How finished the ground truth is (model/walk.js progress), and what the file it gives marks: each node approved or
+  // rejected, each added NoR approved. A node nobody voted on is ambiguous and is only listed.
+  const progressOf = (/** @type {NorSnapshot} */ s) => {
+    const { run, grid, w: steps } = walkOf(s);
+    return W.progress(s.model, run, s.ui.tagging, steps, W.areasChecked(s.model, grid), grid?.count ?? 0);
+  };
+  const hooks = {
+    submit() {
+      const s = w.get(), m = s.model;
+      shell.submitTruth({ count: m ? m.nodes.filter((c) => c.approved).length + m.deleted.length + m.added.filter((a) => a.approved).length : 0,
+        items: progressOf(s).items.map(({ grade: _, ...item }) => item),
+        empty: "Vote on nodes with the thumbs, or right-click the image to add a NoR the finder missed.", fromStore: true });
+    },
+    pick(/** @type {string} */ k) { if (runOf(w.get()) && k.startsWith("a")) go((steps, p, s) => W.goArea(steps, +k.slice(1), p, s)); },
+    // a node on the image is its step of the walk (req/shell/ground-truth/selection)
+    itemsOf: (/** @type {string} */ id) => walkOf(w.get()).w.filter((x) => x.c && x.c.id === id).map((x) => ({ task: W.areaKey(x.a), step: x.t, item: x.key, done: x.done })),
+    go: (/** @type {{ item: unknown }} */ x) => go((steps, p, s) => W.goTo(steps, /** @type {string} */ (x.item), {}, p, s)),
+    // the walk's next or last step; while viewing, the next node by number of those on show
+    swipe(/** @type {number} */ dir) {
+      const s = w.get(), { model: m, page: { toggles } } = s, run = runOf(s);
+      if (s.ui.tagging) return dir > 0 ? skip() : back();
+      const list = [...C.addedNodes(m), ...(run?.order ?? [])].filter((c) => toggles[C.result(m, c.i) === null ? "show-pass" : "show-fails"]);
+      if (!list.length) return;
+      const k = list.findIndex((c) => c.id === s.ui.selected), c = list[k < 0 ? (dir > 0 ? 0 : list.length - 1) : (k + dir + list.length) % list.length];
+      w.set({ selected: c.id });
+      shell.view.focus(c.cx, c.cy);
+    },
+    // view mode: the walk let go, for edit mode to open again at its first step not done
+    tagging(/** @type {boolean} */ on) { if (!on) w.set({ task: null, area: null, selected: null, back: NONE }); },
+  };
+  w.watch("rows", (s) => s.ui.areas, (n) => shell.tasks.list(rowsOf(n), hooks));
+  // each tile's row as long as its steps and filled as far as they are done, counting nothing on its row
+  w.watch("counts", (s) => {
+    const { run, grid, w: steps } = walkOf(s);
+    return { n: s.ui.areas, steps: s.ui.tagging && run ? W.areaSteps(steps, grid) : null };
+  }, (now, was) => rowsOf(now.n).forEach(({ key }, a) => {
+    const x = now.steps?.[a], y = was?.steps?.[a];
+    if (was?.n === now.n && !x === !y && x?.did === y?.did && x?.of === y?.of) return;
+    shell.tasks.count(key, x ? x.did : null, x?.of || 1, !!x && x.did === x.of, "");
+  }), { same: w.shallow });
+
+  // the open tile: its steps at its head, its tools, and the step's item
   w.watch("open", (s) => {
-    if (!s.ui.tagging) return null;
-    const { grid, w: steps, p } = W.walkOf(s, AREAS), ready = !!s.study.run;
-    const inArea = ready && p.t !== "submit" && p.area != null;
+    const { run, grid, w: steps, p } = walkOf(s), ready = s.ui.tagging && !!run, inArea = ready && p.t !== "submit" && p.area != null;
     const finals = inArea ? steps.filter((x) => x.a === p.area && x.t === "pass") : [], waiting = inArea && !!W.waitingIn(s.model, /** @type {Readonly<Grid>} */ (grid), /** @type {number} */ (p.area));
     return { n: s.ui.areas, ready, inArea, area: p.area, t: p.t, cur: p.cur, did: finals.filter((x) => x.done).length, of: finals.length,
-      checked: inArea && W.areasChecked(s.model, grid).has(p.area) && !waiting, waiting, skip: ready && !!W.nextOpen(steps, p.cur), back: s.study.back.length > 0 };
+      checked: inArea && W.areasChecked(s.model, grid).has(/** @type {number} */ (p.area)) && !waiting, waiting, card: inArea && !!C.nodeOf(s.model, run, s.ui.selected), skip: ready && !!W.nextOpen(steps, p.cur), back: s.study.back?.length > 0 };
   }, (o) => {
-    if (!o) return;
-    const li = shell.tasks.open(o.inArea ? W.areaKey(/** @type {number} */ (o.area)) : o.ready ? "submit" : null), now = $("#task-now"), tools = $("#task-tools");
-    if (li && o.inArea) {
-      /** @type {Element} */ (li.querySelector(".task-head")).append(tools);
-      const slot = $(".missed-slot");
-      /** @type {Element} */ (li.querySelector(".task-body")).append(slot, $("#area-check"));
-      if (o.t === "missed") slot.append(now); else slot.before(now);
-      shell.tasks.steps(W.areaKey(/** @type {number} */ (o.area)), [
-        { key: "pass", name: "Finalists", said: o.of ? `${o.did}/${o.of}` : "none", done: o.did === o.of },
-        { key: "missed", name: "Missed", said: o.checked ? "done" : "to do", done: o.checked },
-      ], o.t, (t) => go((steps, p, s) => W.goAreaStep(steps, /** @type {StepType} */ (t), p, s)));
-    } else { $("#nor-tasks").append(tools, $(".missed-slot"), $("#area-check")); shell.tasks.steps(null); }
-    tools.hidden = !li || !o.inArea;
-    // the area's check: its words and button only on the area's own step
-    $("#area-check").hidden = !(o.cur && o.cur.startsWith("a:"));
-    /** @type {HTMLButtonElement} */ ($("#task-skip")).disabled = !o.skip;
-    /** @type {HTMLButtonElement} */ ($("#task-back")).disabled = !o.back;
-    /** @type {HTMLButtonElement} */ ($("#area-ok")).disabled = o.area == null || o.waiting;
+    const key = o.inArea ? W.areaKey(/** @type {number} */ (o.area)) : null;
+    shell.tasks.open(key ? { task: key, step: o.t, item: o.cur } : o.ready ? { task: "submit", item: null } : null);
+    if (key) shell.tasks.steps(key, [
+      { key: "pass", name: "Finalists", said: o.of ? `${o.did}/${o.of}` : "none", done: o.did === o.of },
+      { key: "missed", name: "Missed", said: o.checked ? "done" : "to do", done: o.checked },
+    ], o.t, (t) => go((steps, p, s) => W.goAreaStep(steps, /** @type {StepType} */ (t), p, s)));
+    else shell.tasks.steps(null);
+    offers = o.inArea ? { back: o.back, skip: o.skip, card: o.card } : null;
+    tools();
+    // the tile's check: its words and button only on the tile's own step
+    $("#area-check").hidden = !(o.inArea && o.cur?.startsWith("a:"));
+    button("#area-ok").disabled = o.waiting;
   }, { same: w.shallow });
 
-  // the areas on the minimap (req/nor/truth/order): each done, begun or not started, the walk's own marked; a click
+  // ---------- over the image ----------
+  // the tiles on the minimap (req/nor/truth/order): each done, begun or not started, the walk's own marked; a click
   // opens one at its first step not done, else at its check
-  w.watch("map", /** @returns {{ ready: false } | { ready: true, n: number, now: number | null | undefined, steps: string } | null} */ (s) => {
-    if (!s.ui.tagging) return null;
-    const { grid, w: steps, p } = W.walkOf(s, AREAS);
-    if (!s.study.run || !grid) return { ready: false };
-    return { ready: true, n: grid.n, now: p.area, steps: W.areaSteps(steps, grid).map((x) => x.did + "/" + x.of).join() };
-  }, (o) => {
-    if (!o) return;
-    if (!o.ready) return shell.viewer.areaMap(null);
-    const steps = o.steps.split(",").map((x) => x.split("/").map(Number));
-    shell.viewer.areaMap({ n: o.n, now: o.now,
-      /** @param {number} a */
-      state(a) {
-      const [did, of] = steps[a];
-      return { mark: did === of ? "done" : did ? "part" : "",
-        title: `Tile ${a + 1}: ${did === of ? "done" : did ? `${did} of ${of} steps done` : "not started"}` };
-    }, pick: /** @param {number} a */ (a) => go((all, p, s) => W.goArea(all, a, p, s)) });
-  }, { same: w.shallow });
+  w.watch("map", (s) => {
+    const { run, grid, w: steps, p } = walkOf(s);
+    return s.ui.tagging && run && grid ? { n: grid.n, now: p.area, steps: W.areaSteps(steps, grid) } : null;
+  }, (o) => tiles.map(o && { n: o.n, now: o.now,
+    state(a) {
+      const { did, of } = o.steps[a];
+      return { mark: did === of ? "done" : did ? "part" : "", title: `Tile ${a + 1}: ${did === of ? "done" : did ? `${did} of ${of} steps done` : "not started"}` };
+    },
+    pick: (a) => go((all, p, s) => W.goArea(all, a, p, s)) }), { same: w.shallow });
 
-  // the image pans to the node only when it is out of the middle of the view
-  /** @param {NodeItem} c */
-  function bringIntoView(c) {
-    const sc = $("#scroller"), x = c.cx * st.zoom - sc.clientWidth / 2 - sc.scrollLeft, y = c.cy * st.zoom - sc.clientHeight / 2 - sc.scrollTop;
-    if (Math.abs(x) > sc.clientWidth * 0.35 || Math.abs(y) > sc.clientHeight * 0.35) shell.viewer.focus(c.cx, c.cy);
-  }
-  // The area the walk is in, framed on the image. It is the shell's current area, which its key T frames or leaves for the
-  // whole image (req/shell/analysis/area-key). Annotating starts with it brought into view, filling much of it, and so does
-  // the walk going to another area or to an area's check; inside one, the image pans to the node only when it is out
-  // of the middle of the view.
-  /** @type {number | null} */
-  let offered = null;
+  // The tile the walk is in is the page's current one, which its key T frames or leaves for the whole image
+  // (req/shell/analysis/area-key). It is brought into view as annotating starts, and as the walk goes to another tile or to a
+  // tile's check, but not as a run ends while annotating; inside one, the image pans to the node only when it is out of the
+  // middle of the view.
+  let offered = "";
   w.watch("frame", (s) => {
-    const { grid, p } = W.walkOf(s, AREAS), on = s.ui.tagging && !!s.study.run && p.area != null && !!grid;
-    return { on, tagging: s.ui.tagging, area: p.area, grid, sel: p.sel, went: s.study.went };
-  }, (now, was) => {
-    let f = $("#overlay").querySelector(".area-frame");
-    if (!now.on) {
-      f?.setAttribute("hidden", "");
-      if (offered != null) { offered = null; shell.area.current(null); }
-      return;
-    }
-    if (!f) { f = el("rect", { class: "area-frame" }); framing().append(f); }
-    const box = /** @type {Readonly<Grid>} */ (now.grid).box(/** @type {number} */ (now.area)), [x, y, x1, y1] = box;
-    for (const [k, v] of Object.entries({ x, y, width: x1 - x, height: y1 - y })) /** @type {SetsAnyAttribute} */ (f).setAttribute(k, v);
-    f.removeAttribute("hidden");
-    const started = !was?.tagging, moved = !!was && now.went !== was.went, go = started || (moved && (now.area !== was.area || now.sel == null));
-    if (go || offered !== now.area) { offered = now.area; shell.area.current((framed) => (framed ? shell.viewer.frame(box, 0.6) : shell.viewer.fit())); }
-    if (go) shell.viewer.frame(box, 0.6);
-    const s = w.get(), c = now.sel != null ? C.nodeOf(s.model, s.study.run, now.sel) : null;
-    if (c && (started || (moved && !go))) bringIntoView(c);
+    const { run, grid, p } = walkOf(s), on = s.ui.tagging && !!run && !!grid && p.area != null;
+    return { tagging: s.ui.tagging, area: on ? p.area : null, box: on ? grid.box(/** @type {number} */ (p.area)).join() : "", sel: p.sel, went: s.study.went };
+  }, ({ area, box, sel, went }, was, s) => {
+    if (area == null) { if (offered) tiles.current(null); offered = ""; return; }
+    const started = !was?.tagging, moved = !!was && went !== was.went, whole = started || (moved && (area !== was.area || sel == null));
+    if (whole || box !== offered) tiles.current(/** @type {[number, number, number, number]} */ (box.split(",").map(Number)), 0.6, { still: !whole });
+    offered = box;
+    const c = C.nodeOf(s.model, runOf(s), sel);
+    if (c && (started || (moved && !whole))) shell.view.focus(c.cx, c.cy);
   }, { same: w.shallow });
 
-  // the keys (req/nor/truth/keys, req/shell/image/keys), wired by the shell from study.json's actions: it presses the
-  // open item's buttons itself, and the states the keys wait on are told as they change; hiding the NoRs over the
-  // image is the shell's key W (req/shell/image/markings-key)
-  w.watch("keys", (s) => ({ tagging: s.ui.tagging, step: !!W.walkOf(s, AREAS).p.cur }), (k) => shell.actions.report(k), { same: w.shallow });
+  // the states the keys wait on (req/nor/truth/keys, req/shell/image/keys), wired by the page from study.json's actions
+  w.watch("keys", (s) => ({ tagging: s.ui.tagging, step: !!walkOf(s).p.cur }), (k) => shell.actions.report(k), { same: w.shallow });
 
   // Submit: how finished the ground truth is, once a finder has run
   w.watch("ready", (s) => {
-    if (!s.study.run) return null;
-    const { grid, w: steps } = W.walkOf(s, AREAS), { state, items } = progressOf(s, grid, steps), open = items.filter((t) => t.grade && !t.ok);
-    return { n: s.ui.areas, img: !!s.page.image, state,
-      title: (open.length ? open.map((t) => t.text + ".").join(" ") : s.ui.tagging ? "Every task is done." : "Every finalist has your verdict.") + " Click to export or submit." };
-  }, (o) => { if (o) shell.tasks.ready(o.img, o.img ? o.state : undefined, o.title); }, { same: w.shallow });
-
-  // another count of areas: the walk starts again from its first step not done
-  AREAS.on(() => w.set({ task: null, back: Object.freeze([]) }));
-  /** @type {HTMLDetailsElement} */ ($("#card-menu")).open = false; $("#task-back").before($("#card-menu"));
-  shell.tasks.list(rowsOf(w.get().ui.areas),
-  { submit, pick: (k) => { if (w.get().study.run && k.startsWith("a")) go((steps, p, s) => W.goArea(steps, +k.slice(1), p, s)); },
-    // a node on the image is its step of the walk (req/shell/ground-truth/selection)
-    itemsOf: (c) => walked().w.filter((x) => x.c && x.c.i === c.i).map((x) => ({ task: W.areaKey(x.a), step: x.t, item: x.key, done: x.done })),
-    go: (x) => goTo(/** @type {string} */ (x.item)),
-    current: () => { const { p } = walked(); return p.cur ? { task: W.areaKey(/** @type {number} */ (p.area)), step: p.t, item: p.cur } : null; },
-    tagging: (on) => {
-      // view mode: the walk let go, for edit mode to open again at its first step not done
-      if (!shell.makesTruth) w.set({ task: null, area: null, selected: null, back: Object.freeze([]) });
-    } });
-
-  // the next node by number among those on show; while the study makes ground truth, the walk's next or last step
-  /** @param {number} dir */
-  function step(dir) {
-    if (shell.makesTruth) return w.get().ui.tagging && (dir > 0 ? $("#task-skip").click() : $("#task-back").click());
-    stepSelected(dir);
-  }
-  $("#sel-prev").onclick = () => step(-1);
-  $("#sel-next").onclick = () => step(1);
-
-  return {
-    // the image alone, with no node
-    blank: () => N.blank(image()),
-    step,
-  };
+    if (!runOf(s)) return null;
+    const { state, items } = progressOf(s), open = items.filter((t) => t.grade && !t.ok);
+    return { state, title: (open.length ? open.map((t) => t.text + ".").join(" ") : s.ui.tagging ? "Every task is done." : "Every finalist has your verdict.") + " Click to export or submit." };
+  }, (o) => shell.tasks.ready(!!o, o?.state, o?.title), { same: w.shallow });
 }

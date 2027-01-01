@@ -295,7 +295,7 @@
     "on_fail": "block",
     "failureMessage": "Python belongs to the studies, the lab, the page tests' fixtures and the dev tools; elsewhere it is a second language in a part of the repo that is JavaScript",
     "fix": "write it in JavaScript, or move it into the study, test or build tool it serves",
-    "scanFiles": "/^(?!\\.claudinite\\/|studies\\/[^/]+\\/(?!web\\/)|web-tests\\/|dev\\/tools\\/|lab\\/).*\\.py$/",
+    "scanFiles": "/^(?!\\.claudinite\\/|unsupported-studies\\/|studies\\/[^/]+\\/(?!web\\/)|web-tests\\/|dev\\/tools\\/|lab\\/).*\\.py$/",
     "scanTracked": true,
     "checkEachFile": [
       {
@@ -308,9 +308,9 @@
   {
     "id": "python-started-in-one-place",
     "on_fail": "block",
-    "failureMessage": "the page reaches a study's Python only through the worker's ready() and Session.call(action, args); page code that starts or drives Pyodide itself is a second way in",
-    "fix": "add the action to the study's Session.call and ask for it through the worker",
-    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(worker|study\\/bridge|formats\\/tiff_codecs)\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
+    "failureMessage": "a study's Python runs only in its worker in the sandbox; page code that starts or drives Pyodide itself is a second way in",
+    "fix": "add the stage to the study's STAGES and ask for it through shell.call",
+    "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!(python_worker|study\\/bridge|formats\\/tiff_codecs)\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
         "match": "/\\bloadPyodide\\(|\\.runPython(Async)?\\(|\\.pyimport\\(|\\.globals\\.(set|get)\\(/",
@@ -504,13 +504,70 @@
     "scanFiles": "/^(web|studies\\/[^/]+\\/web)\\/(?!base\\/dom\\.js$)(?!vendor\\/|www\\/)[^]*\\.(m?js|html)$/",
     "matchLines": [
       {
-        "match": "/\\b(inner|outer)HTML\\s*(\\+?=(?!=)|:)|[\"'](inner|outer)HTML[\"']|\\binsertAdjacentHTML\\b|\\bcreateContextualFragment\\b|\\bDOMParser\\b|\\bdocument\\.write(ln)?\\s*\\(|\\b(setHTMLUnsafe|parseHTMLUnsafe)\\b|\\bsrcdoc\\b/",
+        "match": "/\\b(inner|outer)HTML\\s*(\\+?=(?!=)|:)|[\"'](inner|outer)HTML[\"']|\\binsertAdjacentHTML\\b|\\bcreateContextualFragment\\b|\\bDOMParser\\b|\\bdocument\\.write(ln)?\\s*\\(|\\b(setHTMLUnsafe|parseHTMLUnsafe)\\b/",
+        "what": "puts a string on the page as markup: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      },
+      {
+        "whenPathMatches": "/\\.m?js$/",
+        "match": "/\\bsrcdoc\\b/",
+        "what": "puts a string on the page as markup: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      },
+      {
+        "whenPathMatches": "/\\.html$/",
+        "match": "/\\.srcdoc\\b|[\"']srcdoc[\"']|\\bsrcdoc\\s*:/",
         "what": "puts a string on the page as markup: {match}",
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       },
       {
         "match": "/\\bhtml\\s*\\(/",
         "what": "calls html as a function, where its static parts could be any string: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      }
+    ]
+  },
+  {
+    "id": "study-code-in-the-page",
+    "on_fail": "block",
+    "since": "2027-01-01",
+    "failureMessage": "a study's code in the site's page holds the person's sign-in, their files and every other study's: the sandbox keeps it from them only while nothing of it runs outside",
+    "fix": "hand the study's file to its frame as text, through web/sandbox/realm.js, and let what it may ask of the page be a message of web/sandbox/protocol.js",
+    "scanFiles": "/^web\\/(?!vendor\\/|www\\/|sandbox\\/inside\\/|python_worker\\.js$|base\\/dom\\.js$)[^]*\\.(m?js|html|css)$/",
+    "matchLines": [
+      {
+        "whenPathMatches": "/\\.(m?js|html)$/",
+        "match": "/\\bimport\\s*\\(\\s*[^\"'\\s]|\\bimport\\s*\\(\\s*[\"'][^\"']*studies\\//",
+        "what": "imports a file it names only as it runs, which could be a study's: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)|\\bimport\\(tryAgain\\([A-Z]|\\bawait import\\(address\\(e\\.data\\.link\\)\\)/"
+      },
+      {
+        "match": "/\\bfrom\\s*[\"'][^\"']*studies\\/|@import\\b[^;]*studies\\/|<(link|script|iframe)\\b[^>]*studies\\//",
+        "what": "takes in a study's file: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      },
+      {
+        "whenPathMatches": "/\\.(m?js|html)$/",
+        "match": "/\\brel\\s*[=:]\\s*[\"']stylesheet[\"']\\s*[;,})]/",
+        "what": "links a stylesheet from a script, which could be a study's: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      },
+      {
+        "whenPathMatches": "/\\.(m?js|html)$/",
+        "match": "/\\bnew (Shared)?Worker\\s*\\(\\s*(?!address\\(e\\.data\\.logic\\)\\))/",
+        "what": "starts a worker outside the sandbox: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      },
+      {
+        "whenPathMatches": "/^web\\/(?!shell\\/identity\\/google\\.js$|storage\\/systems\\/drive_access\\.js$)[^]*\\.m?js$/",
+        "match": "/\\bcreateElement\\([\"']script[\"']\\)/",
+        "what": "puts a script on the page: {match}",
+        "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
+      },
+      {
+        "whenPathMatches": "/\\.m?js$/",
+        "match": "/\\btrusted\\s*\\([^)]*\\.text\\s*\\(/",
+        "what": "trusts markup it fetched: {match}",
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       }
     ]

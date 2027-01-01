@@ -31,3 +31,9 @@
 - **Actor:** @missingbulb (owner).
 - **Model:** claude-opus-5-5
 - **Mechanism:** a path exclusion in the check's file scope.
+
+## 2026-12-30 · scope-changed · web/sandbox/ placed among the layers (#1883)
+- **Reason:** the frame a study's code runs in is new; it may import web/base/, and web/models/ for the one module
+  that replays a history there as on the page, and the pages and Study Management may import it.
+- **Mechanism:** a row in the check's table of layers.
+- **Landed:** #1883

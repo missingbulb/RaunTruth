@@ -22,7 +22,7 @@ import { idle, orMissed } from "./page_until.mjs";
 import { createHash } from "node:crypto";
 import { STEP } from "./deadlines.mjs";
 
-const { origin, server } = await serveSite({ "/web/worker.js": "" });
+const { origin, server } = await serveSite({ "/web/python_worker.js": "" });
 const browser = await launch(pw), w = world(browser, origin);
 w.site.withoutGoogleClient();
 const root = w.folder("Study root").public(), data = root.folder("Data").public();

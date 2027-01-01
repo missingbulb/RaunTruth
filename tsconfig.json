@@ -25,7 +25,6 @@
     "studies/*/web/**/*.d.ts"
   ],
   "exclude": [
-    "web/worker.js",
     "web/sw.js",
     "web/vendor",
     "web/www"

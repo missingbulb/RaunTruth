@@ -8,18 +8,22 @@ How it works: the site is assembled by the build into a scratch folder, which is
 repo's tree, globbed, says should be published.
 """
 import glob
+import hashlib
 import html as markup
+import io
 import json
 import os
 import pytest
 import re
 import sys
+import tarfile
 import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..'))
 sys.path.insert(0, os.path.join(ROOT, 'dev', 'tools', 'build'))
 import build
+import vendored
 from PIL import Image
 
 STUDIES = sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(ROOT, 'studies', '*', 'study.json')))
@@ -34,7 +38,10 @@ def test_every_study_ships_its_manifest_page_part_and_python():
     for sid in STUDIES:
         base = f'studies/{sid}'
         m = build.study_layout.read(os.path.join(ROOT, base))
-        assert f'{base}/study.json' in got and f'{base}/{m["page"]}' in got
+        assert f'{base}/study.json' in got and f'{base}/{m["logic"]}' in got, sid
+        for panel in m.get('panels', {}).values():
+            for f in panel.values():
+                assert f'{base}/{f}' in got, f
         for key in ('panels', 'style'):
             for f in build.web_files(os.path.join(ROOT, base), key):
                 assert f'{base}/{f}' in got, f
@@ -61,11 +68,12 @@ def test_every_file_a_study_page_fetches_is_published():
     """A file a study's page reads beside its own module (new URL(..., import.meta.url)) must ship with it; a
     folder it reads under (a base address handed to an engine) must ship with files in it."""
     got, fetched = published(), []
-    for module in glob.glob(os.path.join(ROOT, 'studies', '*', 'web', '**', '*.js'), recursive=True):
+    modules = glob.glob(os.path.join(ROOT, 'studies', '*', 'web', '**', '*.js'), recursive=True)
+    assert len(modules) >= 20, f'found {len(modules)} study modules: the sweep is not looking at the study pages'
+    for module in modules:
         rel = os.path.relpath(module, ROOT)
         for target in re.findall(r'new URL\("([^"]+)", import\.meta\.url\)', open(module).read()):
             fetched.append((rel, os.path.normpath(os.path.join(os.path.dirname(rel), target))))
-    assert len(fetched) >= 1, 'found no module-relative fetch: the sweep is not looking at the study pages'
     missing = [f'{m} fetches {t}' for m, t in fetched if t not in got and not any(g.startswith(t + '/') for g in got)]
     assert not missing, missing
 
@@ -82,7 +90,7 @@ def test_research_files_stay_home():
 
 def test_the_shell_ships_its_page_and_not_its_tooling():
     got = published()
-    for page in ('web/index.html', 'web/study/shell.js', 'web/worker.js', 'web/sw.js', 'web/config.js', 'web/logo.svg',
+    for page in ('web/index.html', 'web/study/shell.js', 'web/python_worker.js', 'web/sw.js', 'web/config.js', 'web/logo.svg',
                  'web/icon.svg', 'web/poster.jpg'):
         assert page in got, page
     assert 'web/version_history.md' not in got
@@ -96,6 +104,22 @@ def test_a_type_declaration_stays_home_beside_the_module_it_describes():
 def test_the_repo_around_the_site_never_ships():
     for p in published():
         assert p.split('/')[0] in ('web', 'studies'), p
+
+
+def test_no_unsupported_study_is_built(tmp_path):
+    """A study under unsupported-studies/ is out of the build: not shipped, listed, given a page, kept offline or fetched for."""
+    held = glob.glob(os.path.join(ROOT, 'unsupported-studies', '*', 'study.json'))
+    gone = {os.path.basename(os.path.dirname(p)): build.study_layout.read(os.path.dirname(p)) for p in held}
+    assert len(gone) >= 1, 'found no unsupported study: the sweep is not looking at them'
+    build.assemble(ROOT, str(tmp_path), {})
+    offline = [f['path'] for f in json.load(open(tmp_path / 'app' / 'offline.json'))['files']]
+    assert not set(gone) & {s['id'] for s in build.studies(ROOT)}, 'listed in the Study Directory'
+    pinned = set(build.wheels())
+    for sid, m in gone.items():
+        assert not [p for p in published() if sid in p.split('/')], sid
+        assert not (tmp_path / 'studies' / sid).exists() and not (tmp_path / 'app' / f'{sid}.html').exists(), sid
+        assert not [p for p in offline if re.search(rf'(^|/){re.escape(sid)}(/|\.html$)', p)], sid
+        assert not pinned & set((m.get('python') or {}).get('wheels', [])), sid
 
 
 def test_assembling_copies_the_set_under_the_published_tree(tmp_path):
@@ -394,7 +418,6 @@ def test_robots_names_the_sitemap_and_keeps_crawlers_off_the_app(tmp_path):
 def test_the_build_lists_every_file_the_app_needs_offline_with_its_hash(tmp_path):
     """req/shell/offline/default: app/offline.json names each file of the app and the studies with its SHA-256, by its path from the app,
     but itself; the site's own pages lie outside the app's worker and are left out."""
-    import hashlib
     build.assemble(ROOT, str(tmp_path), {})
     app = tmp_path / 'app'
     files = json.load(open(app / 'offline.json'))['files']
@@ -407,6 +430,86 @@ def test_the_build_lists_every_file_the_app_needs_offline_with_its_hash(tmp_path
     listed = {f['path'] for f in files}
     assert {'index.html', 'study/shell.js', 'sw.js'} <= listed
     assert [p for p in listed if re.fullmatch(r'\.\./studies/[^/]+/study\.json', p)]
+
+
+def three_archive(**changed):
+    """npm's archive of three as the test's own bytes: every pinned file, those in changed holding what it says."""
+    held = io.BytesIO()
+    with tarfile.open(fileobj=held, mode='w:gz') as tar:
+        for path in vendored.LIBRARIES['three']['files']:
+            data = changed.get(os.path.basename(path).split('.')[0], path.encode())
+            info = tarfile.TarInfo('package/' + path)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    return held.getvalue()
+
+
+def pinned_to_the_archive(monkeypatch):
+    files = vendored.LIBRARIES['three']['files']
+    monkeypatch.setitem(vendored.LIBRARIES, 'three', {'version': '1.2.3', 'files': {p: hashlib.sha256(p.encode()).hexdigest() for p in files}})
+
+
+def test_three_is_vendored(tmp_path, monkeypatch):
+    """req/shell/site/published-files: three.js is a file of the site's own, taken from npm only as pinned, and kept for offline."""
+    monkeypatch.setattr(build, 'WEB', str(tmp_path / 'web'))
+    monkeypatch.setattr(build, 'OUT', str(tmp_path / 'web/vendor'))
+    monkeypatch.setattr(build, 'SITE', str(tmp_path / 'site'))
+    monkeypatch.setattr(build, 'wheels', lambda: [])
+    build.vendor()
+    # a second build finds the library there beside a wheel and a version of it no one names any more
+    (tmp_path / 'web/vendor/stale.whl').write_bytes(b'')
+    (tmp_path / 'web/vendor/three-0.1.0').mkdir()
+    (tmp_path / 'web/vendor/three-0.1.0/three.core.min.js').write_bytes(b'')
+    build.vendor()
+    folder = vendored.folder('three')
+    served = tmp_path / 'web/vendor' / folder
+    assert sorted(os.listdir(tmp_path / 'web/vendor')) == [folder, 'wheels.json']
+    for path, sha in vendored.LIBRARIES['three']['files'].items():
+        assert hashlib.sha256((served / os.path.basename(path)).read_bytes()).hexdigest() == sha, path
+    # what each file imports is one of them, by a path beside it: nothing of it is asked of another host
+    scripts = [f for f in os.listdir(served) if f.endswith('.js')]
+    imported = {m for f in scripts for m in re.findall(r'\bfrom\s*["\']([^"\']+)["\']', (served / f).read_text())}
+    assert imported and all(re.fullmatch(r'\./[\w.]+', m) and m[2:] in scripts for m in imported), imported
+    # the page loads it from there, and the build publishes that folder and lists it to keep
+    loads = [m for f in glob.glob(os.path.join(ROOT, 'web', '**', '*.js'), recursive=True) if os.sep + 'vendor' + os.sep not in f
+             for m in re.findall(r'["\'`]([^"\'`]*three\.module[^"\'`]*)["\'`]', open(f).read())]
+    assert loads and all(m.startswith('../') and m.endswith(f'/vendor/{folder}/three.module.min.js') for m in loads), loads
+    monkeypatch.undo()
+    root = published_copy(tmp_path, served)
+    build.assemble(root, str(tmp_path / 'out'), {})
+    listed = {f['path'] for f in json.load(open(tmp_path / 'out/app/offline.json'))['files']}
+    assert {f'vendor/{folder}/{f}' for f in scripts} <= listed
+
+
+def published_copy(tmp_path, three):
+    """The repo with three vendored, as links beside a web/ of its own, so a run beside this one never sees it."""
+    root = tmp_path / 'repo'
+    root.mkdir()
+    for name in os.listdir(ROOT):
+        if name != 'web':
+            os.symlink(os.path.join(ROOT, name), root / name)
+    (root / 'web').mkdir()
+    for name in os.listdir(os.path.join(ROOT, 'web')):
+        if name != 'vendor':
+            os.symlink(os.path.join(ROOT, 'web', name), root / 'web' / name)
+    (root / 'web/vendor').mkdir()
+    os.symlink(three, root / 'web/vendor' / vendored.folder('three'))
+    return str(root)
+
+
+def test_a_library_not_as_pinned_is_never_served(tmp_path, monkeypatch):
+    pinned_to_the_archive(monkeypatch)
+    asked = []
+    fetched = lambda data: lambda url: asked.append(url) or data
+    with pytest.raises(ValueError, match='three.core.min.js'):
+        vendored.vendor(str(tmp_path / 'out'), str(tmp_path / 'none'), fetched(three_archive(three=b'another')))
+    assert not (tmp_path / 'out').exists(), 'a file of an archive refused was written'
+    # an installed package of other bytes is not taken: npm's is
+    (tmp_path / 'installed/three/build').mkdir(parents=True)
+    (tmp_path / 'installed/three/build/three.core.min.js').write_bytes(b'altered')
+    vendored.vendor(str(tmp_path / 'out'), str(tmp_path / 'installed'), fetched(three_archive()))
+    assert (tmp_path / 'out/three-1.2.3/three.core.min.js').read_bytes() == b'build/three.core.min.js'
+    assert asked == ['https://registry.npmjs.org/three/-/three-1.2.3.tgz'] * 2
 
 
 def test_the_build_lists_each_studys_article_summaries_with_the_paper_each_names(tmp_path):

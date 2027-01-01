@@ -4,6 +4,7 @@
 // Run: node web-tests/test_model_shares.mjs
 import assert from 'node:assert/strict';
 import * as Mo from '../web/model/model.js';
+import { applied, changeOf } from '../../../web/sandbox/model_change.js';
 import { vesselModel } from './drawn_models.mjs';
 
 // a junction 1 of three branches: a vessel to tip 2 through curve points 7, 8 and 9, so that 8 is a bend between two
@@ -20,8 +21,8 @@ const sorted = (xs) => [...xs].sort((a, b) => a - b);
 
 // the points and segments of o that m does not hold, by id
 function fresh(m, o) {
-  const ns = new Set(m.nodes.values()), ss = new Set(m.segments);
-  return { nodes: sorted([...o.nodes.values()].filter((n) => !ns.has(n)).map((n) => n.id)), segments: sorted(o.segments.filter((s) => !ss.has(s)).map((s) => s.id)) };
+  const ns = new Set(Mo.nodesOf(m).values()), ss = new Set(m.segments);
+  return { nodes: sorted([...Mo.nodesOf(o).values()].filter((n) => !ns.has(n)).map((n) => n.id)), segments: sorted(o.segments.filter((s) => !ss.has(s)).map((s) => s.id)) };
 }
 const at = (m, id) => m.segments.filter((s) => s.a === id || s.b === id);
 const inside = (m) => new Set(Mo.edges(m).flatMap((e) => e.ids.slice(1, -1)));
@@ -50,16 +51,16 @@ const tests = {
   'a verdict makes new only the segments it is on, and keeps the points'() {
     const m = model(), o = Mo.decide(m, [vessel], 'accepted');
     assert.deepEqual(fresh(m, o), { nodes: [], segments: [m.segments[vessel].id] });
-    assert.equal(o.nodes, m.nodes, 'the same points');
+    assert.equal(o.points, m.points, 'the same points');
     const r = Mo.review(m, doubt, 'rejected');
     assert.deepEqual(fresh(m, r), { nodes: [], segments: Mo.piece(m, doubt).map((k) => m.segments[k].id).sort((a, b) => a - b) });
-    assert.equal(r.nodes, m.nodes);
+    assert.equal(r.points, m.points);
   },
   'a junction found right, or not to be told, keeps every point and segment'() {
     const m = model();
     for (const o of [Mo.checkJunction(m, junction), Mo.markUnclear(m, junction)]) {
       assert.notEqual(o, m, 'a new model');
-      assert.equal(o.nodes, m.nodes);
+      assert.equal(o.points, m.points);
       assert.equal(o.segments, m.segments);
     }
   },
@@ -67,10 +68,10 @@ const tests = {
     const m = model(), o = Mo.deleteSegment(m, vessel);
     assert.deepEqual(fresh(m, o), { nodes: [], segments: [] });
     assert.equal(o.segments.length, m.segments.length - 1);
-    assert.equal(o.nodes, m.nodes, 'no point left alone, so none goes');
+    assert.equal(o.points, m.points, 'no point left alone, so none goes');
     const p = Mo.deleteNode(m, junction);
     assert.deepEqual(fresh(m, p), { nodes: [], segments: [] });
-    assert.ok(!p.nodes.has(junction));
+    assert.ok(!Mo.nodesOf(p).has(junction));
   },
   'a split makes new the point and the two halves only'() {
     const m = model(), [o, id] = Mo.splitSegment(m, vessel, .5);
@@ -91,8 +92,18 @@ const tests = {
     const [d, to] = Mo.drawSegment(m, { node: tip }, { point: { x: 1, y: 1, z: 1 } });
     assert.deepEqual([fresh(m, d).nodes, fresh(m, d).segments.length], [[to], 1]);
   },
+  'the model passes between the parts of the study as plain data, an edit as what it changed, its points found there too'() {
+    const m = model(), there = applied(null, structuredClone(changeOf(null, m)));
+    const o = Mo.moveNode(Mo.deleteNode(Mo.splitSegment(m, vessel, .5)[0], bend), junction, { x: 52, y: 48, z: 0 });
+    const got = applied(there, structuredClone(changeOf(m, o)));
+    assert.deepEqual(Mo.toJSON(got), Mo.toJSON(o));
+    assert.deepEqual([...Mo.nodesOf(got)], [...Mo.nodesOf(o)], 'each by its id, in their order');
+    assert.ok(!Mo.nodesOf(got).has(bend));
+    assert.equal(Mo.nodesOf(got).get(tip), Mo.nodesOf(there).get(tip), 'a point not changed the same object');
+    assert.deepEqual(Mo.toJSON(Mo.deleteNode(got, tip)), Mo.toJSON(Mo.deleteNode(o, tip)), 'and edited on from there');
+  },
 };
 
 let n = 0;
 for (const [name, fn] of Object.entries(tests)) { fn(); n++; console.log('ok', name); }
-assert.equal(n, 8);
+assert.equal(n, 9);

@@ -267,7 +267,7 @@ export function viewer3d(shell, flat) {
   const { palettes, withRow: depthRow } = depthPickers({ levels: () => flat.levels(), changed: () => depthRows() });
   const depthRows = () => { flat.rowsWith(mode3d ? depthRow : null); redraw(); };
   const stage = el("div", { id: "v3-stage", hidden: true });
-  const cv = el("canvas", { id: "v3-gl" }), hudCv = el("canvas", { id: "v3-hud" });
+  const cv = el("canvas", { id: "v3-gl" }), dark = el("div", { id: "v3-dark", hidden: true }), hudCv = el("canvas", { id: "v3-hud" });
   // whether a plain drag pans rather than turns: its row's state in the keys legend, and shift held; kept only while
   // the page is open. Shift is heard here, wherever the focus is, its row only lit by it
   let panOn = false, shiftHeld = false;
@@ -288,7 +288,7 @@ export function viewer3d(shell, flat) {
   // the ring the Edit History window hovers, over the stage: a box of the image, [x0, y0, x1, y1], at the stack's middle depth
   const ringEl = el("div", { className: "v3-ring", hidden: true });
   let /** @type {Box | null} */ ringBox = null;
-  stage.append(cv, hudCv, rulerSvg, ringEl);
+  stage.append(cv, dark, hudCv, rulerSvg, ringEl);
 
   // ---------- GL ----------
   function initGL() {
@@ -424,9 +424,13 @@ export function viewer3d(shell, flat) {
     // the size beside the box is on the page's background, in its text colour
     c.font = "11px monospace"; c.fillStyle = getComputedStyle(stage).color;
     if (!S.clip) c.fillText(um ? `${Math.round(/** @type {Volume3d} */ (vol).X * /** @type {Volume3d} */ (vol).bin * um)} µm` : `${/** @type {Volume3d} */ (vol).X * /** @type {Volume3d} */ (vol).bin} px`, (pc[1][0] + pc[5][0]) / 2 + 4, (pc[1][1] + pc[5][1]) / 2 + 14);
+    dark.hidden = !S.spot;
     if (S.spot) {
+      // the stack darkens under what is drawn over it, and the box where it stands
       const x = S.spot.x * W, y = S.spot.y * H, r = S.spot.r * H, g = c.createRadialGradient(x, y, r * 0.8, x, y, r * 1.5);
-      g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.7)"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      dark.style.background = `radial-gradient(circle at ${x}px ${y}px, rgba(0, 0, 0, 0) ${r * 0.8}px, rgba(0, 0, 0, .7) ${r * 1.5}px)`;
+      g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.7)"); c.fillStyle = g;
+      c.globalCompositeOperation = "source-atop"; c.fillRect(0, 0, W, H); c.globalCompositeOperation = "source-over";
     }
     axes(c, vp, W, H);
   }
@@ -474,7 +478,7 @@ export function viewer3d(shell, flat) {
   // ---------- turning, zooming and panning: drag turns about the screen's axes, a sideways scroll about the line of
   // sight, a drag pans while panning is on (or shift is held), as a right-drag does, wheel or pinch zooms ----------
   // on any canvas that shows the stack's camera; an armed ruler takes each press first, then grab(e), when given, may take
-  // it for that canvas's own drag by returning {move(e), up(e), cancel()}, then the study's own press listener may take it
+  // it for that canvas's own drag by returning {move(e), up(e), cancel()}, then a gesture of the study's (press), then its own press listener
   // by calling preventDefault(), as may its tool while capturesPointer(); a left press let go where it
   // began picks what pickAt found at the press (pick, and open on a double click), and a right one opens the study's menu
   // there (menuAt, req/shell/image/menu), as the 2D viewer's hooks are called (viewer2d.js)
@@ -491,6 +495,15 @@ export function viewer3d(shell, flat) {
       right = e.button === 2 ? { id: e.pointerId, at: [e.clientX, e.clientY] } : null;
       const g = pts.size ? null : rulerGrab(e, el) || grab?.(e);
       if (g) return drag(el, e, { move: g.move, drop: g.up, cancel: () => g.cancel?.() });
+      const mine = pts.size ? null : hooks.press?.(e);
+      if (mine) {
+        // the keyboard stays where it is through a gesture
+        e.preventDefault();
+        // a right one let go in place is the menu's, as any other
+        const it = hooks.pickAt?.(e) ?? null, at = right;
+        right = null;
+        return drag(el, e, { move: mine.move, cancel: mine.cancel, drop: (ev) => { if (mine.up(ev)) { if (at) flat.openMenu(ev); else click(ev, it); } } });
+      }
       if (e.defaultPrevented || hooks.capturesPointer?.()) return;
       if (e.button === 0 && !pts.size) down.set(e.pointerId, { at: [e.clientX, e.clientY], it: hooks.pickAt?.(e) ?? null }); else down.clear();
       if (!pts.size) was = { rot: S.rot, pivot: S.pivot, dist: S.dist };
@@ -502,7 +515,7 @@ export function viewer3d(shell, flat) {
       if (r?.id === e.pointerId && e.button === 2 && Math.hypot(e.clientX - r.at[0], e.clientY - r.at[1]) < CLICK_PX) flat.openMenu(e);
     });
     el.addEventListener("dblclick", (e) => {
-      if (R.armed || hooks.capturesPointer?.()) return;
+      if (R.armed || hooks.capturesPointer?.() || hooks.follows?.()) return;
       const it = hooks.pickAt?.(e);
       if (it != null) hooks.open?.(it);
     });
@@ -510,8 +523,11 @@ export function viewer3d(shell, flat) {
     function end(e) {
       const d = down.get(e.pointerId); down.delete(e.pointerId);
       pts.delete(e.pointerId); if (!pts.size) { S.dragging = false; redraw(); } last = null;
-      if (d && Math.hypot(e.clientX - d.at[0], e.clientY - d.at[1]) < CLICK_PX) hooks.pick?.(d.it);
+      if (d && Math.hypot(e.clientX - d.at[0], e.clientY - d.at[1]) < CLICK_PX) click(e, d.it);
     }
+    // a press let go where it was, on it
+    /** @param {PointerEvent} e @param {unknown} it */
+    function click(e, it) { if (!hooks.clicked?.(e)) hooks.pick?.(it); }
     function cancel() {
       if (!pts.size) return;
       pts.clear(); down.clear(); last = null;
@@ -771,7 +787,7 @@ export function viewer3d(shell, flat) {
     M, S, FIT_DIST, facing,
     // the ruler on the view: its first and last point in world coordinates, while it is drawn
     get ruler() { return R.from ? { from: [...R.from], to: [.../** @type {Vec3} */ (R.to)] } : null; },
-    get meta() { return vol ? { shape: [vol.Z, vol.Y, vol.X], um_per_px: (page.get("image")?.um || 1) * vol.bin } : null; },
+    get meta() { return vol ? { shape: [vol.Z, vol.Y, vol.X], bin: vol.bin, um_per_px: (page.get("image")?.um || 1) * vol.bin } : null; },
     get half() { return half; },
     get stage() { return stage; },
     camera, redraw, axes,

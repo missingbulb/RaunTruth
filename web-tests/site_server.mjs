@@ -3,11 +3,11 @@
 // first. The site's files are the repo's as the site serves them (repo_file.mjs), or, built: a release's folder as
 // the host serves it.
 //   const { origin, server } = await serveSite({
-//     "/web/worker.js": "",                          a body
+//     "/web/python_worker.js": "",                          a body
 //     "/web/config.js": (q, u) => body,              made as the request comes: a body, { type, headers, status,
 //                                                    body }, { file }, AS_SERVED for the site's own file, CUT for
 //                                                    a connection cut, nothing for a 404, or a promise of one
-//     "/web/answers.json": { file: answers },        a file of the test's
+//     "/web/studies.json": { file: studies },        a file of the test's
 //     "/web/answers/": { dir: answers },             each address under it, from the test's folder
 //   }, { built: SITE });
 import crypto from "node:crypto";
@@ -15,7 +15,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { repoFile, testStudyFile, TEST_STUDIES, studyDirs } from "./repo_file.mjs";
+import { repoFile, testStudyFile, TEST_STUDIES, studyDirs, studyManifest } from "./repo_file.mjs";
 import { siteHeaders } from "./site_headers.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -30,6 +30,24 @@ export const AS_SERVED = Symbol("the site's own file"), CUT = Symbol("the connec
 // As the host serves a release: /<name> is <name>.html, a folder its index.html, a folder's address with no slash
 // redirected to it with one and a file's with one to it without, the headers _headers names added; and a study's
 // address in the app the app's page, as repo_file.mjs serves the repo's, the tests' own studies beside the release's.
+// The studies' Python modules in the repo, as the build's list of the site's files names them, each by its path from the
+// app with its SHA-256: the page finds a study's modules by that list.
+const listed = (file, id, dir) => ({ path: `../studies/${id}/${path.relative(dir, file).split(path.sep).join("/")}`, sha256: crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex") });
+const unbuiltList = () => ({ files: studyDirs(REPO).flatMap(({ id, dir }) => (studyManifest(dir).python?.paths ?? []).flatMap((folder) =>
+  fs.readdirSync(path.join(dir, folder)).filter((f) => f.endsWith(".py")).map((f) => listed(path.join(dir, folder, f), id, dir)))) });
+// A repo not built has no release for the service worker to keep: it asks for its list under an address there is
+// nothing at.
+const LIST = '"offline.json"', NO_RELEASE = '"no-release.json"';
+function unbuilt(u) {
+  if (u === "/web/offline.json") return { body: JSON.stringify(unbuiltList()) };
+  const file = repoFile(REPO, u);
+  if (u !== "/web/sw.js") return { file, headers: {} };
+  const worker = fs.readFileSync(file, "utf8");
+  if (!worker.includes(LIST)) throw new Error(`${file} asks for no ${LIST}`);
+  // allowed to serve the app's own address, as the release's _headers says
+  return { body: worker.replace(LIST, NO_RELEASE), headers: { "Service-Worker-Allowed": "/web" } };
+}
+
 // The release's offline list, with the files of the tests' own studies it serves beside the release's, as the build
 // lists a study's: each by its path from the app, with its SHA-256.
 export function releasedList(site) {
@@ -37,7 +55,7 @@ export function releasedList(site) {
   const tests = path.join(REPO, TEST_STUDIES);
   const own = studyDirs(REPO).filter((s) => s.dir.startsWith(tests + path.sep)).flatMap(({ id, dir }) =>
     fs.readdirSync(dir, { recursive: true }).map((f) => path.join(dir, f)).filter((file) => fs.statSync(file).isFile())
-      .map((file) => ({ path: `../studies/${id}/${path.relative(dir, file).split(path.sep).join("/")}`, sha256: crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex") })));
+      .map((file) => listed(file, id, dir)));
   list.files = [...list.files, ...own];
   list.files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   return list;
@@ -72,7 +90,7 @@ const kept = (f) => {
 
 export async function serveSite(answers = {}, { built } = {}) {
   const under = Object.keys(answers).filter((a) => a.endsWith("/")).sort((a, b) => b.length - a.length);
-  const resolve = built ? released(built) : (u) => ({ file: repoFile(REPO, u), headers: {} });
+  const resolve = built ? released(built) : unbuilt;
   const resolved = new Map();
   const own = (u, search) => {
     const k = u + search;

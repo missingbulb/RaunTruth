@@ -7,16 +7,16 @@
 // its stage as a bordered label and no tick, marks the one on show for assistive tech, finds one by search, and swaps studies in place: no reload, the open image unloaded, the
 // leaving study's panels and listeners gone, back and forward too; and that the tab's icon is the study's own, or
 // the app's for a study naming none (req/shell/site/icons).
-// Then the same with the real worker (web/worker.js), Pyodide served from the copy installed beside the
+// Then the same with the real worker (web/python_worker.js), Pyodide served from the copy installed beside the
 // tests, since TestStudy needs none of its packages: Python not started until Count, then handed the file's own
 // bytes, and a channel hidden changing nothing it counts (req/shell/python/on-run, req/shell/python/file-bytes). Prints what it saw; exits 1 on a failure, 2 when it
 // cannot run.
 //   node web-tests/study_page_driver.mjs ANSWERS IMAGE.png STUDIES
 // How it works: on Chromium a DevTools session counts the listeners on the shell's own objects, an init script wraps the
-// Worker to record the bytes the page hands it, and the page's work is read through the shell's test surface; the rest
+// page's end of the sandbox's channel to record the bytes the page hands it, and the page's work is read through the shell's test surface; the rest
 // arranges, acts and reads through the world.
-import { fromScratch, unsettled, held as holding, expecting, NETWORK_GONE, world, orMissed, idle, look, act } from "./world.mjs";
-import { EARLY } from "./early_messages.mjs";
+import { fromScratch, unsettled, held as holding, expecting, NETWORK_GONE, world, orMissed, idle, look, act, panel, until } from "./world.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
@@ -44,24 +44,21 @@ const slow = {};
 // what the switcher offers a visitor signed in, whose Google can read every study's root (shell/study/members): the build's list
 const offered = JSON.parse(fs.readFileSync(studies, "utf8")), titles = offered.map((m) => m.title).sort((a, b) => a.localeCompare(b));
 
-// answers every request the way web/worker.js does with TestStudy's Python, from answers.json
+// answers every request the way web/python_worker.js does with TestStudy's Python, from answers.json
 const STAND_IN = `
-const A = await (await fetch("answers.json")).json();
+const A = ${fs.readFileSync(answers, "utf8")};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-const first = new URL(location.href).searchParams.get("study");
-if (A.ready[first]) postMessage({ type: "ready", info: A.ready[first] });
+if (A.ready[STUDY]) postMessage({ type: "ready", info: A.ready[STUDY] });
 onmessage = ({ data: m }) => {
-  if (m.type === "study") postMessage({ type: "ready", info: A.ready[m.id] });
-  else if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images }, [images.buffer]); }
-  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
+  if (m.type === "open") postMessage({ type: "held" });
+  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b }); }
 };`;
-const MODULE = "/studies/teststudy/web/teststudy.js", CHOSEN = "/studies/viewer/study.json";
+const MODULE = "/studies/teststudy/web/logic.js", CHOSEN = "/studies/viewer/study.json";
 const slowly = async (q, u) => { if (slow[u]) await slow[u].hold(); return AS_SERVED; };
 const { origin, server } = await serveSite({
-  "/web/worker.js": () => (stub ? EARLY + STAND_IN : AS_SERVED),
+  "/web/python_worker.js": () => (stub ? pythonStandIn(STAND_IN) : AS_SERVED),
   // the build's list of vendored wheels, which TestStudy needs none of
   "/web/vendor/wheels.json": "[]",
-  "/web/answers.json": { file: answers },
   "/web/studies.json": { file: studies },
   [MODULE]: slowly,
   [CHOSEN]: slowly,
@@ -161,8 +158,8 @@ try {
   if (base.join() !== "80,60") problems.push(`the viewer drew ${base} for an 80 x 60 image`);
   const opened = await look(page, () => [...document.querySelectorAll("#channels label")].map((l) => l.textContent).join());
   if (opened !== "Grey") problems.push("the opened image's channels are not the study's: " + opened);
-  await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
-  const result = await look(page, () => [document.querySelector("#fx-result").textContent, !!document.querySelector('#overlay g[data-layer="fx"] #fx-mask')]);
+  await until(panel(page, "tasks"), () => /pixels/.test(document.querySelector("#fx-result").textContent));
+  const result = [await panel(page, "tasks").textContent("#fx-result"), await look(page, () => !!document.querySelector('canvas[data-layer="study:counted"]'))];
   console.log(result[0]);
   if (result[0] !== "400 pixels above the threshold" || !result[1]) problems.push("the call's answer did not reach the study, or its layer was not drawn");
   // req/shell/summary/download: the study's summary, handed to the shell as data, saved as the shell's one CSV
@@ -184,6 +181,8 @@ try {
   const cdp = ENGINE === "chromium" ? await ctx.newCDPSession(page) : null;
   const listeners = async () => {
     if (!cdp) return null;
+    // a study still coming in has added only some of its own
+    await idle(page);
     let n = 0;
     for (const expression of ["document", "window", "document.querySelector('#scroller')", "document.querySelector('#overlay')"]) {
       const { result } = await cdp.send("Runtime.evaluate", { expression });
@@ -195,7 +194,7 @@ try {
     stayed: !!window.stayed, path: location.pathname, title: document.title, h1: document.querySelector("#title").textContent,
     image: !document.querySelector("#stage").hidden && [document.querySelector("#base").width, document.querySelector("#base").height].join(),
     file: document.querySelector("#file-name").textContent, unload: !document.querySelector("#unload").hidden,
-    loaded: !!shellForTests.steps.find((p) => p.name === "Load image")?.done, teststudy: !!document.querySelector("#fx-result"),
+    loaded: !!shellForTests.steps.find((p) => p.name === "Load image")?.done, teststudy: !!document.querySelector("#tasks-panel iframe"),
     css: [...document.querySelectorAll("link[rel=stylesheet]")].map((l) => l.getAttribute("href")).filter((h) => h.includes("studies/")),
     channels: [...document.querySelectorAll("#channels label")].map((l) => l.textContent).join(),
     noHelp: !document.querySelector("#channels .help"), icon: document.querySelector("#favicon").href,
@@ -268,8 +267,8 @@ try {
     await page.click("#study-menu summary");
     await page.click("#study-list a >> text=Image Viewer");
     await page.waitForFunction(() => /^Error/.test(document.querySelector("#status").textContent));
-    await orMissed(page.waitForFunction(() => document.title === "TestStudy" && !!document.querySelector("#fx-result")));
-    const failed = await look(page, () => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, teststudy: !!document.querySelector("#fx-result"), status: document.querySelector("#status").textContent }));
+    await orMissed(page.waitForFunction(() => document.title === "TestStudy" && !!document.querySelector("#tasks-panel iframe")));
+    const failed = await look(page, () => ({ title: document.title, path: location.pathname, head: document.querySelector("#title").textContent, teststudy: !!document.querySelector("#tasks-panel iframe"), status: document.querySelector("#status").textContent }));
     console.log("a study chosen offline: " + JSON.stringify(failed));
     if (failed.path !== "/web/teststudy" || failed.title !== "TestStudy" || failed.head !== "TestStudy" || !failed.teststudy) problems.push("a study that could not come in left the page in neither study: " + JSON.stringify(failed));
   });
@@ -297,7 +296,7 @@ try {
   await slow[CHOSEN].asked;
   slow[CHOSEN].release();
   const swapped = await orMissed(early.waitForFunction(() => document.title === "Image Viewer" && document.querySelector("#busy").hidden && document.querySelector("#status").textContent === "Ready. Load an image."));
-  const chosen = await look(early, () => ({ title: document.title, path: location.pathname, teststudy: !!document.querySelector("#fx-result"),
+  const chosen = await look(early, () => ({ title: document.title, path: location.pathname, teststudy: !!document.querySelector("#tasks-panel iframe"),
     errors: window.statuses.filter((t) => /^Error/.test(t)) }));
   console.log("chosen while another came in: " + JSON.stringify(chosen));
   if (!swapped || chosen.path !== "/web/" || chosen.teststudy) problems.push("a study chosen while another was coming in is not the one on show, alone: " + JSON.stringify(chosen));
@@ -310,14 +309,19 @@ try {
   stub = false;
   const python = w.device().signedInAs(tester).keepsPython(), real = await python.context();
   real.on("weberror", (e) => { if (!cutShort(e.error())) problems.push("page error: " + e.error().message); });
-  // each worker the page starts, and the bytes each open hands it, copied before they are transferred
+  // each Python the page starts and ends, by its frame, and the bytes each open hands it, copied before they are transferred
   await real.addInitScript(() => {
     window.__workers = 0; window.__ended = 0; window.__held = [];
-    const Base = window.Worker;
-    window.Worker = class extends Base {
-      constructor(...a) { super(...a); window.__workers++; }
-      postMessage(m, t) { if (m?.type === "open") window.__held.push(Array.from(new Uint8Array(m.bytes))); return super.postMessage(m, t); }
-      terminate() { window.__ended++; return super.terminate(); }
+    const post = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function (m, t) {
+      const { t: kind, p } = m ?? {};
+      if (kind === "python.start") {
+        window.__workers++;
+        const frame = [...document.querySelectorAll("iframe")].at(-1);
+        new MutationObserver((_, seen) => { if (!frame.isConnected) { window.__ended++; seen.disconnect(); } }).observe(document.body, { childList: true, subtree: true });
+      }
+      if (kind === "python.piece") { if (!p.at) window.__held.push([]); window.__held.at(-1).push(...p.piece); }
+      return post.call(this, m, t);
     };
   });
   const live = await python.visits("/web/index.html?study=teststudy", { until: "none" });
@@ -329,8 +333,8 @@ try {
   await live.waitForFunction(() => !document.querySelector("#run").disabled);
   if (await look(live, () => window.__workers) !== 0) problems.push("Python started before the first run");
   await fromScratch(live, "#run", { edit: false });
-  await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
-  const said = await live.textContent("#fx-result");
+  await until(panel(live, "tasks"), () => /pixels/.test(document.querySelector("#fx-result").textContent));
+  const said = await panel(live, "tasks").textContent("#fx-result");
   console.log("real worker: " + said);
   if (said !== "400 pixels above the threshold") problems.push("the real worker answered " + said);
   const held = await look(live, () => window.__held), file = [...fs.readFileSync(image)];
@@ -340,8 +344,8 @@ try {
   await live.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
   await live.$eval("#show-0", (b) => b.click());
   await fromScratch(live, "#run", { edit: false });
-  await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
-  const hidden = await live.textContent("#fx-result");
+  await until(panel(live, "tasks"), () => /pixels/.test(document.querySelector("#fx-result").textContent));
+  const hidden = await panel(live, "tasks").textContent("#fx-result");
   if (hidden !== said) problems.push("with its channel hidden the real worker answered " + hidden);
   // the study opens afresh on the image as the analysis is unloaded, so the file is handed again, but Python is not started again
   if (await look(live, () => window.__workers) !== 1) problems.push("a second Count started Python again");
@@ -354,8 +358,8 @@ try {
   await live.click("#annotate-clear");
   await live.waitForFunction(() => window.shellForTests.page.get("analysis") === "none");
   await fromScratch(live, "#run", { edit: false });
-  await live.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent));
-  const again = await live.textContent("#fx-result");
+  await until(panel(live, "tasks"), () => /pixels/.test(document.querySelector("#fx-result").textContent));
+  const again = await panel(live, "tasks").textContent("#fx-result");
   await orMissed(live.waitForFunction(() => window.__ended === 2, null, { timeout: STEP }));
   const afterUnload = await look(live, (b) => [window.__workers, window.__ended, window.__held.length - b].join(), heldBase);
   if (again !== said || afterUnload !== "2,2,1")

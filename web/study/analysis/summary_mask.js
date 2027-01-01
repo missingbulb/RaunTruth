@@ -7,6 +7,7 @@
 // and its area of interest, which the summary starts from; a mask of the viewer's own in its place is warned of.
 import { svgEl } from "../../base/svg.js";
 import { redraw } from "../../base/redrawn.js";
+import { inPolygon, isCounted } from "../../models/masked.js";
 /** @import { PageImage, StudyManifest, StudyViewer } from "../study_contract.js" */
 /** @import { Query } from "../../shell/page.js" */
 /** @import { drag as dragFn } from "../../base/drag.js" */
@@ -15,25 +16,6 @@ import { redraw } from "../../base/redrawn.js";
 /** @typedef {StudyViewer["three"]} MaskThree */
 /** @typedef {{pts: Point[] | null, was?: {rot: unknown, held: boolean}, done?: ((pts: Point[]) => void) | null}} Lasso */
 /** @typedef {"damaged" | "interest"} AreaKind */
-
-// whether x, y lies inside one polygon: a ray from it crosses the border an odd number of times
-/**
- * @param {readonly (readonly [number, number])[]} poly
- * @param {number} x
- * @param {number} y
- * @returns {boolean}
- */
-export function inPolygon(poly, x, y) {
-  let k = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i], [xj, yj] = poly[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) k = !k;
-  }
-  return k;
-}
-// whether x, y lies inside the mask, the areas combined by exclusive or; everywhere is inside no mask
-/** @type {(mask: readonly (readonly (readonly [number, number])[])[], x: number, y: number) => boolean} */
-export const insideMask = (mask, x, y) => !mask.length || mask.reduce((k, p) => k !== inPolygon(p, x, y), false);
 
 // whether any two areas overlap or one holds another: only then is the inside tinted, to show the holes
 /** @param {Point[][]} mask */
@@ -52,6 +34,9 @@ function complex(mask) {
   }
   return false;
 }
+
+// what the key of each of a study's masks begins with, its image's name after it
+const startOf = (/** @type {string} */ study) => `${study}-mask-v1:`;
 
 // $: the page's lookup; viewer(): the viewer on show; image(): the image open ({W, H, Z}); study(): its study.json;
 // shows(): whether the summary shows now; drag, readJSON and writeJSON: the shell's
@@ -222,7 +207,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
       polygons: () => mask.map((p) => p.map((q) => [...q])),
       // inside the mask and in no damaged area (req/shell/data/damaged)
       /** @type {(x: number, y: number) => boolean} */
-      inside: (x, y) => insideMask(mask, x, y) && !owned.damaged.some((p) => inPolygon(p, x, y)),
+      inside: (x, y) => isCounted({ areas: mask, damaged: owned.damaged }, x, y),
       // the study's damaged areas of the image open
       /** @type {() => Point[][]} */
       damaged: () => owned.damaged.map((p) => p.map((q) => [...q])),
@@ -235,7 +220,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
     // an image opened: its own mask, as this device kept it for this study
     opened() {
       end(); owned = { damaged: [], interest: [] };
-      key = offered() && fileName() ? `${/** @type {StudyManifest} */ (study()).id}-mask-v1:${fileName()}` : null;
+      key = offered() && fileName() ? startOf(/** @type {StudyManifest} */ (study()).id) + fileName() : null;
       const own = key ? readJSON(key, null) : null;
       mine = Array.isArray(own); mask = mine ? /** @type {Point[][]} */ (own) : []; changed();
     },
@@ -261,6 +246,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
     // the study left, or the summary came or went
     left() { end(); key = null; mask = []; mine = false; owned = { damaged: [], interest: [] }; controls(); viewer()?.overlay?.querySelector('g[data-layer="study-areas"]')?.remove(); over3d?.remove(); over3d = null; },
     redraw: () => { controls(); draw(); },
+    startOf,
     // a stored key that is a summary mask: the study it is kept for and the image's name, else null
     /** @param {string} k */
     keyOf(k) { const m = /^([a-z0-9-]+)-mask-v1:(.*)$/.exec(k); return m && { study: m[1], image: m[2] }; },

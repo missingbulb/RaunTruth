@@ -12,8 +12,8 @@
 // How it works: an init script watches the four numbers with MutationObservers (rolled, flashed), Playwright's clock is
 // installed to move past the page's timers, the stand-in worker reports memory and work as it goes, and the page's heap,
 // storage and work are set in the page to make the bar's numbers move; the rest arranges, acts and reads through the world.
-import { fromScratch, expecting, NETWORK_GONE, mustHold, orMissed, idle, world, stillAt as atRest, hasten, look } from "./world.mjs";
-import { EARLY } from "./early_messages.mjs";
+import { fromScratch, expecting, NETWORK_GONE, mustHold, orMissed, idle, world, stillAt as atRest, hasten, look, panel, until } from "./world.mjs";
+import { pythonStandIn, WORK_TOLD_WHEN_DONE } from "./python_stand_in.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
@@ -29,8 +29,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MB = 2 ** 20;
 const BIG = 6 * MB; // a download fast enough to flash the network
 
-// TestStudy's answers, each saying how much memory Python holds and how long it has worked as the real worker
-// does; memory: what Python holds in use after a collection. A count takes `working` ms, said as Python's working time
+// TestStudy's answers, each saying how much memory Python holds as the real worker does; memory: what Python holds in use after a collection. A count takes `working` ms, said as Python's working time
 // once it is done, so the CPU rises in one step, and grows Python's memory by 10 MB; the stand-in itself only waits, its
 // messages answered in turn. Where the CPU's flash is checked it works
 // FLASHED ms, longer than the page's reading looks back and a second more, so the reading before the rise holds none of
@@ -38,27 +37,25 @@ const BIG = 6 * MB; // a download fast enough to flash the network
 const WORK = 1500, FLASHED = 4000;
 let working = WORK;
 const standIn = (ms) => `
-const A = await (await fetch("answers.json")).json();
+const A = ${fs.readFileSync(answers, "utf8")};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-let ms = 0, heap = ${60 * MB};
-const mem = () => ({ heap, files: ${20 * MB}, busy: { ms, since: null } });
-const work = async (n) => { postMessage({ type: "progress", text: "Counting…", ...mem() }); await new Promise((ok) => setTimeout(ok, n)); ms += n; heap += ${10 * MB}; }; // waits on purpose (no event): the time Python takes to count
-const first = new URL(location.href).searchParams.get("study");
-if (A.ready[first]) postMessage({ type: "ready", info: A.ready[first], ...mem() });
+let heap = ${60 * MB};
+const mem = () => ({ heap, files: ${20 * MB} });
+const work = async (n) => { await new Promise((ok) => setTimeout(ok, n)); heap += ${10 * MB}; }; // waits on purpose (no event): the time Python takes to count
+if (A.ready[STUDY]) postMessage({ type: "ready", info: A.ready[STUDY], ...mem() });
 let answered = Promise.resolve();
 onmessage = ({ data: m }) => { answered = answered.then(async () => {
-  if (m.type === "study") postMessage({ type: "ready", info: A.ready[m.id], ...mem() });
-  else if (m.type === "open") { const images = bytes(A.images); postMessage({ type: "opened", meta: A.opened, images, ...mem() }, [images.buffer]); }
-  else if (m.type === "call") { await work(${ms}); const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo, ...mem() }, [b.buffer]); }
+  if (m.type === "open") postMessage({ type: "held", ...mem() });
+  else if (m.type === "call") { await work(${ms}); const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, ...mem() }); }
 }); };`;
 let stage = null; // TestStudy's stage as served; null: as committed
 const bytes = (n) => ({ type: "application/octet-stream", headers: { "cache-control": "no-store" }, body: Buffer.alloc(n) });
 const { origin, server } = await serveSite({
-  "/web/worker.js": () => EARLY + standIn(working),
+  "/web/python_worker.js": () => pythonStandIn(standIn(working)),
+  ...WORK_TOLD_WHEN_DONE,
   "/some/": (q, u) => bytes(Number(u.slice(6)) * 1024),
   "/big": () => bytes(BIG),
   "/web/vendor/wheels.json": "[]",
-  "/web/answers.json": { file: answers },
 });
 
 const browser = await launch(pw), w = world(browser, origin);
@@ -148,7 +145,7 @@ const tabIs = async (page, tab) => {
 };
 const loadImage = async (page) => { await page.setInputFiles("#file", image); await page.waitForFunction(() => !!window.shellForTests?.page.get("image") && document.querySelector("#busy").hidden && document.querySelector("#run")?.disabled === false); };
 // Start, and Run in its dialog: the study's Count runs
-const count = async (page) => { await fromScratch(page, "#run"); await page.waitForFunction(() => /pixels/.test(document.querySelector("#fx-result").textContent)); };
+const count = async (page) => { await fromScratch(page, "#run"); await until(panel(page, "tasks"), () => /pixels/.test(document.querySelector("#fx-result").textContent)); };
 
 // ---- a Develop study: Load image, its Count, Save; the resources block always open, as it was before it could fold ----
 {
@@ -171,20 +168,19 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await shines(page, ["#load-main"]);
   await shot(page, "1-start");
   // req/shell/waiting/visible: the waiting overlay's big spinner shows while Python loads or works, and gives way
-  // to the sweeping light over an image (scan) or to the image painting in (peek)
+  // to the sweeping light over an image (scan)
   const looks = await look(page, () => {
     const b = document.querySelector("#busy"), s = b.querySelector(".spin.big"), was = b.hidden, seen = {};
     b.hidden = false;
-    for (const look of ["", "scan", "peek"]) {
-      b.classList.remove("scan", "peek"); if (look) b.classList.add(look);
+    for (const look of ["", "scan"]) {
+      b.classList.remove("scan"); if (look) b.classList.add(look);
       seen[look || "plain"] = { spinner: getComputedStyle(s).display !== "none" && getComputedStyle(s).visibility === "visible", light: getComputedStyle(b.querySelector("#scan-light")).display !== "none" };
     }
-    b.classList.remove("scan", "peek"); b.hidden = was;
+    b.classList.remove("scan"); b.hidden = was;
     return seen;
   });
   await mustHold(looks.plain.spinner && !looks.plain.light, "waiting shows the big spinner", looks.plain);
   await mustHold(!looks.scan.spinner && looks.scan.light, "work over an image shows the sweeping light, not the spinner", looks.scan);
-  await mustHold(!looks.peek.spinner && !looks.peek.light, "an image painting in shows neither", looks.peek);
   // a held button keeps its own small spinner wherever it sits
   const held = await look(page, () => {
     const t = document.createElement("button"); t.className = "working"; t.disabled = true; t.textContent = "x"; document.body.append(t);
@@ -257,38 +253,39 @@ const count = async (page) => { await fromScratch(page, "#run"); await page.wait
   await mustHold(!(await look(page, () => document.querySelector("#sb-cpu").classList.contains("spike"))), "and the flash fades after a few seconds");
   await shines(page, ["#gt-submit"]);
   // the tasks in the shell's list (req/shell/ground-truth/tasks): a row each, a bar part each, Submit last
-  const list = async () => look(page, () => {
-    const rows = [...document.querySelectorAll("#gt-tasks > li:not([data-task=edits])")], part = document.querySelector('#gt-bar > span[data-task="check"]'), s = document.querySelector("#gt-submit");
+  const ticked = panel(page, "tasks");
+  const list = async () => look(page, (own) => {
+    const rows = [...document.querySelectorAll("#gt-tasks > li[data-task]:not([data-task=edits])")], part = document.querySelector('#gt-bar > span[data-task="check"]'), s = document.querySelector("#gt-submit");
     return { rows: rows.map((li) => (li.querySelector(".t") || li.querySelector("#gt-submit")).textContent.trim()), last: rows.at(-1).contains(s),
       open: rows[0].classList.contains("now"), done: rows[0].classList.contains("done"), tick: getComputedStyle(rows[0].querySelector(".tick")).display !== "none",
-      body: !!document.querySelector("#fx-done").offsetParent && rows[0].querySelector(".task-body").contains(document.querySelector("#fx-done")),
+      body: own && document.querySelector("#tasks-panel").getBoundingClientRect().top >= rows[0].getBoundingClientRect().bottom - 1,
       filled: +part.style.getPropertyValue("--done"), submit: !s.disabled, state: s.dataset.state || "" };
-  });
+  }, await ticked.isVisible("#fx-done"));
   const l0 = await list();
   await mustHold(l0.rows[0] === "0/1 Count checked" && l0.rows.at(-1) === "Update Common Model" && l0.last && l0.submit && l0.state === "todo",
     "the study's first task is a row, 0 of 1 done, and Upload, on, is the last", l0);
   await mustHold(l0.open, "annotating, the study's task is open (req/shell/ground-truth/tagging)", l0);
   const lt = await list();
   await mustHold(lt.open && lt.body && !lt.done && !lt.tick && lt.filled === 0, "the open task holds what the study puts under it, its bar part empty", lt);
-  await page.check("#fx-done");
+  await panel(page, "tasks").check("#fx-done");
   const l1 = await list();
   await mustHold(l1.rows[0] === "1/1 Count checked" && l1.done && l1.tick && !l1.open && l1.filled === 1 && l1.state === "done",
     "a done task counts, gets its check, fills its bar part, and Submit says the ground truth is done", l1);
   // done, the task stays as one ticked line, its tools folded away, and the tick takes it back (owner, 2026-11-26)
   await atRest(page, '#gt-tasks > li[data-task="check"] .task-body');
+  const tools = await ticked.isVisible("#fx-marks-tools") || await ticked.isVisible("#fx-done");
   const line = await look(page, () => {
     const li = document.querySelector('#gt-tasks > li[data-task="check"]'), tick = li.querySelector(".tick");
-    return { shown: li.checkVisibility(), tools: document.querySelector("#fx-marks-tools").checkVisibility() || document.querySelector("#fx-done").checkVisibility(),
-      ticked: tick.getAttribute("role") === "checkbox" && tick.getAttribute("aria-checked") === "true" && tick.checkVisibility(), words: li.querySelector(".t").textContent.trim() };
+    return { shown: li.checkVisibility(), ticked: tick.getAttribute("role") === "checkbox" && tick.getAttribute("aria-checked") === "true" && tick.checkVisibility(), words: li.querySelector(".t").textContent.trim() };
   });
-  await mustHold(line.shown && !line.tools && line.ticked && line.words === "1/1 Count checked", "a done task stays as one ticked line, its tools folded away", line);
+  await mustHold(line.shown && !tools && line.ticked && line.words === "1/1 Count checked", "a done task stays as one ticked line, its tools folded away", { ...line, tools });
   await page.click('#gt-tasks > li[data-task="check"] .tick');
-  await mustHold(await look(page, () => !window.teststudy.model().checked), "the tick unticks the study's own check");
+  await mustHold(await look(page, () => !window.shellForTests?.watched?.get().model?.checked), "the tick unticks the study's own check");
   const back = await list();
-  await mustHold(back.open && !back.done && back.body && await look(page, () => !document.querySelector("#fx-done").checked && document.querySelector("#fx-done").checkVisibility()),
+  await mustHold(back.open && !back.done && back.body && !await ticked.isChecked("#fx-done") && await ticked.isVisible("#fx-done"),
     "its tick pressed, the task is open again and not done, the study's own check unticked", back);
-  await page.check("#fx-done");
-  await mustHold(await look(page, () => window.teststudy.model().checked), "the study's own check ticked");
+  await panel(page, "tasks").check("#fx-done");
+  await mustHold(await look(page, () => window.shellForTests?.watched?.get().model?.checked), "the study's own check ticked");
   await shot(page, "2-submit");
   await page.click("#gt-submit");
   await mustHold(await look(page, () => document.querySelector("#gt-dlg").open), "Upload opens its dialog");

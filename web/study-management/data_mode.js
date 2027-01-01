@@ -12,7 +12,7 @@ import { refusalKnown, refusalOf } from "../storage/outcomes.js";
 import { refuse, reapply, rebuild } from "../formats/save_policy.js";
 import { makePreview, buildPreviews } from "./previews_writer.js";
 import { writeTiff } from "../formats/tiff_file.js";
-import { openImage, inOrder } from "../formats/image_open.js";
+import { openImage } from "../formats/image_open.js";
 import { CONNECTION } from "../base/connection.js";
 import { asLoaded } from "../base/as_loaded.js";
 import { holdOwns } from "../base/connection.js";
@@ -37,7 +37,6 @@ import { parseModel } from "../models/model_file.js";
 /** @import { TagKind } from "../formats/tags.js" */
 /** @import { SummaryEntry, SummaryFile, StudyRead } from "./model_summary.js" */
 /** @import { MadePreview } from "./previews_writer.js" */
-/** @import { OpenedImage } from "../formats/image_open.js" */
 /** @import { PreviewEntry, PreviewPage, Previews } from "../storage/previews.js" */
 /** @import { StoreItem, Access } from "../storage/store_contract.js" */
 /** @import { StudyTags, ImageRecord, IndexImage, BuiltIndex, StudyIndex, StudySettings, SettingsDoc, Spacing, Written } from "../storage/study_root.js" */
@@ -117,24 +116,6 @@ export function previewTiff(e, pages) {
     description: `ImageJ=1.11a\nimages=${Z * C}\nchannels=${C}\nslices=${Z}\nhyperstack=true\nmode=composite\n${spacing ? `spacing=${spacing}\nunit=micron\n` : ""}` }).buffer;
 }
 
-// the rule that puts an image's channels in a study's order (req/shell/image/open), from its page module's channel display; null
-// for a study with none, or whose rule could not be loaded
-/**
- * @param {string} base the study's folder, its page module's URL relative to it
- * @param {string | undefined} page
- * @returns {Promise<((im: OpenedImage) => number[] | null | undefined) | null>}
- */
-export async function studyOrder(base, page) {
-  if (!page) return null;
-  try {
-    const part = (await import(new URL(page, base).href)).parts?.["channel-display"];
-    return (await part?.mount?.())?.order || null;
-  } catch (e) {
-    console.warn("the study's channel order could not be loaded:", e);
-    return null;
-  }
-}
-
 // ctx: what the shell lends it, named below where it is used
 /** @param {DataContext} ctx */
 export function dataMode(ctx) {
@@ -184,8 +165,8 @@ export function dataMode(ctx) {
   let early = new Map();
   // what the list shows: the chip, and what was said of the images selected
   let /** @type {Chip} */ chip = "all", /** @type {(Said & { ids: string }) | null} */ imageSays = null;
-  // the study's reading of a model, once its module is loaded: undefined before, null for a study giving none
-  /** @type {StudyRead | null | undefined} */
+  // the study's reading of a model, asked for at the first: undefined before, null for a study giving none
+  /** @type {Promise<StudyRead | null> | undefined} */
   let reading;
   const on = () => root.dataset.mode === "data";
   // whether the stage still lets the owner change the study's data (req/shell/study/stage): closed in Review and Public, where every
@@ -584,9 +565,6 @@ export function dataMode(ctx) {
     if (!f) return null;
     return asked && asked.id === f.id && asked.check === checkOf(f) ? asked.read : run(() => ctx.folderPreviews(n, f));
   };
-  // the study's channel order, loaded once per study
-  let /** @type {ReturnType<typeof studyOrder> | null} */ order = null;
-  const channelOrder = () => (order ||= studyOrder(new URL(`../studies/${/** @type {SetupStudy} */ (manifest).id}/`, location.href).href, /** @type {SetupStudy} */ (manifest).page));
   // a TIFF's picture from the previews file, a photo's the store's own
   /** @param {Previews | null} pv @param {FolderFile} f @returns {Promise<string | null>} */
   function pictureOf(pv, f) {
@@ -838,7 +816,7 @@ export function dataMode(ctx) {
               || await remote.file(s.f.id, s.f.name).settle("data.preview-image", {
                 ok: ({ value }) => value,
                 missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
-            const im = inOrder(await openImage(got.bytes, /** @type {SetupStudy} */ (manifest).view || {}), await channelOrder());
+            const im = await openImage(got.bytes, /** @type {SetupStudy} */ (manifest).view || {});
             const sha256 = await ctx.sha256(storedPart(got.bytes));
             learnSha(s.f, sha256);
             made.push({ name: s.f.name, sha256, ...makePreview(im) });
@@ -910,7 +888,7 @@ export function dataMode(ctx) {
     if (!ours) { tell(`This folder's model summary, ${SUMMARY}, was not made by this page, so the page leaves it alone. Delete it in ${remote.label} to let the page make and update it.`, true); return false; }
     // those this visit read or wrote, from which wanted was worked out
     const entries = { ...summaries.get(n.id) };
-    if (reading === undefined) reading = await studyReading(manifest);
+    const read = await (reading ??= studyReading(manifest));
     const measures = (/** @type {SetupStudy} */ (manifest).results?.measures || []).filter((m) => m?.key && m.title && (m.path || Array.isArray(m.count)));
     for (const id of wanted.orphans) delete entries[id];
     for (const [k, s2] of wanted.read.entries()) {
@@ -921,7 +899,7 @@ export function dataMode(ctx) {
         missing: ({ error }) => { throw error; }, denied: ({ error }) => { throw error; }, unknown: ({ error }) => { throw error; } });
       const text = new TextDecoder().decode(got.bytes);
       try {
-        entries[s2.f.id] = await entryOf({ text, modified: s2.model.modified, measures, read: reading });
+        entries[s2.f.id] = await entryOf({ text, modified: s2.model.modified, measures, read });
         // the model says which image it was made on, the one there now unless that changed since
         if ((s2.f.modified ?? "") <= (s2.model.modified ?? "")) learnSha(s2.f, parseModel(text)?.image?.sha256);
       }
@@ -972,7 +950,8 @@ export function dataMode(ctx) {
     mount(m) {
       // the same study again, for the same person (Unload): the mode and the list stay as they were
       if (manifest && m.id === manifest.id && account.email() === who) { manifest = m; return; }
-      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null; reading = undefined; order = null;
+      epoch++; manifest = m; who = account.email(); nodes = new Map(); folderNames = new Map(); loaded = null;
+      reading?.then((read) => read?.leave?.()); reading = undefined;
       previews = new Map(); early = new Map(); summaries = new Map(); says = new Map(); pressing = new Set(); catching = new Map(); imageSays = null; chip = "all"; requestedIds = new Set();
       rowsById = new Map(); listedIds = []; batch.leave(); detail.clear(); tags.clear();
       showFrozen();

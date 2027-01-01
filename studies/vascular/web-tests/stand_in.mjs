@@ -6,10 +6,12 @@
 // for (atStage). A study kit (tests-aaa-or-explained): its drivers arrange through vascularWorld, built on world.mjs's
 // testWorld, and read the page's model, tasks and summary through its inspectors.
 import { writeTiff } from "../../../web/formats/tiff_file.js";
-import { testWorld } from "../../../web-tests/world.mjs";
-import { EARLY } from "../../../web-tests/early_messages.mjs";
+import { frames, idle, testWorld, untilHeard } from "../../../web-tests/world.mjs";
+import { LOAD } from "../../../web-tests/deadlines.mjs";
+import { pythonStandIn } from "../../../web-tests/python_stand_in.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
 import { siteOf } from "../../../web-tests/harness.mjs";
+import { modelNow, summaryNow, tasksNow } from "./on_page.mjs";
 
 export const ALGORITHMS = [
   { key: "v5", default: true, name: "v5-no-short-islands", title: "island-free", icon: "🏝️", about: "- Start from the dead-end check's network\n- Drop every vessel shorter than 45 µm\n  - that touches no junction at either end" },
@@ -36,8 +38,7 @@ const standIn = (model) => `
 const MODEL = ${JSON.stringify(model)}, info = {}, ALGORITHMS = ${JSON.stringify(ALGORITHMS)};
 postMessage({ type: "ready", info });
 onmessage = ({ data: m }) => {
-  if (m.type === "study") postMessage({ type: "ready", info });
-  else if (m.type === "open") postMessage({ type: "held" });
+  if (m.type === "open") postMessage({ type: "held" });
   else if (m.type === "call" && m.action === "run")
     postMessage({ type: "result", action: "run", meta: { ...MODEL, algorithm: ALGORITHMS.find((a) => a.key === m.args.algorithm).name, asked: m.args }, bytes: null });
 };`;
@@ -46,13 +47,13 @@ onmessage = ({ data: m }) => {
 // opened after it
 export async function serve(studies, model) {
   const answers = {
-    "/web/worker.js": EARLY + standIn(model),
+    "/web/python_worker.js": pythonStandIn(standIn(model)),
     "/studies/vascular/web/algorithms.json": JSON.stringify(ALGORITHMS),
     "/web/vendor/wheels.json": "[]",
     "/web/studies.json": { file: studies },
   };
   const { origin, server } = await serveSite(answers);
-  return { origin, close: () => server.close(), answering: (next) => { answers["/web/worker.js"] = EARLY + standIn(next); } };
+  return { origin, close: () => server.close(), answering: (next) => { answers["/web/python_worker.js"] = pythonStandIn(standIn(next)); } };
 }
 // the study as these tests serve it, at stage, and its drawn stack's levels shown as drawn
 export function atStage(browser, stage) {
@@ -66,7 +67,7 @@ export function atStage(browser, stage) {
 export async function vascularWorld({ studies, model, stage }) {
   let answer = model;
   const w = await testWorld({ studies, serves: {
-    "/web/worker.js": () => EARLY + standIn(answer),
+    "/web/python_worker.js": () => pythonStandIn(standIn(answer)),
     "/studies/vascular/web/algorithms.json": JSON.stringify(ALGORITHMS),
     "/web/vendor/wheels.json": "[]",
   } });
@@ -74,12 +75,17 @@ export async function vascularWorld({ studies, model, stage }) {
   return Object.assign(w, { answering(next) { answer = next; return w; } });
 }
 
-// what the page shows of the study, through its own test surface: the model and the view's points (model()), the
-// tasks box (tasks()) and the summary box (summary())
-export const vascularModel = (page) => page.evaluate(() => window.vascular.model());
-export const vascularTasks = (page) => page.evaluate(() => window.vascular.tasks());
-export const vascularSummary = (page) => page.evaluate(() => window.vascular.summary());
-// until said (a function of tasks(), run in the page) holds of the tasks box
-export const untilTasks = (page, said, o) => page.waitForFunction(`(${said})(window.vascular.tasks())`, undefined, o);
+// what the page holds of the study: the model with the view's points, the walk through its
+// tasks, and what its summary comes to
+export const vascularModel = modelNow;
+export const vascularTasks = tasksNow;
+export const vascularSummary = summaryNow;
+// until said, of the tasks as vascularTasks tells them, holds, what is under way on the page over at each reading
+export async function untilTasks(page, said, { timeout = LOAD } = {}) {
+  let now = null;
+  const told = await untilHeard(async () => { await idle(page); now = await tasksNow(page); return !!now && said(now); }, () => frames(page), { timeout });
+  if (told) return now;
+  throw new Error(`the tasks never came to ${said}: ${JSON.stringify(now)}`);
+}
 
 export { BLUE, legend, legendKeys } from "../../../web-tests/keys_legend.mjs";

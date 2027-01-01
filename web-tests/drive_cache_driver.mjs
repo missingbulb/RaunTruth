@@ -13,7 +13,7 @@
 //   node web-tests/drive_cache_driver.mjs [SHOTS]
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { testWorld, until, idle, pressDrive, pickRecent, expecting, check, image, look } from "./world.mjs";
+import { testWorld, panel, until, idle, pressDrive, pickRecent, expecting, check, image, look } from "./world.mjs";
 
 const [shots] = process.argv.slice(2);
 const sha = (b) => createHash("sha256").update(b).digest("hex");
@@ -38,7 +38,8 @@ const downloads = () => calls().filter((c) => c.kind === "download" && c.id === 
 // opens a.png from the Drive dialog, or from the recents, and waits until the page holds it
 const fromDialog = async (p = page) => {
   await pressDrive(p);
-  if (await p.inputValue("#viewer-link") !== FOLDER) { await p.fill("#viewer-link", FOLDER); await p.click("#viewer-go"); }
+  const own = panel(p, "browser");
+  if (await own.inputValue("#viewer-link") !== FOLDER) { await own.fill("#viewer-link", FOLDER); await own.click("#viewer-go"); }
   await p.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 1);
   await p.evaluate(() => { st.fileName = ""; st.sha = ""; });
   await p.dblclick("#remote-list .item");
@@ -47,8 +48,9 @@ const fromDialog = async (p = page) => {
 const fromLink = async () => {
   await pressDrive(page);
   await page.waitForFunction(() => document.querySelectorAll("#remote-list .item").length === 1);
-  await page.evaluate((id) => { st.fileName = ""; st.sha = ""; document.querySelector("#viewer-link").value = `https://drive.google.com/file/d/${id}/view`; }, FILE.id);
-  await page.click("#viewer-go");
+  await page.evaluate(() => { st.fileName = ""; st.sha = ""; });
+  await panel(page, "browser").fill("#viewer-link", `https://drive.google.com/file/d/${FILE.id}/view`);
+  await panel(page, "browser").click("#viewer-go");
   check(await look(page, () => st.fileName === "a.png"), "a.png opens from its link");
 };
 const fromRecents = async () => {
@@ -145,8 +147,9 @@ try {
   cleared();
   await expecting(/ERR_FAILED/, async () => {
     await pressDrive(page);
-    await page.evaluate((id) => { st.fileName = ""; st.sha = ""; document.querySelector("#viewer-link").value = `https://drive.google.com/file/d/${id}/view`; }, FILE.id);
-    await page.click("#viewer-go");
+    await page.evaluate(() => { st.fileName = ""; st.sha = ""; });
+    await panel(page, "browser").fill("#viewer-link", `https://drive.google.com/file/d/${FILE.id}/view`);
+    await panel(page, "browser").click("#viewer-go");
   });
   check(await look(page, () => !st.fileName && $("#remote-msg").classList.contains("err")), `with the file's details unreachable, the kept copy does not open, and the dialog shows the error: "${await page.textContent("#remote-msg")}"`);
   await page.click("#remote-dlg button[value=close]");

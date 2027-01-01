@@ -14,7 +14,7 @@
 import { openFromDrive, frames, viewDrawn, check, until, world, image, look } from "./world.mjs";
 import { pw, launch } from "./harness.mjs";
 import { orMissed } from "./page_until.mjs";
-import { EARLY } from "./early_messages.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { ENGINE, SOFTWARE_3D } from "./engine.mjs";
@@ -41,11 +41,10 @@ const FLAT = image.tiff("flat.tif", { width: W, height: H, bps: 1, value: (_, x,
 const STAND_IN = `
 postMessage({ type: "ready", info: {} });
 onmessage = ({ data: m }) => {
-  if (m.type === "study") postMessage({ type: "ready", info: {} });
-  else if (m.type === "open") postMessage({ type: "held" });
+  if (m.type === "open") postMessage({ type: "held" });
 };`;
 const { origin, server } = await serveSite({
-  "/web/worker.js": () => EARLY + STAND_IN,
+  "/web/python_worker.js": () => pythonStandIn(STAND_IN),
   "/web/vendor/wheels.json": "[]",
 });
 

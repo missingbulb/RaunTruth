@@ -8,7 +8,7 @@ import { askLink, NEED } from "./support_request.js";
 /** @import { Query } from "./page.js" */
 /** @import { Refusal } from "../storage/outcomes.js" */
 
-/** @typedef {"sign-in" | "allow"} Fix what the button beside a message does: signs in, or asks for the permission to add files */
+/** @typedef {"sign-in" | "allow" | "restart"} Fix what the button beside a message does: signs in, asks for the permission to add files, or starts the study's code again */
 /** @typedef {{ full?: string, fix?: Fix, ask?: string, logged?: boolean }} More ask: the email asking for what the page lacks, a link beside the message (req/shell/support-requests) */
 /** @typedef {{ signedOut: string, notPicked: string }} StoreWords the store's own words of why a save failed */
 /** @typedef {{ text: string, full: string, fix?: Fix }} Told */
@@ -16,7 +16,7 @@ import { askLink, NEED } from "./support_request.js";
 // the longest a message of the page's own may be: what fits a narrow window's bar with its icons beside it
 export const LONGEST = 60;
 
-const FIXES = /** @type {const} */ ({ "sign-in": "Sign in", allow: "Allow" });
+const FIXES = /** @type {const} */ ({ "sign-in": "Sign in", allow: "Allow", restart: "Restart study" });
 const message = (/** @type {unknown} */ e) => /** @type {Error | undefined} */ (e)?.message || String(e);
 
 /** @param {Refusal} o @param {{ label: string, words: StoreWords, setup: boolean, offline: boolean }} at @returns {{ why: string, fix?: Fix }} */
@@ -62,7 +62,7 @@ export function ofFile(name, says) {
 
 // the line drawn: draw(text, err, more). fixes: what each button's click does, settling once it is over, the message then gone where it did it
 /**
- * @param {{ $: Query, fixes: Record<Fix, () => Promise<unknown>>, fixed: () => void }} deps
+ * @param {{ $: Query, fixes: Partial<Record<Fix, () => Promise<unknown>>>, fixed: () => void }} deps
  */
 export function statusLine({ $, fixes, fixed }) {
   const line = $("#status"), button = /** @type {HTMLButtonElement} */ ($("#status-fix"));

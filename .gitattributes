@@ -3,3 +3,4 @@ dev/requirements/store-matrix.GENERATED.md merge=ours
 # the tests' census, written by tests-aaa-or-explained's findings; a conflict takes either side, and the check says it again
 dev/tools/test-image/test_kinds.GENERATED.txt merge=ours
 studies/*/test-records/test_kinds.GENERATED.txt merge=ours
+unsupported-studies/*/test-records/test_kinds.GENERATED.txt merge=ours

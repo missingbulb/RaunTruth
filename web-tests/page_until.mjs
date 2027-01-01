@@ -4,7 +4,7 @@ import { watched, calledFrom } from "./stalls.mjs";
 // Waits until fn, run in the page with arg, resolves to something truthy, and gives what it resolved to, for the check
 // after it to read the value the wait saw rather than read the page again. page.waitForFunction cannot do this for an
 // async fn: it takes the promise fn returns as the truthy value, and resolves at once, on every engine.
-export const until = (page, fn, arg, o) => waitedOn(page, "page-wait", () => polled(page, fn, arg, o), "until", o?.timeout);
+export const until = (page, fn, arg, o) => waitedOn(page.page?.() ?? page, "page-wait", () => polled(page, fn, arg, o), "until", o?.timeout);
 async function polled(page, fn, arg, { timeout = STEP, every = 100 } = {}) {
   const end = Date.now() + timeout;
   let threw;
@@ -27,6 +27,7 @@ async function polled(page, fn, arg, { timeout = STEP, every = 100 } = {}) {
 // Its time is told in the run's wait ledger (wait_ledger.mjs) by what the page was doing meanwhile.
 export async function idle(page, { timeout = STEP } = {}) {
   counted("idle");
+  page = page.page?.() ?? page;
   return waitedOn(page, "idle-other", (framing) => settled(page, timeout, framing), "idle", timeout);
 }
 

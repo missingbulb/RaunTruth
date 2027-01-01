@@ -32,7 +32,5 @@ M40 16v8M24 0h8M64 24h8M64 16v8M80 24h8" fill="none" stroke="var(--look-waiting)
 <path d="M0 8v8M8 24h8M32 0h8M40 0v8M104 8v8M72 24h8M64 0h8M64 0v8M0 24h8M0 16v8M88 24h8M80 0h8M96 24h8M104 16v8M16 24h8M8 0h8M24 24h8M40 8v8M72 0h8M0 0h8M0 0v8M64 8v8M88 0h8M96 0h8M104 0v8M16 0h8M32 24h8
 M40 16v8M24 0h8M64 24h8M64 16v8M80 24h8" fill="none" stroke="var(--look-waiting)" stroke-width="1" stroke-opacity=".6"/>
 </g>
-<circle cx="282" cy="303" r="34" fill="none" stroke="#000" stroke-opacity=".8" stroke-width="5"/>
-<circle cx="282" cy="303" r="34" fill="none" stroke="var(--look-current)" stroke-width="2.5"/>
 </svg>
 </svg>

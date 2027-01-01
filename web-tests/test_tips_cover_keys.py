@@ -80,7 +80,7 @@ def test_every_key_of_the_page_has_its_tip():
 
 def test_every_key_of_a_study_has_its_tip():
     with_keys = [p for p in STUDIES if json.load(open(p)).get('actions')]
-    assert len(with_keys) >= 5, with_keys
+    assert len(with_keys) >= 4, with_keys
     missing = {}
     for path in with_keys:
         m = json.load(open(path))

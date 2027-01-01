@@ -80,5 +80,6 @@ file (`rauntruth-study.json`), `lab/fetch.py` has nothing to read: the images fe
 
 ## 6. The page
 
-The study's page code is layered, model, parts and services, as [page-layers.md](page-layers.md) pictures; its
+The study's page code runs in the page's sandbox alone: a logic, a panel for its tasks and one for its summary, over a
+model folder, as [page-layers.md](page-layers.md) pictures, with all the page lends them; its
 ground-truth controls follow the `designing-ground-truth-tasks` skill.

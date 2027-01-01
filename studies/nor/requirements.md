@@ -39,7 +39,10 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   options are set.
 
   Set by the owner on 2026-11-29, as the toolbar's menus became the shell's (`req/shell/image/toolbar`): the node card
-  keeps its own Options menu.
+  keeps its own Options menu. Changed 2026-12-31 (missingbulb/RaunTruth#1879), the study's code running in the sandbox
+  alone: the cogwheel stands on the open tile's row, beside Back and Skip, drawn there by the page
+  (`req/shell/ground-truth/task-tools`), its options open in the study's own panel over the card, and they are kept in
+  this browser between visits.
   </details>
 
 - `req/nor/downloads` The shell's Download Summary gives the summary as a CSV and its Download Analysis the analysis and the nodes' table; Upload writes the Analysis File.
@@ -141,9 +144,9 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   <details>
 
   The finder list and the finder's note read the study's measured
-  quality (`studies/nor/docs/requirements.md` R11), so that file ships with the page part
+  quality (`studies/nor/docs/requirements.md` R11), so that file ships with the page code
   (`studies/nor/web/`), like everything else the page fetches. Test:
-  `web-tests/test_published_site.py`, which checks that every file a study's page module fetches is
+  `web-tests/test_published_site.py`, which checks that every file the page fetches of a study is
   published.
 
   Decided by the owner on 2026-11-23 (`req/setup/results`): the results measures it declares, nodes kept and NoRs
@@ -192,7 +195,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   image's median finalist) that the user corrects on its card, which is selected at once. It lists
   among the finalists, marked by an icon rather than text; thumbing it down removes it, as its
   card's Remove does (as can right-clicking it), and Undo brings it back. On the image it shows its lines
-  and, until the user gives a verdict, a dashed yellow circle glowing between 0.8 and 0.3 opacity.
+  and, until the user gives a verdict, a dashed yellow circle, still: a study in the
+  sandbox draws nothing that moves over the image (missingbulb/RaunTruth#1879).
   Like any node it enters the ground truth only once the user approves it. Added NoRs are kept
   as GT actions, whatever the finder (`req/nor/nodes/remembered`).
   </details>
@@ -200,11 +204,11 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 - `req/nor/nodes/decide` One selected node, decided on its card with a thumbs up or down.
   <details>
 
-  Clicking a node selects it (a thin white ring) and clicking it again deselects it, as does
+  Clicking a node selects it (the page's ring, `req/shell/study/sandbox/picking`) and clicking it again deselects it, as does
   clicking the image where there is no node (set by the owner on 2026-11-04). Changed by
-  the owner on 2026-10-31: its card alone, with no title, hovers over the image's top right corner
-  while a node is selected, and only then; buttons to the previous and next node by number
-  hover over the bottom of its crop. Decisions are
+  the owner for missingbulb/RaunTruth#1879: no card of it hovers over the image, in either mode; the node selected shows
+  inside the Analysis Tasks alone, as every study's does. Outside annotating, scrolling sideways over the image steps to
+  the next or previous node on show by number, first after last (`req/shell/image/minimap`). Decisions are
   made on cards, not by clicking the image, with a thumbs up (a real NoR, with the lengths shown)
   and a thumbs down (not one) at the card's top, each saying what it does in its tooltip; pressing
   the chosen one again undoes it. Pressing either also selects that
@@ -252,9 +256,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   (`req/shell/ground-truth/old-stores`). A draft whose nodes are not the page's, each by its id at its place, takes
   the page's place whole: no node the model does not hold is shown as decided. The nodes' pixel masks are not in the log, so a draft loaded with no
   Find Nodes draws each node from its box, with no outline, until the finder runs again. Edit History's
-  window keeps its top below the selected node's card at the top right, which shows outside tagging only, and its
   ring is mint (`#00ff96`), the one colour apart from the channels' and the rest of what the page draws (yellow, pink and
-  blue included); mint being still a green beside the image's own, the ring has a dark casing under it. Tentative: outside annotation mode nothing is kept across visits.
+  blue included). Tentative: outside annotation mode nothing is kept across visits.
   A run's nodes take the ids c1, c2, … in the finder's order. A `/2` file read again gives a node marked wrong back as a rejected
   one, and its lines as the tagger's; a `/3` file keeps `next`, the ids it will give next, so one given up is not given again.
   Test: `studies/nor/web-tests/test_gt_actions.mjs`,
@@ -376,7 +379,7 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   Set by the owner on 2026-11-03. The markings that look at what was found (pink and blue, numbers,
   measuring lines) give way to the tasks' own. A node waiting for the
   user's verdict is only a thin white outline, and the current
-  one has a yellow ring. Changed by the owner on 2026-11-24, the outline at 30% having been "much too subtle": the
+  one has the page's ring (`req/shell/study/sandbox/picking`), yellow. Changed by the owner on 2026-11-24, the outline at 30% having been "much too subtle": the
   outline is 80% opaque at the same one-pixel width, and the cross of the node's length and width measurements is
   drawn over it in white, with no number or other glyph and without the red line; an added NoR waiting shows its
   cross too. Once the user decides a node, up or down, its outline goes. The area being worked on
@@ -388,9 +391,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
 
   Set by the owner on 2026-11-29 ([the analysis-modes
   design](https://github.com/missingbulb/RaunTruth/tree/7ee04c078097932eb1b322531ac97a73453022e1/docs/future-directions/analysis-modes),
-  §1, phase B), its layers (`req/shell/image/layers`): the nodes, the added NoRs, a shown ground truth and the
-  selection ring are model, the area frame tools, and on the image nothing is edit, the line handles being on the
-  cards. **Tentative**: the selection ring is model, since it marks a model element in view mode too.
+  §1, phase B), its layers (`req/shell/image/layers`): the nodes, the added NoRs and a shown ground truth are model, the area frame tools, and on the image nothing is edit, the
+  line handles being on the cards.
   </details>
 
 - `req/nor/truth/menu` In edit mode, right-clicking a node offers its verdicts, and right-clicking in an area its check, each the GT action its card or the task makes.
@@ -444,8 +446,8 @@ Set by the owner on 2026-09-28: the shell running the NoR study with no backend.
   checked for NoRs the finder missed), and Save (`req/nor/downloads`); a done task
   is marked done with a check (no marks on the others). The rows count; the work is one walk
   (`req/nor/truth/order`), and the row of the current item's task is the open one. Clicking a task
-  goes to its next item not done along the walk. The open task's row carries a
-  cogwheel that opens the cards' options as a popup (`req/nor/cards/options`), a small Back link and
+  goes to its next item not done along the walk. On the open task's row, a
+  cogwheel that opens the cards' options (`req/nor/cards/options`), a small Back link and
   a small Skip link; under it, its node's card (`req/nor/nodes/decide`),
   no number, state, separator or go-to button: the crop across the box's whole width, with big
   thumbs up and down side by side under it. A verdict or a skip slides the next card in over the last one (no motion with the page's animations off,

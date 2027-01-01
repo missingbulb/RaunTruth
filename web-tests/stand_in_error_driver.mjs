@@ -3,7 +3,7 @@
 // message, so the page says it, the button is pressed again, and nothing goes uncaught. Exits 1 on a failed check,
 // 2 when it cannot run.
 //   node web-tests/stand_in_error_driver.mjs ANSWERS STUDIES ROOT COLOUR.png GREY.png
-import { standIn, unsettled, expecting, held, idle, look } from "./world.mjs";
+import { standIn, unsettled, expecting, held, idle, look, panel } from "./world.mjs";
 
 const [answers, studies, rootDir, image, grey] = process.argv.slice(2);
 const errors = [];
@@ -33,7 +33,7 @@ await page.waitForFunction(() => document.querySelector("#status").textContent.s
 // the run they left answers now, on another image: its answer is for a study that is gone
 pythonHolds(null); late.release();
 await idle(page);
-await check(await look(page, () => document.querySelector("#status").textContent.startsWith("Image loaded") && !document.querySelector("#run").classList.contains("working") && !/pixels/.test(document.querySelector("#fx-result")?.textContent ?? "")),
+await check(await look(page, () => document.querySelector("#status").textContent.startsWith("Image loaded") && !document.querySelector("#run").classList.contains("working")) && !/pixels/.test(await panel(page, "tasks").textContent("#fx-result")),
   "the answer to a run the person left, come once they are back in the study, is not taken", await page.textContent("#status"));
 // the button's wait warns of the failure when it still waits as the failure comes, and not when the failure came first
 await expecting(/Traceback|greyscale/, async () => {

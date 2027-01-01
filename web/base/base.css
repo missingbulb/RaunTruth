@@ -11,7 +11,6 @@
 html, body { height: 100%; overflow: hidden; }
 body { margin: 0; background: var(--bg); color: var(--text); font: var(--fs-9)/1.4 system-ui, sans-serif;
   display: grid; grid-template-rows: 64px minmax(0, 1fr) 1cm; }
-slot-here { display: none; }
 h2 { font-size: var(--fs-10); margin: 0 0 6px; }
 .dim { color: var(--dim); }
 button, select, input { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-ctl); }

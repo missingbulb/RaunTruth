@@ -8,8 +8,8 @@
 // How it works: it reads the image's pixels off a copy of its canvas, picks an area through the study's own areaMap(), and
 // builds the page's own channel rows a second time in the page, from its modules, to compare them with the live ones and
 // hear their changes; the rest arranges, acts and reads through the world.
-import { fromScratch, mustHold, unsettled, world, orMissed, idle, look } from "./world.mjs";
-import { EARLY } from "./early_messages.mjs";
+import { fromScratch, mustHold, unsettled, world, orMissed, idle, look, panel } from "./world.mjs";
+import { pythonStandIn } from "./python_stand_in.mjs";
 import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
@@ -21,7 +21,7 @@ import { serveSite } from "./site_server.mjs";
 import { studyDir } from "./repo_file.mjs";
 import { STEP } from "./deadlines.mjs";
 import { stepsOf } from "./page_steps.mjs";
-import { areaAt } from "../web/study/analysis/gt_areas.js";
+import { areaAt } from "../web/models/gt_areas.js";
 
 const [answers, image, studies, three, shots] = process.argv.slice(2);
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -29,16 +29,15 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // the page reads each image itself; THREE is a file of three channels: the first the study names, the second the file
 // names and colours, the third named by nothing
 const STAND_IN = `
-const A = await (await fetch("answers.json")).json();
+const A = ${fs.readFileSync(answers, "utf8")};
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 postMessage({ type: "ready", info: A.ready.teststudy });
 onmessage = ({ data: m }) => {
   if (m.type === "open") postMessage({ type: "held" });
-  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b, echo: m.echo }, [b.buffer]); }
+  else if (m.type === "call") { const b = bytes(A.mask); postMessage({ type: "result", action: m.action, meta: A.count, bytes: b }); }
 };`;
 const { origin, server } = await serveSite({
-  "/web/worker.js": () => EARLY + STAND_IN,
-  "/web/answers.json": { file: answers },
+  "/web/python_worker.js": () => pythonStandIn(STAND_IN),
   "/web/studies.json": { file: studies },
 });
 
@@ -100,7 +99,7 @@ await mustHold(!(await visible("#minimap")) && !(await page.$("#minimap-btn, #mi
   "an image open with no analysis under way, even zoomed past the view: no minimap, and no control of one anywhere");
 // the minimap is for the areas of an analysis: the page annotating, and a study that hands the viewer its walk's areas
 await fromScratch(page, "#run");
-await page.waitForFunction(() => !!window.teststudy.model());
+await page.waitForFunction(() => !!window.shellForTests?.watched?.get().model);
 await mustHold(!(await visible("#minimap")), "annotating in a study with no areas to walk: still none");
 await look(page, () => shellForTests.viewer.areaMap({ n: 2, state: () => ({ mark: "", title: "" }), now: 0, pick(a) { window.pickedArea = a; } }));
 // embedded in the Analysis Tasks, under its strip's head, not over the image, with nothing to show, hide or fold it (owner, 2026-11-30)
@@ -270,12 +269,12 @@ await unsettled(page).keyboard.press("Enter");
 // what Unload sets off is the page's work from the press on, which a settled press waits for
 await mustHold(await look(page, () => window.shellForTests.work.pending > 0), "Unload's work is the page's from the press");
 await idle(page);
-await mustHold(await look(page, () => document.querySelector("#file-box").hidden && !!document.querySelector("#fx-result") && document.querySelector("#status").textContent.startsWith("Ready")), "Enter on Unload unloads the image", await page.textContent("#status"));
+await mustHold(await look(page, () => document.querySelector("#file-box").hidden && document.querySelector("#status").textContent.startsWith("Ready")), "Enter on Unload unloads the image", await page.textContent("#status"));
 const clear = await look(page, () => ({ stage: document.querySelector("#stage").hidden, empty: !document.querySelector("#empty").hidden,
   minimap: !!document.querySelector("#minimap").offsetParent, unload: !!document.querySelector("#unload").offsetParent, img: !!st.img,
   shine: document.querySelector("#load-main").classList.contains("shine"), done: document.querySelector("#load").classList.contains("done"),
-  fx: document.querySelector("#fx-result").textContent,
   overlay: document.querySelector("#overlay").children.length, status: document.querySelector("#status").textContent }));
+clear.fx = await panel(page, "tasks").textContent("#fx-result");
 await mustHold(await look(page, () => document.querySelector("#file-name").textContent === ""), "with no image, the Image box names none (req/shell/load/button)");
 await mustHold(clear.stage && clear.empty && !clear.minimap && !clear.unload && !clear.img, "Unload clears the image, the minimap and itself", clear);
 await mustHold(await look(page, () => document.activeElement?.id) === "load-main", "and the keyboard, which was on Unload, is on Load", await look(page, () => document.activeElement?.id || document.activeElement?.localName));

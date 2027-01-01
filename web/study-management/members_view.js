@@ -37,8 +37,8 @@ export function membersView({ $, remote, readJSON, writeJSON, storeUser, manifes
     truth: truthReader(place),
     // Setup keeps no record of the models the study page saved from this device
     standing: (map, marks, id, sha) => standingOf(map, marks, id, sha, new Set()),
-    peek: opensNothing, remember: opensNothing, picture: opensNothing, tip: opensNothing, openBytes: opensNothing, busy: opensNothing,
-    showImage: opensNothing, page: { get: opensNothing }, view: null, opens: false,
+    remember: opensNothing, picture: opensNothing, tip: opensNothing, openBytes: opensNothing, busy: opensNothing,
+    opens: false,
     // the thumbnails' progress, which the study page says in its status bar, Setup's says nothing of
     say: () => {}, loading: "",
     offlineCopy: { offline },

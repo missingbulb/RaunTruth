@@ -1,11 +1,11 @@
-// The vascular study's right-click menu (web/context-menu/menu3d.js, menuAnswers in web/model/walk.js), on a small drawn
+// The vascular study's right-click menu (web/model/menu_items.js, menuAnswers in web/model/walk.js), on a small drawn
 // model, under Node: an item for another kind of thing than the one clicked is not on the menu; one for this kind that
 // does not apply now stays, greyed, saying why (req/vascular/model/correct, req/vascular/truth/menu).
 // Run: node web-tests/test_vessel_menu.mjs
 import assert from 'node:assert/strict';
 import * as Mo from '../web/model/model.js';
 import { fresh, menuAnswers } from '../web/model/walk.js';
-import { menuItems } from '../web/context-menu/menu3d.js';
+import { menuItems } from '../web/model/menu_items.js';
 
 // a vessel 1 - 7 - 2 with a curve point 7, a junction at 2 where it meets 2 - 3 and 2 - 4, and a low-confidence vessel 5 - 6
 const EDGES = [{ a: 1, b: 2, state: 'vessel', via: [{ x: 10, y: 4, z: 0, r: 2 }] }, { a: 2, b: 3, state: 'vessel', via: [] },
@@ -15,7 +15,7 @@ const model = (over = {}) => Mo.parse({ format: 'vessel-model/2', source: 'acme.
   edges: EDGES, ...over });
 const TIP = { node: 1 }, BEND = { node: 7 }, JUNCTION = { node: 2 }, LINE = { segment: 2, t: .5 }, DOUBT = { segment: 4, t: .5 };
 // the whole field one area, its steps not yet done
-const on = { areas: { count: () => 1, areaAt: () => 0, box: () => [0, 0, 100, 100] }, zum: 1, pixels: null };
+const on = { areas: { count: () => 1, areaAt: () => 0, box: () => [0, 0, 100, 100] }, zum: 1, read: null };
 const nothing = () => null;
 
 // the menu at h, as the view lends it, the handles shown: each item's label to its why, or '' where it acts

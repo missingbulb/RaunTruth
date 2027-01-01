@@ -218,13 +218,12 @@ export function final(m) {
   const [W, H] = m.size ?? [];
   return !!W && !!H && m.cells.every((c) => c.verdict) && covered(m.checked, [0, 0, W, H]);
 }
-// how much of its tasks are done (req/setup/images-models/model-column): the mean of the cells given a verdict and the
-// share of the image checked
+// the tasks done on it out of all (req/setup/images-models/model-column): a verdict on each cell, and the image checked
+// for missed cells, as far as it is checked
 /** @param {Model} m */
 export function progress(m) {
   const [W, H] = m.size ?? [];
-  const decided = m.cells.length ? m.cells.filter((c) => c.verdict).length / m.cells.length : 1;
-  return (decided + (W && H ? checkedShare(m.checked, [0, 0, W, H]) : 0)) / 2;
+  return (m.cells.filter((c) => c.verdict).length + (W && H ? checkedShare(m.checked, [0, 0, W, H]) : 0)) / (m.cells.length + 1);
 }
 
 // ---------- how an action reads, and where it is ----------
