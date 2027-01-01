@@ -20,12 +20,12 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { studyManifest, studyDir } from "./repo_file.mjs";
-import { until, orMissed } from "./page_until.mjs";
+import { until, idle as settled, orMissed } from "./page_until.mjs";
 import { pressDrive, pickRecent } from "./drive_open.mjs";
 import { pw, launch, expecting, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
 import { folderImages } from "./folder_index.mjs";
-import { world } from "./world.mjs";
+import { world, keptOn } from "./world.mjs";
 import { image } from "./images.mjs";
 import { cdnFile } from "./fakes/cdn.mjs";
 import { keptSizesWrong, readBodies, bodiesRead } from "./instruments/kept_sizes.mjs";
@@ -84,9 +84,9 @@ const sub = folder.folder("sub"), TWIN = sub.holds(image.png("acme one.png"), at
 folder.indexes([...folderImages(w.drive.files, folder.id, "TestStudy"), ...folderImages(w.drive.files, sub.id, "sub").map((i) => ({ ...i, tags: ["later-batch"] }))]);
 
 // a device of its own with what a browser that has used the page keeps, opened at the test study; seed: more browser keys
-// kept before the page opens; kept: whether its browser profile persists, as the service worker and caches need
-async function start({ seed = {}, kept }) {
-  const visitor = w.visitorWithLink(folder), device = (kept ? visitor.kept() : visitor).keeps({ ...SEED, ...seed }), ctx = await device.context();
+// kept before the page opens; old: the old keys the study names; kept: whether its browser profile persists, as the service worker and caches need
+async function start({ seed = {}, kept, old = [] }) {
+  const visitor = w.visitorWithLink(folder).withStudy("teststudy", { keeps: { old } }), device = (kept ? visitor.kept() : visitor).keeps({ ...SEED, ...seed }), ctx = await device.context();
   // jsDelivr's Python, its lock naming the stand-in file of each package, each a few bytes
   cdnFile(ctx, CORE.at(-1), JSON.stringify(LOCK), "application/json");
   for (const { file_name } of Object.values(LOCK.packages)) cdnFile(ctx, PYODIDE + file_name, Buffer.from("wheel"), "application/zip");
@@ -404,6 +404,18 @@ try {
   // what the page kept itself, images and thumbnails, records its true size; old.tif, seeded as kept before, does not
   const unsized = (await keptSizesWrong(page)).filter((w) => !w.includes("drive-image/ID9"));
   check(!unsized.length, `every image and thumbnail the page keeps records its size (${unsized.length} do not)`, unsized.slice(0, 5));
+  // req/shell/ground-truth/old-stores: a study has its own old keys deleted, and no key of the shell's or of another study's
+  {
+    const own = "teststudy-old:one.png", others = ["rauntruth-motion", OTHER.id + "-cards", "teststudy-mask-v1:one.png"];
+    const old = ["rauntruth-motion", "rauntruth-", OTHER.id + "-cards", "teststudy-mask-v1:", "teststudy-old:"];
+    await expecting(/old key/, async () => {
+      const { device: visit, page: at } = await start({ seed: Object.fromEntries([own, ...others].map((k) => [k, "false"])), kept: false, old });
+      await settled(at);
+      const left = Object.keys((await keptOn(at)).local).filter((k) => [own, ...others].includes(k));
+      check(left.sort().join() === [...others].sort().join(), "a study's old keys are deleted, and none that is the shell's or another study's", left);
+      await visit.close();
+    });
+  }
 } finally {
   await device.close(); await browser.close(); server.close();
 }

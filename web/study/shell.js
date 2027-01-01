@@ -55,6 +55,7 @@ import { CONNECTION, holdOwns } from "../base/connection.js";
 import { welcome, WELCOME } from "../shell/welcome.js";
 import { signInDialog } from "../shell/sign_in_dialog.js";
 import { guide } from "../shell/guide.js";
+import { SHELLS, anothers, isOld } from "./old_keys.js";
 import { actionLog, LOG_ENTRY, LOG_LABEL } from "../base/action_log.js";
 import { dbName } from "../base/client_log.js";
 import { problemReport } from "../shell/problem_report.js";
@@ -1037,9 +1038,15 @@ const RETIRED_LISTINGS = "nor-drive-listings";
 const RETIRED_LINKS = "nor-drive-links";
 const RETIRED_THUMBS = "rauntruth-drive-thumbs";
 try { for (const k of ["nor-load-source", "nor-role", RETIRED_LISTINGS, RETIRED_LINKS, RETIRED_THUMBS]) localStorage.removeItem(k); } catch { /* nothing kept */ }
-// what a study kept in this browser before, by its study.json's keeps (req/shell/ground-truth/old-stores)
-function forgetOld(/** @type {readonly string[]} */ old) {
-  try { for (const k of Object.keys(localStorage)) if (old.some((o) => (o.endsWith(":") ? k.startsWith(o) : k === o))) localStorage.removeItem(k); } catch { /* nothing kept */ }
+// what study own kept in this browser before, by its study.json's keeps (req/shell/ground-truth/old-stores): nothing where the
+// other studies are not known, whose keys it may name
+function forgetOld(/** @type {string} */ own, /** @type {readonly string[]} */ old) {
+  const studies = selector.listed.map((s) => s.id), whose = { own, studies, shells: [SHELLS, ...Object.keys(OWN_SETTINGS), summaryMasks.startOf(own)] };
+  if (!studies.length) return;
+  const wrong = old.filter((o) => anothers(o, whose));
+  if (wrong.length) console.warn(`an old key the study names may be another's, so it stays: ${wrong.join(", ")}`);
+  const its = old.filter((o) => !wrong.includes(o));
+  try { for (const k of Object.keys(localStorage)) if (its.some((o) => isOld(k, o))) localStorage.removeItem(k); } catch { /* nothing kept */ }
 }
 // no image open, and Python, if it holds it, letting it go
 function dropImage() {
@@ -1922,7 +1929,7 @@ async function mountNow(id, read, address = false) {
   idle.study(manifest);
   studyCursor.mount(manifest.cursors, lifetime.signal);
   const keeps = manifest.keeps ?? {};
-  forgetOld(keeps.old ?? []);
+  forgetOld(manifest.id, keeps.old ?? []);
   const asked = sandboxed = own.sandbox ? sandboxState() : null;
   const panels = framed = studyPanels({ $, has: /** @type {("tasks" | "summary" | "browser")[]} */ (asked && !unsaid ? Object.keys(manifest.panels ?? {}) : []), keys, cursor: studyCursor, tasks, area, view: () => view, page, picture: () => st.plain, summary: summaryCsv.api, tables: shell.tables.set, saveTable, views, browser: ownBrowser,
     submitTruth: ({ fromStore, ...checks }) => submitTruth(fromStore ? { ...checks, items: [...checks.items, { level: "warn", ok: !!st.source && remote.owns(st.source), text: `Only images from ${remote.label} can be uploaded` }] } : checks),

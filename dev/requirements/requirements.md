@@ -2301,8 +2301,9 @@ nobody has decided: what the page does there is not a requirement yet.
   or as the GT actions it implied: edits a browser kept then and never saved are let go. The shell deletes the drafts it
   kept in the settings' storage (`gt-draft|…`) as the page opens, and the keys a study kept as that study mounts, each
   study's spec naming its own and its `study.json`'s `keeps.old` listing them for the shell, a key ending in `:` standing
-  for every key that begins so; Analysis Tasks shows no Load
-  earlier edits. Tests: `web-tests/test_storage_page.py`.
+  for every key that begins so. An old key that starts like a key of the shell's or of another study's, or is the start of
+  one, is not deleted, and the page warns of it. Analysis Tasks shows no Load
+  earlier edits. Tests: `web-tests/test_storage_page.py`, `web-tests/test_old_keys_js.py`.
   </details>
 
 - `req/shell/ground-truth/run-first` The algorithm runs only as the first action of an image's history; its model is its output alone, and nothing done before it is carried onto it.

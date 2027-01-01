@@ -35,6 +35,9 @@ function complex(mask) {
   return false;
 }
 
+// what the key of each of a study's masks begins with, its image's name after it
+const startOf = (/** @type {string} */ study) => `${study}-mask-v1:`;
+
 // $: the page's lookup; viewer(): the viewer on show; image(): the image open ({W, H, Z}); study(): its study.json;
 // shows(): whether the summary shows now; drag, readJSON and writeJSON: the shell's
 /**
@@ -217,7 +220,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
     // an image opened: its own mask, as this device kept it for this study
     opened() {
       end(); owned = { damaged: [], interest: [] };
-      key = offered() && fileName() ? `${/** @type {StudyManifest} */ (study()).id}-mask-v1:${fileName()}` : null;
+      key = offered() && fileName() ? startOf(/** @type {StudyManifest} */ (study()).id) + fileName() : null;
       const own = key ? readJSON(key, null) : null;
       mine = Array.isArray(own); mask = mine ? /** @type {Point[][]} */ (own) : []; changed();
     },
@@ -243,6 +246,7 @@ export function summaryMask({ $, viewer, image, fileName, study, shows, drag, re
     // the study left, or the summary came or went
     left() { end(); key = null; mask = []; mine = false; owned = { damaged: [], interest: [] }; controls(); viewer()?.overlay?.querySelector('g[data-layer="study-areas"]')?.remove(); over3d?.remove(); over3d = null; },
     redraw: () => { controls(); draw(); },
+    startOf,
     // a stored key that is a summary mask: the study it is kept for and the image's name, else null
     /** @param {string} k */
     keyOf(k) { const m = /^([a-z0-9-]+)-mask-v1:(.*)$/.exec(k); return m && { study: m[1], image: m[2] }; },
