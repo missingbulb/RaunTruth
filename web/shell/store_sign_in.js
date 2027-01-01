@@ -27,15 +27,18 @@ export function storeSignIn({ $, remote, signIn }) {
   $("#needs-aside").onclick = () => hide(false);
   // a window left open or closed says nothing, so the button stays for another click, which starts afresh
   let clicks = 0;
+  // the company the dialog names, which a study refused meanwhile, another in its place, leaves as it is
+  /** @type {ReturnType<typeof company>} */
+  let named = null;
   go.onclick = async () => {
     const mine = ++clicks;
     sayFailure(failed, "");
-    const c = company();
-    try { await signIn.signIn(c?.kind); hide(true); } catch (e) { if (mine === clicks && !/** @type {{ cancelled?: boolean }} */ (e).cancelled) sayFailure(failed, /** @type {Error} */ (e)); }
+    try { await signIn.signIn(named?.kind); hide(true); } catch (e) { if (mine === clicks && !/** @type {{ cancelled?: boolean }} */ (e).cancelled) sayFailure(failed, /** @type {Error} */ (e)); }
   };
   const show = () => {
     const c = company();
     if (!c) return;
+    named = c;
     // the one sign-in that helps here, in place of the question on opening the page
     const welcome = /** @type {HTMLDialogElement} */ ($("#welcome-dlg"));
     if (welcome.open) welcome.close();
