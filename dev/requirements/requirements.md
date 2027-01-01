@@ -5127,6 +5127,9 @@ nobody has decided: what the page does there is not a requirement yet.
   the study draws, so its own colours stay; the selected one's is the stronger. A handle, in an edit layer, is not
   picked; one that a gesture takes (`req/shell/study/sandbox/gestures`) is marked under the pointer as an element is, and
   while a stroke takes every press nothing is. Test: `web-tests/test_drawings_page.py`.
+  Tentative, in 2D: an element may say a point and how near it is met (`data-near`), and is then met by that alone, the
+  nearest of those the pointer is that near, drawn or not; it is marked only while it draws something. An element may
+  ask for the pointer cursor, which shows over what of it is drawn.
   Tentative, in 3D: an element with no name, or said not to be picked, is seen through; a wholly clear one is picked; a
   point is met before the surfaces of its layer, as it is drawn over them; and the study may name more elements to be
   marked as the one selected is. Test: `web-tests/test_picking3d_js.py`, `web-tests/test_model3d_page.py`.

@@ -26,7 +26,7 @@ try {
   for (const id of Object.keys(SAYS)) roots[id] = w.folder(`Root ${id}`).readableBy(ada).saysStudy(SAYS[id]);
   const link = (id) => `https://drive.google.com/drive/folders/${roots[id].id}`;
   for (const id of Object.keys(SAYS)) {
-    w.studies.edit(id, () => ({ id, title: `${id} (study.json)`, stage: "Setup", root: link(id), files: { from: ["store"], accept: ".png" }, python: { entry: "none", packages: [], wheels: [] } }));
+    w.studies.edit(id, (m) => ({ page: m?.page, logic: m?.logic, panels: m?.panels, id, title: `${id} (study.json)`, stage: "Setup", root: link(id), files: { from: ["store"], accept: ".png" }, python: { entry: "none", packages: [], wheels: [] } }));
   }
   const LIST = Object.keys(SAYS).map((id) => ({ id, title: id, stage: "Setup", root: link(id) }));
   w.studies.editList(() => LIST);

@@ -188,6 +188,22 @@ const pixelsOf = () => look(page, () => { const c = document.querySelector('canv
   check(await tip() === null, "and away from it no longer", await tip());
 }
 
+// ---- an element met by how near a point it is, and one that shows the pointer it can be picked
+{
+  await zoom(4);
+  const ringAt = (id, x, y, r, stroke = "#00ff00") => ({ id, svg: `<circle data-id="${id}" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${stroke}" stroke-width="1" data-near="${x} ${y} ${r} 4" cursor="pointer"/>` });
+  await does("items", [ringAt("wide", 10, 12, 8), ringAt("small", 15, 12, 4), ringAt("unseen", 26, 12, 3, "none")]);
+  const picked = async (x, y) => { await page.mouse.click(...await screen(x, y)); await idle(page); return JSON.parse(await page.textContent("#status"))[0]; };
+  check(await picked(12, 12) === "wide" && await picked(13.5, 12) === "small", "of two, the one whose point is nearer is picked, whichever lies on top", await page.textContent("#status"));
+  check(await picked(10, 12 + 8 + 3) === "wide", "as far past it as its least reach", await page.textContent("#status"));
+  const cursor = async (x, y) => { await over(x, y); return look(page, ([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, await screen(x, y)); };
+  check(await cursor(2, 12) === "pointer" && await cursor(8, 12) !== "pointer", "the cursor it asks for shows over what of it is drawn", [await cursor(2, 12), await cursor(8, 12)]);
+  await over(2, 12);
+  check((await marked()).join() === "hovered,wide", "and the pointer on it marks it", await marked());
+  await over(26, 12);
+  check(!(await marked()).length && await cursor(29, 12) !== "pointer" && await picked(26, 12) === "unseen", "one that draws nothing is picked all the same, with no mark and no cursor", await marked());
+}
+
 // ---- a group that keeps its size about its point
 {
   await zoom(2);

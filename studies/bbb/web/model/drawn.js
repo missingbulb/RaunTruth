@@ -1,6 +1,6 @@
 // What the BBB Leakage study draws over the image (req/shell/study/sandbox/drawings), as text: each fragment a thin ring at
-// its centre and each vessel the tagger added one in the Ring colour, the walk's ring, and a curated ground truth's. A ring
-// not drawn is there still, to be picked by.
+// its centre and each vessel the tagger added one in the Ring colour, the walk's ring, and a curated ground truth's. A click
+// picks the item whose centre is nearest, within reach of its ring, drawn or not; the pointer shows over what is drawn of one.
 import { itemsOf, radius } from "./fragments.js";
 import { isAdded } from "./gt_actions.js";
 /** @import { Looks, Toggles } from "../bbb_shell.js" */
@@ -10,7 +10,7 @@ import { isAdded } from "./gt_actions.js";
 const thin = { fill: "none", "vector-effect": "non-scaling-stroke" };
 
 // Each item: the tagger's verdict's look, or todo; added by the tagger, or a fragment. Annotating, a fragment decided
-// is drawn no longer. The wider rings lie under, so a small one inside a wide one is picked
+// is drawn no longer
 /** @param {Svg} svg @param {Model | null} model @param {{ tagging: boolean, toggles: Toggles, looks: Looks }} how @param {string} ring */
 export function itemsDrawn(svg, model, { tagging, toggles, looks }, ring) {
   const on = (/** @type {string} */ key) => toggles[key] !== false;
@@ -23,9 +23,9 @@ export function itemsDrawn(svg, model, { tagging, toggles, looks }, ring) {
     if (v === "no") return { stroke: looks.rejected?.colour ?? "none", opacity: .5 };
     return { stroke: looks.fragments?.colour ?? "none", opacity: tagging ? .7 : .6 };
   }
-  return [...itemsOf(model)].sort((a, b) => radius(b) - radius(a)).map((c) => {
+  return itemsOf(model).map((c) => {
     const { stroke, opacity } = look(c);
-    return { id: c.id, svg: svg("circle", { "data-id": c.id, cx: c.x, cy: c.y, r: radius(c), ...thin, stroke, "stroke-width": width, "stroke-opacity": opacity, "pointer-events": "all" }) };
+    return { id: c.id, svg: svg("circle", { "data-id": c.id, cx: c.x, cy: c.y, r: radius(c), ...thin, stroke, "stroke-width": width, "stroke-opacity": opacity, "data-near": `${c.x} ${c.y} ${radius(c)} 4`, cursor: "pointer" }) };
   });
 }
 
