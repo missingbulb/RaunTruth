@@ -62,7 +62,7 @@ export function mount(shell) {
   const settled = w.memo(settle);
   w.watch("settle", (s) => settled(walking(s) ? s.model : null, field(s), s.ui, s.study), (p) => { if (p) w.set(p); });
   // another count of areas starts the walk again
-  w.watch("count", (s) => s.ui.areas, (n, was) => { if (was !== undefined && was !== n) w.set(restart); });
+  w.watch("count", (s) => s.ui.areas, (n, was) => { if (was !== undefined && was !== n && w.get().study.back) w.set(restart); });
 
   // ---------- a task per area, then Save ----------
   const hooks = {

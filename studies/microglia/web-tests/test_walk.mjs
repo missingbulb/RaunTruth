@@ -79,6 +79,7 @@ p = settle(model, field, ui(), study({ ...restart, back: [] }));
 assert.deepEqual([p.task, p.selected, p.area, p.started, p.frame], ["c:c2", "c2", 0, true, true], "tagging, the walk begins at its first step not done, framed");
 assert.equal(settle(model, field, ui({ tagging: false }), study({ started: false })), null, "not tagging, the walk waits");
 assert.equal(settle(null, field, ui(), study({ started: false })), null, "with no model, the walk waits");
+assert.equal(settle(model, field, ui(), /** before the logic has declared the view state */ {}), null, "with no view state yet, the walk waits");
 assert.deepEqual(settle(model, field, ui({ task: "c:u1", selected: "u1", area: 0 }), study()), { task: "a:0", selected: null }, "a step gone: its area's check");
 assert.equal(settle(model, field, ui({ task: "c:c1", area: 0 }), study()), null, "a step there: it stands");
 assert.equal(settle(done, field, ui({ task: null }), study()), null, "at Save: it stands");
