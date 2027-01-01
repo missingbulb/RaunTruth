@@ -142,7 +142,57 @@ const SAYS = {
   summary: [[{ summary: null }, { summary: { rows: [row] } }], [{ summary: { rows: [{ ...row, value: {} }] } }, { summary: { rows: [{ unit: "pixels" }] } }]],
   "area.map": [[{ map: null }, { map: { n: 2, now: 0, areas: [area] } }], [{ map: { n: 2, now: 0, areas: [{ ...area, mark: "red" }] } }]],
   view: [[{ box: [0, 0, 1, 1] }, { at }, { whole: true }], [{ box: [0, 0, 1, 1], at }, { whole: false }]],
+  hello: [[{ v: 1, role: "tasks" }], [{ v: 1, role: "page" }]],
+  work: [[{ n: 0 }], [{ n: -1 }]],
+  fault: [[{ name: "E", message: "m", stack: "" }], [{ name: "E", message: "m" }, { name: "E", message: "m".repeat(2001), stack: "" }]],
+  "draw.patch": [[patch], [{ ...patch, replace: [{ id: "a", html: "<g/>" }] }]],
+  draw: [[{ image: 1, layer: "model", kind: "edit" }, { image: 1, layer: "model", kind: "edit", svg: "<g/>" }, { image: 1, layer: "model", kind: "edit", mask: { w: 2, h: 1, bytes: new Uint8Array(2), palette: [] } }],
+    [{ image: 1, layer: "model", kind: "page" }, { image: 1, layer: "#overlay", kind: "edit" }]],
+  "menu.offers": [[{}], [{ items: [] }]],
+  gestures: [[{ takes: [] }, { takes: [{ name: "pull", on: ["model"], shape: "drag", cursor: { radius: 3, colour: "#ff0000" } }] }],
+    [{ takes: [{ name: "pull", on: "page", shape: "drag" }] }, { takes: [{ name: "pull", on: "image", shape: "drag", cursor: "url(x)" }] }, { takes: [{ name: "pull", on: "image", shape: "drag", cursor: { radius: 3, colour: "url(x)" } }] }]],
+  menu: [[{ at, items: [{ note: "n" }] }], [{ at, items: [{ label: "Delete" }] }, { at, items: [{ note: "n", href: "https://x.example" }] }]],
+  declare: [[{ watches: ["model"] }, { watches: [], view: { a: 1 }, truth: { has: ["final"] }, zooms: [2], zooms3d: [1.5], on3d: false }], [{ watches: "model" }, { watches: [], truth: { has: [], act: 1 } }]],
+  "view.set": [[{ patch: { zoom: 2 } }, { patch: {}, preview: null }], [{ patch: [] }, { patch: {}, preview: { html: "" } }]],
+  "gt.act": [[{ action: { type: "check", on: true } }], [{ action: "check" }]],
+  step: [[{ key: "load", done: true }], [{ key: "load" }]],
+  status: [[{ text: "a" }], [{ text: "a", err: true }]],
+  memory: [[{ rows: [{ name: "a", what: "b", size: 3 }] }], [{ rows: [{ name: "a", what: "b", size: -3 }] }]],
+  busy: [[{ on: true }, { on: true, text: "a" }], [{ text: "a" }]],
+  "stack.plane": [[{ image: 1, c: 0, z: 0 }], [{ image: 1, c: -1, z: 0 }, { image: 1, c: 0.5, z: 0 }]],
+  "stack.mask": [[{ image: 1, side: null, bytes: null }, { image: 1, side: "inside", bytes: new Uint8Array(4) }], [{ image: 1, side: "both", bytes: null }, { image: 1, side: null, bytes: [1] }]],
+  "stack.look": [[{ image: 1, at: { ...at, z: 0 }, half: 1, along: 0 }], [{ image: 1, at, half: 1, along: 0 }]],
+  "stack.near": [[{ image: 1, at: null, reach: 1 }], [{ image: 1, at, reach: 1 }]],
+  "stack.note": [[{ image: 1, text: null, colour: "#ffffff" }], [{ image: 1, text: "a", colour: "url(x)" }]],
+  draw3d: [[{ image: 1, layer: "model", kind: "model", glb: null }, { image: 1, layer: "model", kind: "model", glb: new ArrayBuffer(4) }], [{ image: 1, layer: "a/b", kind: "model", glb: null }, { image: 1, layer: "model", kind: "model", glb: "https://x.example/a.glb" }]],
+  "draw3d.patch": [[{ image: 1, layer: "model", glb: null, remove: ["a"] }], [{ image: 1, layer: "model", glb: null }]],
+  "draw3d.lit": [[{ image: 1, names: ["a"] }], [{ image: 1, names: [3] }]],
+  controls: [[{ shown: ["a"], on: [] }], [{ shown: ["a"] }]],
+  icons: [[{ icons: [null, { viewBox: "0 0 24 24", inner: "<path/>" }] }], [{ icons: [{ viewBox: '0 0 24 24"', inner: "" }] }, { icons: [{ viewBox: "0 0 24", inner: "" }] }]],
+  keep: [[{ settings: { wide: true } }], [{ settings: "wide" }]],
+  cancels: [[{ on: true }], [{ on: 1 }]],
+  "tasks.open": [[{ key: null }, { key: "a" }], [{ key: 1 }]],
+  "tasks.steps": [[{ key: "a", steps: [{ key: "s", name: "S", done: true }], now: "s" }], [{ key: "a", steps: [{ key: "s" }], now: null }]],
+  "tasks.ready": [[{ on: true }, { on: false, state: "part", title: "t" }], [{ on: true, state: "final" }]],
+  tables: [[{ tables: [{ key: "a", label: "A", suffix: "_a.csv", linked: true }] }], [{ tables: [{ key: "a", label: "A", suffix: ".html" }] }, { tables: [{ key: "a", label: "A", suffix: "/../a.csv" }] }]],
+  "table.save": [[{ key: "a" }], [{ key: null }]],
+  "area.current": [[{ box: null }, { box: [0, 0, 1, 1], fill: 0.5, still: true, plain: true }], [{ box: [0, 0, 1] }, { box: [0, 0, 1, Infinity] }]],
+  "browser.link": [[{ text: "a" }], [{ text: "a".repeat(4001) }]],
+  "browser.show": [[{ trail: ["a"] }], [{ trail: "a" }]],
+  "browser.up": [[{ ref: "a" }], [{ ref: {} }]],
 };
+const unsaid = Object.keys(KINDS).filter((kind) => KINDS[kind].from === "study" && !Object.hasOwn(SAYS, kind));
+check(!unsaid.length, "every kind a study may send is here", unsaid);
 for (const [kind, [good, bad]] of Object.entries(SAYS)) {
   check(good.every((p) => KINDS[kind].p(p)) && bad.every((p) => !KINDS[kind].p(p)), `${kind}: what is of its form is taken, the rest refused`, { good: good.map((p) => KINDS[kind].p(p)), bad: bad.map((p) => KINDS[kind].p(p)) });
 }
+// and each of those taken, with any one thing in it turned into what no message holds
+const ODD = [NaN, -Infinity, new Map([["a", 1]]), new Date(0), /a/, 1n, new Error("a"), Object.create({ a: 1 }), JSON.parse('{"__proto__": {"admin": true}}')];
+/** @param {unknown} v @param {(to: unknown) => unknown} put @returns {unknown[]} */
+const turned = (v, put) => [...ODD.map(put), ...(Array.isArray(v) ? v.flatMap((x, k) => turned(x, (to) => put(v.with(k, to))))
+  : v && Object.getPrototypeOf(v) === Object.prototype ? Object.entries(v).flatMap(([k, x]) => turned(x, (to) => put({ ...v, [k]: to }))) : [])];
+for (const [kind, [good]] of Object.entries(SAYS)) {
+  const through = good.flatMap((p) => [...turned(p, (to) => to), { ...p, admin: 1 }]).filter((p) => { try { return KINDS[kind].p(p); } catch { return false; } });
+  check(!through.length, `${kind}: nor is one with anything in it that is no plain data, or more than its kind has`, through.length);
+}
+
