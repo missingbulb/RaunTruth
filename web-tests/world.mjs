@@ -161,7 +161,7 @@
 //   untilModeled(page, study, said)     that model once it holds one (and one said holds of)
 //   studySays(page, study, part)        another read of a study's own test surface
 //   focusedNow(page)                    the element holding the keyboard, kept() saying whether it still does
-import { driveIn, settingsOf } from "./fakes/google_drive.mjs";
+import { driveIn } from "./fakes/google_drive.mjs";
 import { dropboxIn } from "./fakes/dropbox.mjs";
 import { microsoftIn } from "./fakes/microsoft.mjs";
 import { SCOPES, signInIn } from "./fakes/google_sign_in.mjs";
@@ -695,9 +695,6 @@ export function world(browser, origin) {
     // the sharing the page gave and took off ([name, what] each)
     driveShared: () => [...drive.shared],
     driveUnshared: () => [...drive.unshared],
-    // the studies whose own root the fake holds with a settings file in it, which a device new to the site reads for the
-    // Study Directory (req/shell/study/directory)
-    studiesWithSettings: () => drive.studies.filter((id) => settingsOf(id)),
     // Google's sign-in answers held back until the promise each is given settles, or none held: null
     googleHolds(hold) { google.hold = hold ?? (() => null); return w; },
     // Drive failing the page's writes alone, or a file's details alone, until told it no longer does
