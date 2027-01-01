@@ -102,13 +102,7 @@ export function actions(legend, acted = () => {}) {
     if (typeof spec.legend !== "boolean") return console.error(`the action ${spec.id} says nothing of the legend: give it legend true or false`);
     const keys = spec.keys.map(parse);
     const a = /** @type {Action} */ ({ spec, keys, order, codes: keys.map((k) => k.code), held: false });
-    // a study's is in its panels, or a tool the page put on its task's row for it: one naming any other part of the page
-    // names nothing, as a panel can say by itself that its key was pressed
-    const own = Number.isFinite(order);
-    a.control = () => {
-      const c = typeof spec.control === "string" ? /** @type {HTMLElement | null} */ (document.querySelector(spec.control)) : null;
-      return own && !c?.closest("#task-tools") ? null : c;
-    };
+    a.control = () => (typeof spec.control === "string" ? document.querySelector(/** @type {string} */ (spec.control)) : null);
     a.active = () => (typeof spec.active === "function" ? spec.active() : (spec.when || []).every(holds)) && (!spec.control || shown(a.control()) || !!framed?.shown(spec.id));
     a.on = () => {
       if (typeof spec.on === "function") return !!spec.on();
@@ -156,6 +150,9 @@ export function actions(legend, acted = () => {}) {
     if (e && phase !== "up") acted(a.spec.id);
     if (fn) return fn(phase, { event: e, control: c });
     if (!c) return framed?.act(a.spec.id, phase);
+    // a panel may say by itself that a key was pressed in it, so such a one of the study's own actions presses no button of
+    // the page's but the tools it put on its task
+    if (Number.isFinite(a.order) && e?.target instanceof HTMLIFrameElement && !c.closest("#task-tools")) return;
     if (phase !== "up") c.click();
   }
   // every row shown or not, filled or not, and each control carrying its key

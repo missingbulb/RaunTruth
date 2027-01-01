@@ -4,7 +4,7 @@
 //   node web-tests/hostile_study_driver.mjs ANSWERS STUDIES ROOT_DIR IMAGE
 // How it works: TestStudy's two panels are served with lines added that keep the port their frame was handed, so a test
 // sends over it whatever it likes, past the library the sandbox gives a study; the sandbox and the page are the site's own.
-import { check, download, expecting, folderImages, holdImages, idle, look, openFromDrive, panel, standIn, testStudyFile, until } from "./world.mjs";
+import { check, download, expecting, folderImages, fromScratch, holdImages, idle, look, openFromDrive, panel, standIn, testStudyFile, until, untilModeled } from "./world.mjs";
 
 const [answers, studies, rootDir, image] = process.argv.slice(2);
 const { w, ROOT, root, studyFile, open, done } = await standIn({ answers, studies, rootDir, rooted: true });
@@ -32,9 +32,37 @@ const page = await open(true, { arranging: (d) => d.withStudy("teststudy", { act
   .servesTestStudyFile("web/summary-box/summary.js", summary) });
 await openFromDrive(page, image, { in: DATA });
 await until(page, () => !!window.shellForTests?.page.get("image"));
-await idle(page);
+await fromScratch(page, "#run");
+await untilModeled(page, "teststudy");
 const tasks = panel(page, "tasks"), sums = panel(page, "summary");
 const says = async (at, kind, p) => { await look(at, ([kind, p]) => { globalThis.say(kind, p); }, [kind, p]); await idle(page); };
+
+// ---- what a browser lets a page do to a person, tried as they press something in the panel: no dialog over the page, no
+// file saved, no window, no taking of the screen, and nothing asked of the camera, the place, or what is stored
+{
+  const came = [];
+  page.on("dialog", (d) => { came.push(`a dialog: ${d.type()}`); d.dismiss(); });
+  page.on("download", () => came.push("a download"));
+  page.on("popup", () => came.push("a window"));
+  await look(sums, () => {
+    const TRIES = {
+      alert: () => alert("x"), confirm: () => { if (confirm("x")) throw new Error("said yes"); }, prompt: () => prompt("x"), print: () => print(), opens: () => { if (open("about:blank")) return "got"; },
+      saves: () => Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob(["x"])), download: "x.html" }).click(),
+      screen: async () => { await document.documentElement.requestFullscreen(); return "got"; },
+      camera: async () => { await navigator.mediaDevices.getUserMedia({ video: true }); return "got"; },
+      place: () => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(() => ok("got"), no)),
+      copied: async () => { await navigator.clipboard.readText(); return "got"; },
+      stored: async () => { await document.requestStorageAccess(); localStorage.length; return "got"; },
+      notes: async () => ((await Notification.requestPermission()) === "granted" ? "got" : ""),
+    };
+    const b = Object.assign(document.createElement("button"), { id: "pressed", type: "button", textContent: "Press" });
+    b.onclick = () => { globalThis.got = Promise.all(Object.entries(TRIES).map(async ([name, tries]) => { try { return (await tries()) === "got" ? [name] : []; } catch { return []; } })).then((all) => all.flat()); };
+    document.body.append(b);
+  });
+  const got = await expecting(/sandbox|policy|permission|storage|allowed|blocked|secure|gesture/i, async () => { await sums.click("#pressed"); return look(sums, () => globalThis.got); });
+  await idle(page);
+  check(!got.length && !came.length, "a press in a panel opens no dialog or window, saves no file, and is given nothing of the person's", { got, came });
+}
 
 // ---- what it may watch: the names a JavaScript object has of its own accord are no keys of the page's
 await expecting(/ignored a message/, async () => {
@@ -56,7 +84,7 @@ await expecting(/ignored a message: tasks.list/, async () => {
 });
 
 // ---- its keys: a panel may take the focus itself and say a key was pressed, and its study.json may name any control,
-// so a key of its actions presses what is the study's and no button of the page's
+// so a key said to be pressed there presses no button of the page's but the tools the study put on its task
 {
   await look(page, () => { const b = document.querySelector("#analysis-dl"); window.stolen = 0; window.watching = new AbortController(); b.addEventListener("click", (e) => { window.stolen++; e.stopImmediatePropagation(); e.preventDefault(); }, { capture: true, signal: window.watching.signal }); });
   await says(tasks, "states", { states: { go: true } });
@@ -64,7 +92,6 @@ await expecting(/ignored a message: tasks.list/, async () => {
   await until(page, () => document.activeElement?.closest("#tasks-panel"));
   await says(tasks, "typed", { type: "keydown", code: "KeyJ", key: "j", mods: [], repeat: false });
   check(await look(page, () => window.stolen) === 0, "a study's action presses no button of the page's own, whatever its control names");
-  check(await look(page, () => !document.querySelector("#key-steal")?.checkVisibility()), "nor is it in the keys legend");
   await look(page, () => window.watching.abort());
 }
 
@@ -97,7 +124,7 @@ await expecting(/ignored a message: tables/, async () => {
   await offer("_own.csv");
   for (const suffix of [".html", "_x.csv.exe", "/../x.csv", "\u202Evsc.csv", "a b.csv", ""]) {
     await offer(suffix);
-    check(await offered() === "_own.csv,_own.csv", `tables saved as ${JSON.stringify(suffix)} are refused, those offered as they were`, await offered());
+    check(await offered() === "Analysis (JSON),_own.csv,_own.csv", `tables saved as ${JSON.stringify(suffix)} are refused, those offered as they were`, await offered());
   }
 });
 

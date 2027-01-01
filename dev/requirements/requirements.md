@@ -5090,8 +5090,8 @@ nobody has decided: what the page does there is not a requirement yet.
   finite, an `id` it answers was never asked, or a text or a buffer is over its kind's limit. It is dropped whole,
   changes nothing and is counted in the page's log as that study's; the study goes on, and its next good message is
   taken. Malformed messages, however many, neither throw in the page nor fill its log.
-  Tentative: a study says nothing that passes for the page's own: none of its tasks is keyed as the Upload row, no key
-  of its actions presses a button of the page's, its cursor's icon is shapes alone, and its table is saved as a CSV, in
+  Tentative: a study says nothing that passes for the page's own: none of its tasks is keyed as the Upload row, a key
+  its panel says was pressed there presses no button of the page's, its cursor's icon is shapes alone, and its table is saved as a CSV, in
   which a word that a spreadsheet would run as a formula is written with an apostrophe before it.
   Tentative: messages are taken only from the frames the shell made for the study on show; what arrives after the
   study has left is dropped. A study built for another version of the messages opens with no page code of its own.
