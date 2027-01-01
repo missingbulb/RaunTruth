@@ -7,7 +7,7 @@
 // elements and the outline mask's pixels, since the study's own code runs in the sandbox and answers to nothing here.
 //   node studies/microglia/web-tests/truth_tasks_page_driver.mjs STUDIES PNG CELLS MISSED [SHOTS]
 // SHOTS: a folder the walk's screenshots go to, at twice the pixels, for a person to look at
-import { testWorld, fromScratch, idle, check, mustHold, look, acceptsDialogs, studyModel, panel, shot as shotOf }
+import { testWorld, fromScratch, idle, check, mustHold, look, act, acceptsDialogs, studyModel, panel, shot as shotOf }
   from "../../../web-tests/world.mjs";
 import fs from "node:fs";
 import { RUN } from "../../../web-tests/deadlines.mjs";
@@ -194,6 +194,8 @@ try {
     await page.mouse.up();
     await idle(page);
   };
+  // the walk left the view at the image's right, this cell on its very edge: a pixel engines round to either side of
+  await act(page, () => { document.querySelector("#scroller").scrollLeft = 0; });
   await clickAt(40, 30);
   check((await now()).cur === "c:c1" && !(await c1()).mask, "a cell clicked opens its step, its outline none yet", await c1());
   await press("KeyB");

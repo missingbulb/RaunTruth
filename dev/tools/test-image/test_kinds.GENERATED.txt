@@ -123,6 +123,7 @@ web-tests/test_hidden_tags_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_hints.py: node-unit
 web-tests/test_host_cells_page.py: playwright-other, 10 devices, 9 page loads
 web-tests/test_host_census.py: process
+web-tests/test_hostile_study_page.py: playwright-other, 2 devices, 2 page loads
 web-tests/test_idle_tips_page.py: playwright-aaa, 6 devices, 6 page loads
 web-tests/test_idle_view_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_image_address_page.py: playwright-other, 6 devices, 6 page loads

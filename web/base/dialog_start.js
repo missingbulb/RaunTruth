@@ -26,7 +26,9 @@ function startOf(d) {
 /** @param {HTMLDialogElement} d */
 function start(d) {
   const put = () => { const to = startOf(d); if (to && document.activeElement !== to) focusQuietly(to); };
-  const watch = new MutationObserver(put);
+  // the keyboard gone into a frame of the dialog's: the person acted there, which a press in a frame does not tell here
+  const inFrame = () => document.activeElement instanceof HTMLIFrameElement && d.contains(document.activeElement);
+  const watch = new MutationObserver(() => { if (inFrame()) stop(); else put(); });
   const stop = () => {
     watch.disconnect();
     for (const t of ["keydown", "pointerdown"]) d.removeEventListener(t, stop, true);

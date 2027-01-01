@@ -12,7 +12,7 @@ import { pressDrive } from "../../../web-tests/drive_open.mjs";
 import { pw, launch, check, expecting } from "../../../web-tests/harness.mjs";
 import { covering } from "../../../web-tests/instruments/store_cells.mjs";
 import { serveSite } from "../../../web-tests/site_server.mjs";
-import { panel, world } from "../../../web-tests/world.mjs";
+import { look, panel, world } from "../../../web-tests/world.mjs";
 import { image } from "../../../web-tests/images.mjs";
 import { legend } from "../../../web-tests/keys_legend.mjs";
 import { idle, orMissed } from "../../../web-tests/page_until.mjs";
@@ -46,8 +46,11 @@ await pressDrive(page);
 await own(page).waitForSelector("#viewer-link");
 await check(await own(page).isVisible("#viewer-link") && await own(page).isVisible("#viewer-go"), "the Image Viewer's dialog has its own link box and Go");
 await check(!(await page.evaluate(() => !!document.querySelector("#viewer-link"))), "in a frame of the study's own, none of it in the page");
-await own(page).fill("#viewer-link", LINK); await own(page).click("#viewer-go");
-await listing(page, ["/Sub", "x.png"]);
+await check(await look(page, () => document.activeElement?.closest("#remote-dlg") && document.activeElement.textContent) === "Cancel", "opened, the dialog starts on its cancel, not in the frame", await look(page, () => document.activeElement?.outerHTML.slice(0, 120)));
+// a press in the frame is one the page never hears of: the keyboard stays there all the same as the rows come (req/shell/dialogs/first-focus)
+await own(page).click("#viewer-link"); await own(page).fill("#viewer-link", LINK); await own(page).press("#viewer-link", "Enter");
+await listing(page, ["/Sub", "x.png"]); await idle(page);
+await check(await look(page, () => document.activeElement?.localName) === "iframe", "who typed the link in the frame keeps the keyboard there as what it lists comes", await look(page, () => document.activeElement?.outerHTML.slice(0, 120)));
 await check(JSON.stringify(await rows(page)) === '["/Sub","x.png"]', "a folder link lists its subfolders, then the images of the kinds the viewer opens, none of the page's own files", await rows(page));
 
 await page.dblclick('#remote-list .item.folder:has(.name:text-is("Sub"))');

@@ -413,9 +413,9 @@ export function truthHistory({ $, drafts, keys, dragging, status, notice, confir
     columns: () => module?.COLUMNS,
     // a stored document as the study's viewer is handed it: its image and model alone, unread past them, where the study
     // says so, whether it is final told by its history's areas alone; else with the work its history says was done on it
-    // (req/shell/study/model-schema)
-    withWork: /** @type {<D extends ModelDoc | null | undefined>(doc: D) => Promise<D>} */ (async (doc) => {
-      if (module && isAsked(module)) await module.ready();
+    // (req/shell/study/model-schema); null where the study is not there to draw it, which is told already
+    withWork: /** @type {<D extends ModelDoc | null | undefined>(doc: D) => Promise<D | null>} */ (async (doc) => {
+      if (module && isAsked(module)) try { await module.ready(); } catch (e) { if (isTold(e)) return null; throw e; }
       if (!module || !module.MODEL_ONLY_VIEW) return module ? replayed(module, doc) : doc;
       if (doc && module.final) finals.set(doc, await finalByAreas(module, doc));
       return doc;

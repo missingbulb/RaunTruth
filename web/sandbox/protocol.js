@@ -105,6 +105,14 @@ const BOX = (/** @type {unknown} */ v) => listOf(finite, 4)(v) && /** @type {unk
 const VALUE = either([oneOf([null, undefined]), finite, WORDS]), MEASURES = ["value", "n", "mean", "sd", "median", "min", "max"];
 const ROW = holding({ measurement: WORDS, unit: WORDS, ...Object.fromEntries(MEASURES.map((k) => [k, VALUE])) }, MEASURES);
 
+// what follows the image's name in a table's file: one that opens as a table, and no place to save it
+const TABLE_NAME = (/** @type {unknown} */ v) => typeof v === "string" && /^[\w.-]{0,80}\.csv$/.test(v);
+// an SVG's, four numbers
+const VIEW_BOX = (/** @type {unknown} */ v) => ID(v) && /^-?[\d.]+(?:[\s,]+-?[\d.]+){3}$/.test(/** @type {string} */ (v));
+// the tasks' rows, each found again by its key: none without one, two of one, or one of the page's own row
+const TASK_LIST = listOf(holding({ key: (v) => ID(v) && v !== "" && v !== "submit", name: WORDS, title: WORDS }, ["title"]), 1000);
+const TASKS = (/** @type {unknown} */ v) => TASK_LIST(v) && new Set(/** @type {{ key: string }[]} */ (v).map((t) => t.key)).size === /** @type {unknown[]} */ (v).length;
+
 // a colour as "#rrggbb"
 const COLOUR = (/** @type {unknown} */ v) => typeof v === "string" && /^#[\da-f]{6}$/i.test(v);
 
@@ -231,7 +239,7 @@ export const KINDS = Object.freeze({
   controls: { from: "study", p: holding({ shown: NAMES, on: NAMES }) },
   act: { from: "shell", p: any, answer: holding({}), within: "long" },
   states: { from: "study", p: holding({ states: FLAGS }) },
-  icons: { from: "study", p: holding({ icons: listOf(MAYBE(holding({ viewBox: ID, inner: text(20000) })), 50) }) },
+  icons: { from: "study", p: holding({ icons: listOf(MAYBE(holding({ viewBox: VIEW_BOX, inner: text(20000) })), 50) }) },
   // its settings, which the page keeps in this browser as they are here (req/shell/study/sandbox/panels)
   keep: { from: "study", p: holding({ settings: data() }) },
   // whether a drag in it has moved something Esc puts back (req/shell/drag/hint)
@@ -240,7 +248,7 @@ export const KINDS = Object.freeze({
   crop: { from: "study", p: holding({ box: BOX, w: count(4096), h: count(4096), smooth: flag }), answer: any },
   // its tasks (req/shell/ground-truth/tasks): the list, how far one has got, the one open, its steps, whether the model
   // may be uploaded and what is left to do, the open one's item; and what the user did to them
-  "tasks.list": { from: "study", p: holding({ tasks: MAYBE(listOf(holding({ key: ID, name: WORDS, title: WORDS }, ["title"]), 1000)), unticks: flag, items: flag }) },
+  "tasks.list": { from: "study", p: holding({ tasks: MAYBE(TASKS), unticks: flag, items: flag }) },
   "tasks.count": { from: "study", p: holding({ key: ID, did: HOW_MANY, of: HOW_MANY, done: flag, shown: WORDS }, ["done", "shown"]) },
   "tasks.open": { from: "study", p: holding({ key: MAYBE(ID) }) },
   "tasks.steps": { from: "study", p: holding({ key: MAYBE(ID), steps: listOf(holding({ key: ID, name: WORDS, said: WORDS, done: flag }, ["said", "done"]), 100), now: MAYBE(ID) }) },
@@ -253,7 +261,7 @@ export const KINDS = Object.freeze({
   // the summary's numbers, for its download
   summary: { from: "study", p: holding({ summary: MAYBE(holding({ over: WORDS, rows: listOf(ROW, 1e5) }, ["over"])) }) },
   // the study's own tables, by what each is called; and one of them as it is saved, its head and then its rows
-  tables: { from: "study", p: holding({ tables: listOf(holding({ key: ID, label: WORDS, suffix: ID, linked: flag }, ["linked"]), 20) }) },
+  tables: { from: "study", p: holding({ tables: listOf(holding({ key: ID, label: WORDS, suffix: TABLE_NAME, linked: flag }, ["linked"]), 20) }) },
   "table.save": { from: "study", p: holding({ key: ID }) },
   "table.rows": { from: "shell", p: any, answer: holding({ rows: listOf(listOf(VALUE, 200), 1e6) }), within: "long" },
   // the walk's tiles on the minimap, one of them picked; the tile the user works in; the image brought to a place

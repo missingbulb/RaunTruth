@@ -150,6 +150,9 @@ export function actions(legend, acted = () => {}) {
     if (e && phase !== "up") acted(a.spec.id);
     if (fn) return fn(phase, { event: e, control: c });
     if (!c) return framed?.act(a.spec.id, phase);
+    // a panel may say by itself that a key was pressed in it, so such a one of the study's own actions presses no button of
+    // the page's but the tools it put on its task
+    if (Number.isFinite(a.order) && e?.target instanceof HTMLIFrameElement && !c.closest("#task-tools")) return;
     if (phase !== "up") c.click();
   }
   // every row shown or not, filled or not, and each control carrying its key
