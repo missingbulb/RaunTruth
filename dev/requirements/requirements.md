@@ -1751,8 +1751,8 @@ nobody has decided: what the page does there is not a requirement yet.
   for anyone with its link. Dropbox answers nobody unknown, a public link's reader included, so a study kept there says
   so: opened signed out, it offers Sign in with Dropbox, and signed in with Google, Switch Account to Dropbox,
   naming whose place it takes;
-  its title says what is there (the owner, 2027-01-01): the study by its name, "TestStudy is in Dropbox", or in the Image
-  Viewer "This image" or
+  its title says what is there (the owner, 2027-01-01): the study by its name,
+  "TestStudy is in Dropbox", or in the Image Viewer "This image" or
   "This folder" for a link, and "Open from Dropbox" with nothing picked yet, in OneDrive's name for OneDrive's;
   taken, the study comes in at once, and put aside, it is asked for again by the next click that needs it. The window
   opens in the person's click, comes back to `rauntruth.com/connected`, which hands its answer to the page,

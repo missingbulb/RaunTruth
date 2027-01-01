@@ -234,8 +234,8 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
   & .k-ink { fill: var(--cap-ink); }
 }
 /* a channel's: a circle of its colour, full while it shows and empty while it does not */
-[data-channel] .key-thumb::before { content: ""; position: absolute; inset: 6px; box-sizing: border-box; border: 2px solid var(--ch); border-radius: 50%; box-shadow: 0 0 0 1px var(--ch-line), inset 0 0 0 1px var(--ch-line); --ch-line: light-dark(#0009, #0000); }
-[data-channel] > [aria-pressed="true"] .key-thumb::before { background: var(--ch); box-shadow: 0 0 0 1px var(--ch-line); }
+[data-channel] .key-thumb::before { content: ""; position: absolute; inset: 6px; box-sizing: border-box; border: 2px solid var(--ch); border-radius: 50%; box-shadow: 0 0 0 1px var(--cap-ch-line), inset 0 0 0 1px var(--cap-ch-line); }
+[data-channel] > [aria-pressed="true"] .key-thumb::before { background: var(--ch); box-shadow: 0 0 0 1px var(--cap-ch-line); }
 .key-label { position: absolute; left: 2px; right: 2px; top: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: var(--fs-5); font-weight: 600; line-height: 16px; color: var(--cap-label); }
 /* where another row stands over its foot, in the middle of what shows of the front */
 [data-keys-look="keyboard"] > .key-tiles:has(~ .key-mini:not([hidden]), ~ .key-tiles > .key-row:not([hidden])) .key-label { top: 38px; }
