@@ -207,13 +207,13 @@ const fits = () => look(tasks, () => ({ frame: innerHeight, body: Math.ceil(docu
   await tasks.evaluate(() => { window.here = true; });
   const place = () => look(page, () => {
     const r = (e) => e.getBoundingClientRect(), row = document.querySelector("#gt-tasks > li.now");
-    return { open: row?.dataset.task, under: r(document.querySelector("#tasks-panel")).top - r(row).bottom, above: r(document.querySelector('#gt-tasks > li[data-task="submit"]')).top - r(document.querySelector("#tasks-panel")).bottom };
+    return { open: row?.dataset.task, under: r(document.querySelector("#tasks-panel")).top - r(row).bottom, head: r(document.querySelector("#tasks-panel")).top - r(row?.querySelector(".task-head")).bottom, above: r(document.querySelector('#gt-tasks > li[data-task="submit"]')).top - r(document.querySelector("#tasks-panel")).bottom };
   });
   for (const key of ["marks", "check"]) {
     await page.click(`#gt-bar > [data-task="${key}"]`);
     await until(page, (key) => document.querySelector("#gt-tasks > li.now")?.dataset.task === key, key);
     const at = await place();
-    check(Math.abs(at.under) <= 1 && at.above >= -1, `with ${key} open the panel is under its row, over Update Common Model`, at);
+    check(Math.abs(at.under) <= 1 && Math.abs(at.head) <= 1 && at.above >= -1, `with ${key} open the panel is right under its row, over Update Common Model`, at);
   }
   // a later task done keeps its row, which the open one's panel stands over
   await tasks.evaluate(() => globalThis.counted("marks", 1, 1, true));

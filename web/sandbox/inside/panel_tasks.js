@@ -24,6 +24,7 @@ export function panelTasks({ tell }) {
   /** @type {Hooks} */
   let hooks = {};
   let toolHooks = /** @type {TaskToolHooks} */ ({});
+  let offered = "null"; // the tools as last told
   let stepped = /** @type {((key: string) => void) | undefined} */ (undefined), pickArea = /** @type {((a: number) => void) | undefined} */ (undefined);
   const given = (/** @type {object} */ o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   /** @type {{ [what: string]: (p: { key: string, on: boolean, thing: unknown, dir: number }) => void }} */
@@ -57,7 +58,10 @@ export function panelTasks({ tell }) {
       /** @type {(tools: TaskTools | null, hooks?: TaskToolHooks) => void} */
       tools(tools, h) {
         if (h) toolHooks = h;
-        tell("tasks.tools", { tools: tools && given({ back: tools.back, skip: tools.skip, options: tools.options && { open: tools.options.open, title: tools.options.title } }) });
+        const now = tools && given({ back: tools.back, skip: tools.skip, options: tools.options && { open: tools.options.open, title: tools.options.title } }), says = JSON.stringify(now);
+        if (says === offered) return;
+        offered = says;
+        tell("tasks.tools", { tools: now });
       },
       /** @type {(on: boolean, state?: "done" | "part" | "todo", title?: string) => void} */
       ready: (on, state, title) => tell("tasks.ready", given({ on, state, title })),
