@@ -2,6 +2,8 @@
 // against the fakes of Google and Drive: it opens on the study page and on Study Setup at the root's own address, asking the site for
 // TestStudy's files alone, and what is done there is kept under the root's key; a shipped study's root and a pasted link go to the
 // study's one address; a root this site cannot run is refused.
+// How it works: a mark left on the window says whether a switch kept the page or loaded it again, the browser's own Back is pressed,
+// and each section of Study Setup is reached by its address, since no verb of the world does these; all the rest is a person's acts.
 //   node web-tests/study_at_root_driver.mjs ANSWERS STUDIES
 import { createHash } from "node:crypto";
 import { testWorld, check, mustHold, expecting, idle, until, look, image, fromScratch, untilModeled, act, storedOn } from "./world.mjs";

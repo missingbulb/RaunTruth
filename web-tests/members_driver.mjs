@@ -3,6 +3,8 @@
 // four studies whose roots Drive's sharing gives to named accounts, TestStudy (D) being the one whose root is shared by link and
 // whose study file says Review, which of a person's own list are offered and which open at their address. Exits 1 on a failed check,
 // 2 when it cannot run.
+// How it works: the address is moved as a link inside the page moves it, by the browser's history and its event, and the browser's
+// own Back is pressed, since no verb of the world does either; all the rest is a person's acts and what shows.
 //   node web-tests/members_driver.mjs ANSWERS ROOT
 import fs from "node:fs";
 import path from "node:path";
