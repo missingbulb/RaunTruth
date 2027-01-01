@@ -236,6 +236,7 @@ web-tests/test_study_settings_page.py: playwright-aaa, 11 devices, 11 page loads
 web-tests/test_study_switcher_icons_page.py: playwright-other, 1 devices, 1 page loads
 web-tests/test_style_diff.py: repo-scan
 web-tests/test_style_sweep_page.py: playwright-other, 4 devices, 4 page loads
+web-tests/test_support_request_js.py: node-unit
 web-tests/test_tagger_saga.py: playwright-other, 6 devices, 7 page loads
 web-tests/test_tags.py: node-unit
 web-tests/test_task_selection_page.py: playwright-aaa, 2 devices, 2 page loads
