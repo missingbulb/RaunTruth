@@ -2,7 +2,7 @@
  "requests at most": {
   "open the study": {
    "drive": 10,
-   "dropbox": 8,
+   "dropbox": 5,
    "onedrive": 4
   },
   "list its images": {
@@ -16,7 +16,7 @@
    "onedrive": 2
   },
   "annotate it": {
-   "drive": 2,
+   "drive": 1,
    "dropbox": 2,
    "onedrive": 1
   },
@@ -27,8 +27,8 @@
   },
   "open its Study Setup": {
    "drive": 24,
-   "dropbox": 22,
-   "onedrive": 20
+   "dropbox": 19,
+   "onedrive": 16
   }
  },
  "asked again": {
