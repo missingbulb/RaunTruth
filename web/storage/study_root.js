@@ -600,6 +600,8 @@ async function saveNow(batch) {
       // each change in turn, the ones on a file the page did not make refused, or told so where they asked to be
       const start = whole(was), before = JSON.stringify([start.index ?? null, start.tags ?? null]), settledOn = /** @type {Map<Waiting, Settled>} */ (new Map());
       let d = start, any = owed.size > 0, idle = false;
+      // what the write itself adds to the file, which a change that makes none still has written
+      const owes = sameText(settled(start, root)) !== sameText(start);
       for (const it of batch) {
         if (theirs && it.guard !== false) { settledOn.set(it, { error: notOurs() }); continue; }
         if (theirs) { settledOn.set(it, { value: "not ours" }); continue; }
@@ -613,7 +615,7 @@ async function saveNow(batch) {
           if (!sure && !went.has(it)) idle = true;
           settledOn.set(it, { error: e }); continue;
         }
-        if (!sure && (next === null || sameText(next || draft) === sameText(d))) idle = true;
+        if (!sure && (next === null || (!owes && sameText(next || draft) === sameText(d)))) idle = true;
         if (next === null) { settledOn.set(it, went.has(it) ? { written: true } : { value: "same" }); continue; }
         d = next || draft; any = true; went.add(it); settledOn.set(it, { written: true });
       }
