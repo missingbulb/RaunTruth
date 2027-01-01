@@ -14,11 +14,9 @@
   "looks": [
     {"key": "finalists", "label": "Finalists", "colour": "#ff69c8", "width": 1},
     {"key": "rejected", "label": "Rejected by you", "colour": "#008cff", "width": 1},
-    {"key": "selection", "label": "Selected node", "colour": "#ffffff", "width": 1.25},
     {"key": "lines", "label": "Measuring lines", "colour": "#ffffff"},
     {"key": "added", "label": "Added NoRs", "colour": "#ffd400"},
     {"key": "waiting", "label": "Nodes to decide", "colour": "#ffffff"},
-    {"key": "current", "label": "Current node", "colour": "#ffd400"},
     {"key": "card-lines", "label": "Measuring lines", "colour": "#ffffff"},
     {"key": "card-width", "label": "Width line", "colour": "#ff6b6b"}
   ],

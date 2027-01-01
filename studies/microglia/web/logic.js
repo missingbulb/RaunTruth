@@ -84,17 +84,11 @@ export function mount(shell) {
       drawnMask = key;
       outlines.mask(image ? D.outlinesMask(list, image.W, image.H) : null);
     }, { same: w.shallow });
-  // the walk's cell, or the one picked: its outline in the Ring colour over its own, else a ring
-  w.watch("chosen", (s) => ({ m: s.shown, sel: s.ui.selected, tagging: s.ui.tagging, toggles: s.page.toggles, looks: s.page.looks, zoom: s.ui.zoom }),
-    ({ m, sel, zoom, ...shown }) => {
-      const c = cell(m, sel);
-      if (!c) return chosen.svg("");
-      if (!c.mask) {
-        const { colour, width } = shown.tagging ? { colour: ringColour, width: 2 } : shown.looks.selection;
-        return chosen.svg(svg("circle", { cx: c.x, cy: c.y, r: radius(c) + 4 / zoom, fill: "none", stroke: colour, "stroke-width": width, "vector-effect": "non-scaling-stroke", "pointer-events": "none" }));
-      }
-      const look = D.visible(c, shown) ? D.outlineLook(c, shown) : null;
-      chosen.svg((look ? D.outlinePaths(c.mask, look.colour, look.alpha, 0.12, svg) : "") + D.outlinePaths(c.mask, ringColour, 1, 0.18, svg));
+  // the walk's cell, or the one picked: its outline apart, so that a stroke changing it sends no more than it
+  w.watch("chosen", (s) => ({ m: s.shown, sel: s.ui.selected, tagging: s.ui.tagging, toggles: s.page.toggles, looks: s.page.looks }),
+    ({ m, sel, ...shown }) => {
+      const c = cell(m, sel), look = c?.mask && D.visible(c, shown) ? D.outlineLook(c, shown, true) : null;
+      chosen.svg(look && c?.mask ? D.outlinePaths(c.mask, look.colour, look.alpha, 0.12, svg) : "");
     }, { same: w.shallow });
   // the area the walk is in (req/microglia/truth/tasks)
   w.watch("area", (s) => {
@@ -122,8 +116,7 @@ export function mount(shell) {
   // (req/shell/ground-truth/selection)
   shell.answers("picked", (/** @type {{ id: string | null, open: boolean }} */ { id, open }) => {
     if (open) return;
-    const to = D.cellOfElement(id);
-    w.set({ selected: to && w.get().ui.selected !== to ? to : null });
+    w.set({ selected: w.get().ui.selected !== id ? id : null });
   });
 
   // ---------- the outline tools and a click that adds a cell ----------

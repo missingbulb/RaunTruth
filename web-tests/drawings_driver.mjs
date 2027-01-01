@@ -172,12 +172,22 @@ const pixelsOf = () => look(page, () => { const c = document.querySelector('canv
   // the logic and the tasks' panel both watch what is selected, each told of it once
   const { sent, came, most } = await messages();
   check(!came.length && !sent.some((t) => t !== "snapshot") && most <= 1, "for which the study is asked nothing, and sends nothing", { sent, came, most });
-  const halo = () => look(page, () => { const m = document.querySelector('[data-layer="marked"] [data-id="selected"] circle'), c = document.querySelector('[data-layer="study:probe"] [data-id="a"]'); return m && { at: [m.getAttribute("cx"), m.getAttribute("cy")].join(), fill: getComputedStyle(m).fill, colour: getComputedStyle(m).stroke, ids: m.closest("[data-layer]").querySelectorAll("circle[data-id]").length, first: !!(m.compareDocumentPosition(c) & 4), own: c.getAttribute("fill") }; });
-  let h = await halo();
-  check(h?.at === "5,5" && h.fill === "none" && h.colour !== "none" && h.first && h.own === "#ff0000" && !h.ids, "its mark is a shape round it, under it, its own colours as they were", h);
+  // each ring of the page's round an element: where it is, how far clear of the element on the screen, and how it is drawn
+  const rings = () => look(page, () => Object.fromEntries([...document.querySelectorAll('[data-layer="marked"] > g')].map((g) => {
+    const [edge, r] = g.querySelectorAll("circle"), css = getComputedStyle(r), dark = getComputedStyle(edge), by = (k) => +r.getAttribute(k);
+    return [g.dataset.id, { at: [by("cx"), by("cy")].join(), r: +(by("r") * st.zoom).toFixed(2), wide: parseFloat(css.strokeWidth), kept: css.vectorEffect, fill: css.fill, colour: css.stroke, edge: dark.stroke, edged: parseFloat(dark.strokeWidth), under: !!(g.compareDocumentPosition(document.querySelector('[data-layer="study:probe"]')) & 4), ids: g.querySelectorAll("[data-id]").length, all: g.querySelectorAll("*").length }];
+  })));
+  const mark = await look(page, () => { const t = document.createElement("i"); t.style.color = "var(--gt-ring, var(--mark))"; $("#view").append(t); const c = getComputedStyle(t).color; t.remove(); return c; });
+  let { selected: on, hovered: under } = await rings();
+  check(on?.at === "5,5" && on.r === 2 * 2 + 4 && on.wide === 2 && on.kept === "non-scaling-stroke" && on.fill === "none" && on.colour === mark && on.under && !on.ids && on.all === 2, "the one selected has a thin ring round it in the Ring colour, clear of it, under what the study draws", { on, mark });
+  check(on.edge === "rgb(0, 0, 0)" && on.edged > on.wide, "with a dark edge, to be seen over a bright image", on);
+  check(under?.at === "30,5" && under.r === +(Math.hypot(4, 4) / 2 * 2 + 4).toFixed(2) && under.wide < on.wide && under.colour === mark, "and the one under the pointer a thinner one, round its corners", under);
+  await zoom(4); await over(W - 1, H - 1);
+  check((await rings()).selected.r === 2 * 4 + 4, "as far clear of it at any zoom", await rings());
+  await zoom(2);
   await does("items", [dot("a", 7, 6)]);
-  h = await halo();
-  check(h?.at === "7,6" && (await marked()).join() === "selected,a", "moved, its mark moves with it, and one that is gone has none", [h, await marked()]);
+  on = (await rings()).selected;
+  check(on?.at === "7,6" && (await marked()).join() === "selected,a", "moved, its ring moves with it, and one that is gone has none", [on, await marked()]);
   await messages();
   await page.mouse.click(...await screen(7, 6)); await idle(page);
   check(await page.textContent("#status") === '["a",false]' && (await messages()).sent.filter((t) => t === "picked").length === 1, "a click tells the study the element's id", await page.textContent("#status"));
@@ -209,6 +219,13 @@ const pixelsOf = () => look(page, () => { const c = document.querySelector('canv
   check((await marked()).join() === "hovered,wide", "and the pointer on it marks it", await marked());
   await over(26, 12);
   check(!(await marked()).length && await cursor(29, 12) !== "pointer" && await picked(26, 12) === "unseen", "one that draws nothing is picked all the same, with no mark and no cursor", await marked());
+  await look(page, () => window.shellForTests.watched.set({ selected: "unseen" })); await idle(page);
+  check((await marked()).join() === "selected,unseen", "selected, it has its ring", await marked());
+  await does("items", [{ id: "moved", svg: '<g data-id="moved" transform="translate(20 4) scale(2)"><g data-id="turned" transform="rotate(90)"><rect x="1" y="-3" width="2" height="2"/></g></g>' }]);
+  await look(page, () => window.shellForTests.watched.set({ selected: "turned" })); await idle(page);
+  const [cx, cy, r] = await look(page, () => ["cx", "cy", "r"].map((k) => +document.querySelector('[data-layer="marked"] circle').getAttribute(k)));
+  check(Math.hypot(cx - 24, cy - 8) < 1e-6 && Math.abs(r - (Math.hypot(4, 4) / 2 + 1)) < 1e-6, "one in a group moved, turned or larger is ringed where it shows", [cx, cy, r]);
+  await look(page, () => window.shellForTests.watched.set({ selected: null })); await idle(page);
 }
 
 // ---- a group that keeps its size about its point

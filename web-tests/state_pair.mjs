@@ -40,6 +40,8 @@ export async function pair({ study, role = "runtime", view = {}, makesTruth = ()
   const inside = channel(ends.study, { trusted: true, handlers });
   const within = studyState({ role, study, tell: (kind, p) => inside.tell(kind, p), ask: (kind, p) => inside.ask(kind, p), failed: (e) => faults.push(e.message), signal: new AbortController().signal });
   Object.assign(handlers, within.handlers);
+  // a panel waits for the study's logic, which the page's realm says is in
+  if (role !== "runtime") state.mounted("runtime");
   await within.begin();
   log = actionLog(study.truth ? state.truth : {}, { author: () => "somebody@example.org" });
   await settles();

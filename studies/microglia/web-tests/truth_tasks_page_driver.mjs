@@ -52,12 +52,14 @@ try {
   const clickAt = async (x, y) => { await page.mouse.click(...(await toScreen(x, y))); await idle(page); };
   const press = async (key) => { await page.keyboard.press(key); await idle(page); };
   const frame = () => look(page, (s) => ((r) => r && ["x", "y", "width", "height"].map((k) => +r.getAttribute(k)))(document.querySelector(s)), '#overlay g[data-layer="study:area"] rect');
-  const ring = () => look(page, (s) => ((c) => c && [+c.getAttribute("cx"), +c.getAttribute("cy")])(document.querySelector(s)), '#overlay g[data-layer="study:chosen"] circle');
+  // the page's ring round the cell selected, and how many circles the study draws round it
+  const ring = () => look(page, () => { const g = document.querySelector('#overlay g[data-layer="marked"] > [data-id="selected"]'), c = g?.querySelector("circle:last-child"); return c ? { of: g.dataset.of, at: [+c.getAttribute("cx"), +c.getAttribute("cy")], colour: getComputedStyle(c).stroke } : null; });
+  const own = () => look(page, () => document.querySelectorAll('#overlay g[data-layer="study:chosen"] *').length);
   // the cells drawn, by id: each one's ring and centre point, where it has them (the dot is 1.2 wide)
   const drawn = () => look(page, () => Object.fromEntries([...document.querySelectorAll('#overlay g[data-layer="study:cells"] > g')].map((g) => {
     const circles = [...g.querySelectorAll("circle")].filter((c) => c.getAttribute("fill") === "none" || c.getAttribute("r") === "1.2");
     const dot = circles.find((c) => c.getAttribute("r") === "1.2"), ring = circles.find((c) => c !== dot);
-    return [g.dataset.id.slice(5), { centre: dot ? [+dot.getAttribute("cx"), +dot.getAttribute("cy")] : null, ring: ring ? ring.getAttribute("stroke") : null }];
+    return [g.dataset.id, { centre: dot ? [+dot.getAttribute("cx"), +dot.getAttribute("cy")] : null, ring: ring ? ring.getAttribute("stroke") : null }];
   })));
   // how many pixels of the image's outlines are painted within r of a point
   const painted = (x, y, r = 4) => look(page, ([x, y, r]) => {
@@ -78,7 +80,8 @@ try {
   check((await steps()).join() === "Cells 0/2,Missed to do", "its steps at its head, each saying how far it has come", await steps());
   check(await tasks.evaluate(() => { const c = document.querySelector("#mg-task-card .mg-card"); return c.dataset.cell === "c1" && !!c.querySelector("canvas") && c.querySelectorAll(".verdict button").length === 2; }),
     "the cell shows under the area, its crop and two verdict buttons");
-  check(JSON.stringify(await ring()) === "[40,30]" && JSON.stringify(await frame()) === "[0,0,120,80]", "its cell is ringed on the image, its area framed", [await ring(), await frame()]);
+  const of1 = await ring();
+  check(of1?.of === "c1" && of1.at.join() === "40,30" && of1.colour === "rgb(255, 0, 255)" && await own() === 0 && JSON.stringify(await frame()) === "[0,0,120,80]", "its cell has the page's ring alone on the image, in the study's Ring colour, its area framed", [of1, await own(), await frame()]);
   check(JSON.stringify(await tools()) === offered(false), "the open tile's row has Back, waiting for a step before this one, and Skip, each with its key", await tools());
   check(Object.values(await drawn()).filter((c) => c.ring).length === 4, "every cell waiting is drawn on the image", await drawn());
   // req/microglia/truth/marks: each cell's centre point, at its soma's centre where it has no nucleus, in every state but rejected
@@ -92,7 +95,7 @@ try {
   check(!(await tasks.evaluate(() => !!document.querySelector("#mg-tool-grow"))), "Grow is gone");
   check(!(await tasks.evaluate(() => !!document.querySelector("#mg-outline-tools input, #mg-brush"))), "the brush has one size, no slider for it");
   // req/shell/image/cursor: a tool on, the pointer over the image is that tool's icon, over the cell's own outline too
-  const cursors = () => look(page, () => [$("#scroller"), document.querySelector('#overlay [data-id="cell:c1"]')].map((e) => getComputedStyle(e).cursor));
+  const cursors = () => look(page, () => [$("#scroller"), document.querySelector('#overlay [data-layer="study:cells"] [data-id="c1"]')].map((e) => getComputedStyle(e).cursor));
   const plain = await cursors();
   await press("KeyB");
   const brush = await cursors();
@@ -198,6 +201,7 @@ try {
   const brushed = (await c1()).mask;
   check(!!brushed && brushed.box[0] >= 36 && brushed.box[2] >= 50 && brushed.box[2] <= 54, "Brush paints the stroke into its outline", brushed);
   check(await look(page, () => !!document.querySelector('#overlay g[data-layer="study:chosen"] path')), "the walk's cell's outline is drawn");
+  check(await look(page, () => document.querySelector('#overlay g[data-layer="study:chosen"] path').getAttribute("fill")) === "#ffffff" && (await ring()).of === "c1", "in the look of any outline, the page's ring saying which it is", await ring());
   await press("KeyX");
   await drag([46, 24], [46, 36]);
   const cut = (await c1()).mask;

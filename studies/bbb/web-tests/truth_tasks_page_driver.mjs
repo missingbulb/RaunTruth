@@ -64,8 +64,9 @@ try {
   const pick = async (label) => { await page.click(`#point-menu .item:text-is("${label}")`); await idle(page); };
   const press = async (key) => { await page.keyboard.press(key); await idle(page); };
   const frame = async () => (await drawn("area", ["x", "y", "width", "height"])).map((r) => Object.values(r).map(Number))[0] ?? null;
-  const ring = async () => (await drawn("ring", ["cx", "cy"])).map((r) => [+r.cx, +r.cy])[0] ?? null;
-  const dashed = async () => (await drawn("ring", ["stroke-dasharray"]))[0]?.["stroke-dasharray"] != null;
+  // the page's ring round the item selected, and the items whose own ring is dashed
+  const ring = () => look(page, () => { const g = document.querySelector('#overlay g[data-layer="marked"] > [data-id="selected"]'), c = g?.querySelector("circle:last-child"); return c ? { of: g.dataset.of, at: [+c.getAttribute("cx"), +c.getAttribute("cy")], colour: getComputedStyle(c).stroke } : null; });
+  const dashed = async () => (await items()).filter((i) => i["stroke-dasharray"]).map((i) => i["data-id"]).join();
   const added = async () => (await studyModel(page, "bbb")).added;
   const card = () => look(tasks, () => { const c = document.querySelector("#bbb-task-card .bbb-card"); return c && { item: c.dataset.item, canvas: !!c.querySelector("canvas[data-drawn]"), verdicts: c.querySelectorAll(".verdict button").length, reason: c.querySelector(".bbb-reason")?.textContent ?? null }; });
 
@@ -84,9 +85,10 @@ try {
   check((await steps()).join() === "Fragments 0/2,Missed to do", "its steps at its head, each saying how far it has come", await steps());
   const first = await card();
   check(first?.item === "f2" && first.canvas && first.verdicts === 2, "the fragment shows under the area, its crop and two verdict buttons", first);
-  check(JSON.stringify(await ring()) === "[90,60]" && JSON.stringify(await frame()) === "[0,0,120,80]", "its fragment is ringed on the image, its area framed", [await ring(), await frame()]);
-  check(await waiting() === "f1,f2,f3,f4" && (await items()).every((i) => i["stroke-dasharray"] === null), "every fragment waiting is drawn on the image, each a plain ring", await items());
-  check(first?.reason === "small" && await dashed(), "the active fragment's hint: its ring dashed and \"small\" on its card", [first, await dashed()]);
+  const of1 = await ring();
+  check(of1?.at.join() === "90,60" && of1.colour === "rgb(255, 0, 255)" && !(await drawn("ring", ["r"])).length && JSON.stringify(await frame()) === "[0,0,120,80]", "its fragment has the page's ring alone on the image, in the study's Ring colour, its area framed", [of1, await frame()]);
+  check(await waiting() === "f1,f2,f3,f4", "every fragment waiting is drawn on the image", await items());
+  check(first?.reason === "small" && await dashed() === of1.of, "the active fragment's hint: its own ring dashed, no other and \"small\" on its card", [first, await dashed()]);
   check(JSON.stringify(await paintedAll()) === "[0,0,0]", "annotating, no map is drawn", await paintedAll());
 
   // req/bbb/truth/summary: the four endpoints inside against outside, a missing one a dash with its flag
@@ -114,7 +116,7 @@ try {
   await idle(page);
   at = await now();
   check((await verdicts()).f2 === "yes" && at.cur === "c:f1", "A vessel says so and moves on to the next fragment", [await verdicts(), at]);
-  check((await card()).reason === null && !await dashed(), "a fragment with no hint: a plain ring, no reason on its card", [await card(), await dashed()]);
+  check((await card()).reason === null && !await dashed(), "a fragment with no hint: plain rings, no reason on its card", [await card(), await dashed()]);
   check(await waiting() === "f1,f3,f4", "a fragment decided is drawn no longer", await items());
   const hidden = await pointerAt(90 + radii.f2, 60), shownRing = await pointerAt(40 + radii.f1, 30);
   check(hidden.cursor !== "pointer" && !hidden.marked, "over the hidden ring of a decided fragment, no pointer cursor and no mark", hidden);

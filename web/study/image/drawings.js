@@ -1,6 +1,6 @@
 // The page's side of what a study in the sandbox draws over the image (req/shell/study/sandbox/drawings): its layers, each
 // checked against the list of what a drawing may hold before any of it is used and then built anew; which of their
-// elements is under the pointer; and the mark round that one and round the one selected, the page's own, for which the
+// elements is under the pointer; and the ring round that one and round the one selected, the page's own, for which the
 // study is asked nothing (req/shell/study/sandbox/picking). A layer refused keeps the drawing it had.
 import { redraw } from "../../base/redrawn.js";
 import { popup } from "../../base/placement.js";
@@ -20,8 +20,8 @@ import { kindsShown } from "./image_layers.js";
 
 // the most layers a study has, and elements a layer has by its changes
 const LAYERS = 40, MOST = 50000;
-// how far from an element, in screen pixels, the pointer is still on it, and how much wider the mark round it is
-const REACH = 6, HALO = 6;
+// how far from an element, in screen pixels, the pointer is still on it, and how far clear of it the ring round it is
+const REACH = 6, CLEAR = 4;
 const AROUND = [[0, 0]].concat(...[2, 4, REACH].map((r) => Array.from({ length: 8 }, (_, k) => [r * Math.cos(k * Math.PI / 4), r * Math.sin(k * Math.PI / 4)])));
 
 /**
@@ -188,48 +188,48 @@ export function sandboxedDrawings({ view, page, zoom, selected, hears, signal })
     return best;
   }
 
-  // ---- the marks round it and round the one selected: under the study's own drawing, so its colours stay as they are
+  // ---- the rings round it and round the one selected: under the study's own drawing, so its colours stay as they are
   /** @type {Hit | null} */
   let hovered = null;
   // what an element is drawn with, by what it and those round it say: read off the drawing itself, since asking the browser
   // for it would have the page laid out at every move of a drag
-  /** @param {SVGElement} el @returns {SVGElement[]} it and those round it in its layer */
+  /** @param {SVGElement} el @returns {SVGGraphicsElement[]} it and those round it in its layer */
   function upFrom(el) {
     const all = [];
-    for (let e = /** @type {Element | null} */ (el); e instanceof SVGElement && !e.dataset.layer; e = e.parentElement) all.push(e);
+    for (let e = /** @type {Element | null} */ (el); e instanceof SVGGraphicsElement && !e.dataset.layer; e = e.parentElement) all.push(e);
     return all;
   }
   /** @param {SVGElement} el @param {string} name */
-  const said = (el, name) => upFrom(el).find((e) => e.hasAttribute(name))?.getAttribute(name) ?? null;
-  /** @param {SVGElement} el how many screen pixels one of its units is */
-  const scaleOf = (el) => upFrom(el).reduce((by, e) => { for (const { matrix: m } of /** @type {SVGGraphicsElement} */ (e).transform?.baseVal ?? []) by *= Math.hypot(m.a, m.b); return by; }, zoom());
+  const said = (el, name) => upFrom(el).find((e) => e.hasAttribute(name))?.getAttribute(name) ?? "none";
   const isClear = (/** @type {SVGElement | undefined} */ el) => el?.getAttribute("opacity") === "0";
-  /** @param {string} id @param {string} what @param {string} [layer] @returns {SVGElement | null} */
-  function halo(id, what, layer) {
-    const el = elementOf(id, layer);
-    // nothing round one that draws nothing: a clear one, or one met by its distance
-    if (!el || isClear(el) || (el.dataset.near && (said(el, "stroke") ?? "none") === "none" && (said(el, "fill") ?? "none") === "none")) return null;
-    const copy = /** @type {SVGElement} */ (el.cloneNode(true)), own = within(el, "*");
-    within(copy, "*").forEach((c, k) => {
-      for (const { name } of [...c.attributes]) if (name.startsWith("data-") || name === "pointer-events" || name === "opacity" || name === "cursor") c.removeAttribute(name);
-      const from = own[k], wide = (said(from, "stroke") ?? "none") === "none" ? 0 : Number(said(from, "stroke-width") ?? 1) * (from.getAttribute("vector-effect") === "non-scaling-stroke" ? 1 : scaleOf(from));
-      Object.assign(c.style, { fill: "none", stroke: "var(--gt-ring, var(--mark))", strokeWidth: `${(wide + HALO).toFixed(1)}px`, strokeDasharray: "none", strokeOpacity: "1", vectorEffect: "non-scaling-stroke" });
-    });
-    for (const title of copy.querySelectorAll("title")) title.remove();
-    /** @type {SVGElement} */
-    let out = copy;
-    for (let up = el.parentElement; up && !(/** @type {HTMLElement} */ (up).dataset.layer); up = up.parentElement) {
-      const g = svgEl("g"), turn = up.getAttribute("transform");
-      if (turn) g.setAttribute("transform", turn);
-      g.append(out); out = g;
+  /** @param {SVGElement} el @param {string} name */
+  const sized = (el, name) => Number(el.getAttribute(name) ?? 0);
+  // the circle round an element, of the image: the one it is met by, its own, or the one round its corners
+  /** @param {SVGElement} el @returns {[x: number, y: number, r: number]} */
+  function roundOf(el) {
+    if (el.dataset.near) { const [x, y, r] = el.dataset.near.trim().split(/[\s,]+/).map(Number); return [x, y, r]; }
+    let x, y, r;
+    if (el.localName === "circle") [x, y, r] = ["cx", "cy", "r"].map((k) => sized(el, k));
+    else {
+      const b = el.localName === "rect" ? { x: sized(el, "x"), y: sized(el, "y"), width: sized(el, "width"), height: sized(el, "height") } : /** @type {SVGGraphicsElement} */ (el).getBBox();
+      [x, y, r] = [b.x + b.width / 2, b.y + b.height / 2, Math.hypot(b.width, b.height) / 2];
     }
-    const g = svgEl("g");
+    for (const e of upFrom(el)) for (const { matrix: m } of [...e.transform.baseVal].reverse()) { [x, y] = [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]; r *= Math.hypot(m.a, m.b); }
+    return [x, y, r];
+  }
+  /** @param {SVGElement} el @param {string} id @param {string} what @returns {SVGElement} */
+  function ringed(el, id, what) {
+    const [cx, cy, r] = roundOf(el), g = svgEl("g", {}), at = { cx, cy, r: r + CLEAR / zoom() };
     g.dataset.id = what; g.dataset.of = id;
-    g.append(out);
+    g.append(svgEl("circle", { ...at, class: "edge" }), svgEl("circle", at));
     return g;
   }
   function mark() {
-    const now = selected(), on = [typeof now === "string" ? halo(now, "selected") : null, hovered && hovered.id !== now ? halo(hovered.id, "hovered", hovered.layer) : null].filter((g) => g !== null);
+    const now = selected(), chosen = typeof now === "string" ? elementOf(now) : undefined, on = [];
+    if (chosen) on.push(ringed(chosen, /** @type {string} */ (now), "selected"));
+    const under = hovered && hovered.id !== now ? elementOf(hovered.id, hovered.layer) : undefined;
+    // nothing round one under the pointer that draws nothing: a clear one, or one met by its distance
+    if (hovered && under && !isClear(under) && !(under.dataset.near && said(under, "stroke") === "none" && said(under, "fill") === "none")) on.push(ringed(under, hovered.id, "hovered"));
     /** @type {SVGGElement | null} */
     let g = view()?.overlay.querySelector('g[data-layer="marked"]') ?? null;
     if (!on.length && !g?.firstChild) return;

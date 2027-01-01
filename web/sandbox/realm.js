@@ -73,12 +73,13 @@ export function studyFrame() {
  * @param {unknown} study.manifest
  * @param {Partial<Record<Role, Element>>} study.places  where each of its frames goes, one never shown too
  * @param {(state: RealmState, why?: string) => void} [study.changed]  told of each state and, of a stop, why
+ * @param {(role: Role) => void} [study.mounted]  told of each part as the study is mounted there
  * @param {(what: string, wrong: Wrong) => void} [study.said]  told what the study did wrong, whole, and as a log may say it
  * @param {Readonly<Record<string, (p: never, role: Role) => unknown>>} [study.takes]  what each kind of its messages does,
  *   but those of its coming and going; one that refuses it (plain_data.js) has it dropped
  * @param {(role: Role) => object} [study.begins]  what else a part begins with
  */
-export function studyRealm({ files, manifest, places, changed = () => {}, said = () => {}, takes = {}, begins = () => ({}) }) {
+export function studyRealm({ files, manifest, places, changed = () => {}, mounted = () => {}, said = () => {}, takes = {}, begins = () => ({}) }) {
   /** @type {RealmNow} */
   const now = { state: "left", dropped: 0, faults: 0 };
   /** @type {(() => void)[]} what takes each thing under way down */
@@ -133,7 +134,7 @@ export function studyRealm({ files, manifest, places, changed = () => {}, said =
         if (greeted || as !== role) return dropped(WHY.UNKNOWN, "another hello");
         greeted = true; silent();
         if (v !== VERSION) return stop(`version ${v}`);
-        to.ask("start", { manifest, ...begins(role) }).then(() => { starting(); ok(); }, (/** @type {Error & Partial<Refusal>} */ e) => {
+        to.ask("start", { manifest, ...begins(role) }).then(() => { starting(); mounted(role); ok(); }, (/** @type {Error & Partial<Refusal>} */ e) => {
           if (parts[role] !== to) return;
           failed(e, "start"); stop("failed");
         });

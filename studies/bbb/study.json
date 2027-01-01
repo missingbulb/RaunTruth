@@ -19,8 +19,7 @@
   },
   "looks": [
     {"key": "fragments", "label": "Fragments", "colour": "#ffffff", "width": 1},
-    {"key": "rejected", "label": "Rejected fragments", "colour": "#9aa0a6"},
-    {"key": "selection", "label": "Selected fragment", "colour": "#ffffff", "width": 1.25}
+    {"key": "rejected", "label": "Rejected fragments", "colour": "#9aa0a6"}
   ],
   "page": false,
   "logic": true,

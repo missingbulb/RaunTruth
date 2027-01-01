@@ -7,7 +7,7 @@
 // How it works: TestStudy's logic is served with lines added that do what the test says in a key of its view state, and
 // that runs where a study's does, in the worker of the sandbox's own frame; what is drawn is read off the two canvases,
 // the ray-caster's and the drawing's, copied to one that can be read, and where its light sits compared; the
-// view is turned by its own camera's fields.
+// view is turned by its own camera's fields, and, where a width of a pixel or two is measured, drawn as on a finer screen.
 import { check, expecting, idle, image, look, openFromDrive, panel, shot, testStudyFile, until, viewDrawn, world } from "./world.mjs";
 import { pw, launch } from "./harness.mjs";
 import { pythonStandIn } from "./python_stand_in.mjs";
@@ -89,7 +89,7 @@ async function told(what) {
 }
 const draws = (elements, layer = "marks", kind) => told({ do: "draw", layer, kind, elements });
 const turned = async (yaw, pitch, zoom = 1) => { await look(page, ([y, p, z]) => { const v = window.shellForTests.viewer.three; v.S.rot = v.facing(y, p); v.S.dist = v.FIT_DIST / z; v.redraw(); }, [yaw, pitch, zoom]); await viewDrawn(page); };
-// a canvas's light in one channel (0 red, 1 green, 2 blue): how much, and where its middle is, in the page's pixels from
+// a canvas's light in one channel (0 red, 1 green, 2 blue): how much, in how many of its pixels, and where its middle is, in the page's pixels from
 // the view's top left
 const light = (canvas, c) => look(page, ([canvas, c]) => {
   const gl = document.querySelector(canvas), box = document.querySelector("#v3-stage").getBoundingClientRect();
@@ -97,9 +97,9 @@ const light = (canvas, c) => look(page, ([canvas, c]) => {
   const flat = Object.assign(document.createElement("canvas"), { width: gl.width, height: gl.height }), g = flat.getContext("2d");
   g.drawImage(gl, 0, 0);
   const d = g.getImageData(0, 0, gl.width, gl.height).data;
-  let sum = 0, x = 0, y = 0;
-  for (let i = 0; i < d.length; i += 4) { const v = d[i + c] * d[i + 3] / 255; sum += v; x += v * (i / 4 % gl.width + 0.5); y += v * (Math.floor(i / 4 / gl.width) + 0.5); }
-  return { sum, at: [x / sum * box.width / gl.width, y / sum * box.height / gl.height] };
+  let sum = 0, x = 0, y = 0, lit = 0;
+  for (let i = 0; i < d.length; i += 4) { const v = d[i + c] * d[i + 3] / 255; sum += v; lit += v > 64; x += v * (i / 4 % gl.width + 0.5); y += v * (Math.floor(i / 4 / gl.width) + 0.5); }
+  return { sum, lit, at: [x / sum * box.width / gl.width, y / sum * box.height / gl.height] };
 }, [canvas, c]);
 // the drawing's colour at a place of the view, red, green, blue and how opaque, each to 255
 const colourAt = (at) => look(page, ([x, y]) => {
@@ -119,6 +119,8 @@ const onPage = async ([x, y]) => { const b = await page.locator("#v3-stage").bou
 const selected = () => look(page, () => window.shellForTests.watched.get().ui.selected);
 const unselected = () => look(page, () => window.shellForTests.watched.set({ selected: null }));
 const clicks = async (at) => { await page.mouse.click(...await onPage(at)); await idle(page); return selected(); };
+// the view drawn with so many of the canvas's pixels to one of the page's
+const finely = async (n) => { await look(page, (n) => { Object.defineProperty(window, "devicePixelRatio", { value: n, configurable: true }); window.shellForTests.viewer.three.redraw(); }, n); await viewDrawn(page); };
 const away = async () => { await page.mouse.move(...await onPage([4, 4])); await idle(page); await viewDrawn(page); };
 const texts = () => look(page, () => [...document.querySelectorAll(".v3-words > *")].filter((t) => !t.hidden).map((t) => ({ text: t.textContent, inside: t.children.length })));
 
@@ -155,8 +157,16 @@ await away();
 {
   const ringed = await light("#v3-model", 0);
   check(ringed.sum > 0 && far(ringed.at, at) < 1.5, "the page marks the one selected, about it", { ringed, at });
+  // a ring of the page's is as wide as the pixels it takes round the point say, which is seven pixels across
+  await finely(2);
+  const wide = async () => Math.sqrt((await light("#v3-model", 0)).lit / 2 ** 2 / Math.PI + 3.5 ** 2) - 3.5, chosen = await wide();
+  await unselected();
+  await page.mouse.move(...await onPage(at)); await idle(page); await viewDrawn(page);
+  const under = await wide();
+  check(Math.abs(chosen - 2) < 0.5 && under > 0.5 && under < chosen - 0.4, "by a thin ring, thinner yet round the one under the pointer", { chosen, under });
+  await finely(SOFTWARE_3D.deviceScaleFactor);
+  await away();
 }
-await unselected();
 await viewDrawn(page);
 check((await light("#v3-model", 0)).sum === 0, "and no longer once nothing is");
 
