@@ -129,7 +129,7 @@ export function stageTag(tag, stage) {
  */
 export function showStage($, manifest) {
   if (manifest.stage) document.documentElement.dataset.stage = manifest.stage; else delete document.documentElement.dataset.stage;
-  const tag = $(`#study-list a[data-id="${manifest.id}"] .stage-tag`);
+  const tag = $(`#study-list a[data-id="${CSS.escape(manifest.id)}"] .stage-tag`);
   if (tag) stageTag(tag, manifest.stage);
   showArticle($, manifest);
 }
