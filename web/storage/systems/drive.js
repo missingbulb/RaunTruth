@@ -253,7 +253,10 @@ const touches = (() => {
             const touch = kindOf(c.url, c.method, "");
             return touch ? [`${touch.kind} ${entryOf(touch, r.ok ? got[k].status : r.status, got[k].body)}`] : [];
           });
-          if (asked.length) say("batch", asked);
+          // a request that asked one thing is told as that one
+          const one = calls.length === 1 && kindOf(calls[0].url, calls[0].method, "");
+          if (one) say(one.kind, entryOf(one, r.ok ? got[0].status : r.status, got[0].body));
+          else if (asked.length) say("batch", asked);
           return;
         }
         const touch = kindOf(u, method, body);
@@ -368,8 +371,9 @@ export const drive = (() => {
   }
   // every page of the listing at url, as everyPage reads it, each page read as the user or by the site's key; what: what
   // a refusal names
-  /** @param {string} url @param {string} what @param {string} [token] @returns {Promise<DriveFile[]>} */
-  const listed = async (url, what, token) => /** @type {DriveFile[]} */ (await everyPage(async (u) => { const r = await question(u); if (!r.ok) throw refused(r, what); return r.json(); }, url, { token }));
+  // ask: a folder's whole listing goes as a request of its own, which runs to many pages and would keep back what is gathered with it
+  /** @param {string} url @param {string} what @param {string} [token] @param {(url: string) => Promise<Response>} [ask] */
+  const listed = async (url, what, token, ask = question) => /** @type {DriveFile[]} */ (await everyPage(async (u) => { const r = await ask(u); if (!r.ok) throw refused(r, what); return r.json(); }, url, { token }));
 
   // {kind: "file" | "folder", id} from any Drive link, a Docs editor's included; a bare id is looked up
   /**
@@ -404,7 +408,7 @@ export const drive = (() => {
     const at = `${API}/${encodeURIComponent(id)}`;
     let r;
     try { r = await get(`${at}${revision === undefined ? "" : `/revisions/${encodeURIComponent(revision)}`}?alt=media`, init, missing); } catch (e) {
-      if (/** @type {Error} */ (e).name !== "AbortError" && (await get(`${at}?fields=id`, { signal: init.signal }).then((d) => d.ok, () => false))) throw throttled();
+      if (/** @type {Error} */ (e).name !== "AbortError" && (await question(`${at}?fields=id`).then((d) => d.ok && !init.signal?.aborted, () => false))) throw throttled();
       throw e;
     }
     if (r.status === 429) throw throttled();
@@ -491,7 +495,7 @@ export const drive = (() => {
     need();
     const opens = accepts(accept);
     const q = encodeURIComponent(`'${id}' in parents and trashed = false`);
-    const files = await listed(`${API}?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,createdTime,thumbnailLink,sha256Checksum)&pageSize=1000&orderBy=folder,name`, "folder");
+    const files = await listed(`${API}?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,createdTime,thumbnailLink,sha256Checksum)&pageSize=1000&orderBy=folder,name`, "folder", undefined, get);
     /** @type {ListedFile[]} */
     const all = files
       .map((/** @type {DriveFile} */ f) => ({ id: f.id, name: f.name, folder: f.mimeType === "application/vnd.google-apps.folder",
@@ -567,7 +571,7 @@ export const drive = (() => {
   async function all(id, { pictures = false } = {}) {
     need();
     const q = encodeURIComponent(`'${id}' in parents and trashed = false`);
-    const files = await listed(`${API}?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,sha256Checksum,modifiedTime,properties,version,headRevisionId${pictures ? ",thumbnailLink" : ""})&pageSize=1000&orderBy=folder,name`, "folder");
+    const files = await listed(`${API}?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,sha256Checksum,modifiedTime,properties,version,headRevisionId${pictures ? ",thumbnailLink" : ""})&pageSize=1000&orderBy=folder,name`, "folder", undefined, get);
     return files.map((/** @type {DriveFile} */ f) => ({ id: f.id, name: f.name, folder: f.mimeType === "application/vnd.google-apps.folder",
       size: f.size == null ? null : +f.size, sha: f.sha256Checksum || null, modified: f.modifiedTime || null, properties: f.properties || {}, preview: driveThumb(f), ...seen(f) }));
   }
@@ -632,7 +636,7 @@ export const drive = (() => {
     await Promise.all(out.map(async (a, k) => {
       if (a?.status !== 200 || !a.body?.nextPageToken) return;
       const { nextPageToken, ...body } = a.body;
-      a.body = { ...body, files: [...(body.files || []), ...(await listed(`${API.replace(/files$/, "")}${calls[k]}`, "folder", nextPageToken))] };
+      a.body = { ...body, files: [...(body.files || []), ...(await listed(`${API.replace(/files$/, "")}${calls[k]}`, "folder", nextPageToken, get))] };
     }));
     return out;
   }
