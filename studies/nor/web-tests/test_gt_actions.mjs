@@ -252,15 +252,16 @@ tests['the model is final once every node is decided, every added NoR approved a
   assert.equal(N.final(run(m, { type: 'check-area', area: 0, on: true, box: [0, 0, 400, 300] })), false, 'a node with no verdict is not final');
   m = run(m, { type: 'approve', cand: 'c4' });
   assert.equal(N.final(m), false, 'nothing checked for missed NoRs is not final');
-  assert.equal(N.progress(m), 0.5, 'its progress: the mean of every verdict given and nothing checked');
+  assert.equal(N.progress(m), 4 / 5, 'its progress: of its four verdicts and the check for missed NoRs, the four are done');
   m = run(run(m, { type: 'check-area', area: 0, on: true, box: [0, 0, 200, 300] }), { type: 'check-area', area: 1, on: true, box: [200, 0, 400, 150] });
   assert.equal(N.final(m), false, 'a quarter of the image not checked is not final');
-  assert.equal(N.progress(m), 0.875);
+  assert.equal(N.progress(m), 4.75 / 5, 'the check counted by the share of the image it covers');
   m = run(m, { type: 'check-area', area: 2, on: true, box: [200, 150, 400, 300] });
   assert.equal(N.final(m), true, 'every node decided and every pixel checked, under any areas');
   assert.equal(N.progress(m), 1);
   const added = run(m, { type: 'add', cand: 'u1', to: [100, 100], lines: linesAt(100, 100) });
   assert.equal(N.final(added), false, 'a NoR added and not yet approved is not final');
+  assert.equal(N.progress(added), 5 / 6, 'and is one task more');
   assert.equal(N.final(run(added, { type: 'approve', cand: 'u1' })), true);
   assert.equal(N.final(N.load(N.blank(IMAGE))), false, 'nothing decided is not final');
 };

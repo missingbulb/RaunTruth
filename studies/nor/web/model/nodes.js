@@ -64,7 +64,7 @@ import * as N from "./gt_actions.js";
  */
 /** @typedef {FoundNode | AddedNode} NodeItem */
 /** @typedef {NodeItem["i"]} NodeIndex a finder's node's index, or an added NoR's id */
-/** @typedef {{ readonly meta: FinderAnswer, readonly bytes: Uint8Array }} Answer the finder's answer, as its run gave it */
+/** @typedef {{ readonly meta: FinderAnswer, readonly bytes: Uint8Array, readonly by?: string | null }} Answer the finder's answer, as its run gave it, and the finder */
 /**
  * @typedef {object} RunBase
  * @property {FoundNode[]} spots the spots by the finder's index
@@ -206,9 +206,12 @@ export function outputOf(run, image) {
   const rows = [...run.order].sort((a, b) => a.i - b.i).map((c) => ({ i: c.i, n: /** @type {number} */ (run.numbers.get(c.i)), x: c.cx, y: c.cy, bb: c.bb, ...(c.lines ? { lines: c.lines, m: c.m } : {}) }));
   return { image, finder: run.meta.finder, finder_settings: {}, numbered: rows.length, cands: rows };
 }
-// the image as the model's file names it; which file that is, its SHA-256, is the shell's to add
+// whether an answer is the one the finder now chosen gave
+/** @param {Answer | null} answer @param {string | undefined} finder */
+export const ranBy = (answer, finder) => !!answer && !!finder && answer.by === finder;
+// the image as the model's file names it; which file that is, its SHA-256 and where it is kept, is the shell's to add
 /** @param {{ name: string, W: number, H: number, um: number | null }} image @returns {NorImage} */
-export const imageOf = ({ name, W, H, um }) => ({ name, width: W, height: H, um_per_px: um || null });
+export const imageOf = ({ name, W, H, um }) => ({ name, width: W, height: H, um_per_px: um || null, location: null });
 
 // ---------- the model's word on the run's nodes ----------
 // a finder's node of the model by its index in the run, kept and rejected alike

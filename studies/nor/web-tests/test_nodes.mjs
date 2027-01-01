@@ -74,6 +74,10 @@ const tests = {
     assert.equal(nodes(m, whole).meta, META, 'and the answer\'s again where the model is its own again');
     assert.ok(nodes(m, null) && C.onShow()(m, null).meta.drafted, 'with no answer, the model\'s own');
   },
+  'the finder has run once its own answer is in, not another finder\'s'() {
+    const answer = { meta: META, bytes: seg, by: 'tl' };
+    assert.deepEqual([C.ranBy(answer, 'tl'), C.ranBy(answer, 'rf'), C.ranBy(answer, undefined), C.ranBy(null, 'tl')], [true, false, false, false]);
+  },
   'typical lines: the finalists\' medians, else the lab\'s NoR'() {
     assert.equal(C.dist(C.typicalLines([], 50, 50).length), 25);
     const run = C.detected(META, seg);

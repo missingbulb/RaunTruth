@@ -84,14 +84,14 @@ const bareAt = await imageOf(...bare);
   await check(JSON.stringify(place(mid.preview ?? { marks: [{ id: one }] }, one)) === JSON.stringify(await drawnAt(one)), "and is what the page previews", mid.preview);
   await check(await cap(), "the keys say Escape cancels it");
   // many moves within one frame
-  const sent = await look(page, async ([x, y]) => {
-    window.gestured.length = 0;
-    for (let f = 0; f < 5; f++) {
-      for (let k = 0; k < 8; k++) $("#scroller").dispatchEvent(new PointerEvent("pointermove", { pointerId: window.pressedBy, buttons: 1, bubbles: true, clientX: x + f + k / 8, clientY: y }));
-      await new Promise((ok) => requestAnimationFrame(ok));
-    }
-    return window.gestured.map(([, f]) => f);
-  }, [at[0] + 12, at[1] + 10]);
+  await look(page, () => { window.gestured.length = 0; });
+  for (let f = 0; f < 5; f++) {
+    await look(page, ([x, y]) => {
+      for (let k = 0; k < 8; k++) $("#scroller").dispatchEvent(new PointerEvent("pointermove", { pointerId: window.pressedBy, buttons: 1, bubbles: true, clientX: x + k / 8, clientY: y }));
+    }, [at[0] + 12 + f, at[1] + 10]);
+    await frames(page, 1);
+  }
+  const sent = await look(page, () => window.gestured.map(([, f]) => f));
   await check(sent.length > 1 && new Set(sent).size === sent.length, "however often the pointer moves, the study is told once a frame at most", sent);
   await idle(page);
   await page.mouse.move(at[0] + 14, at[1] + 6);

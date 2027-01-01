@@ -2299,8 +2299,9 @@ nobody has decided: what the page does there is not a requirement yet.
 
   Set by the owner on 2026-12-13, in place of Load earlier edits (2026-11-17), which offered such a store once as a base
   or as the GT actions it implied: edits a browser kept then and never saved are let go. The shell deletes the drafts it
-  kept in the settings' storage (`gt-draft|…`) as the page opens, and each study the keys of its own as it mounts, each
-  study's spec naming its own; Analysis Tasks shows no Load
+  kept in the settings' storage (`gt-draft|…`) as the page opens, and the keys a study kept as that study mounts, each
+  study's spec naming its own and its `study.json`'s `keeps.old` listing them for the shell, a key ending in `:` standing
+  for every key that begins so; Analysis Tasks shows no Load
   earlier edits. Tests: `web-tests/test_storage_page.py`.
   </details>
 
@@ -5087,7 +5088,10 @@ nobody has decided: what the page does there is not a requirement yet.
   Tentative: the summary's panel may offer tables of the study's own beside the analysis (`req/shell/extractions/save`),
   asked for as one is saved, and is told the mask (`req/shell/summary/mask`); a panel that brings a point of the image
   into view leaves the view alone where the point is in its middle already; and a drag inside a panel is given up by Esc
-  as the page's are (`req/shell/drag/escape`).
+  as the page's are (`req/shell/drag/escape`), which the keys legend says (`req/shell/drag/hint`).
+  Tentative: a panel's own settings are kept in this browser by the shell, under the key the study's `study.json` names
+  (`keeps.settings`), and told to its panels as they begin. Settings lists them (`req/shell/account/settings`), and the
+  Model menu's toggles of the study on show, where its `keeps` has words for them.
   A study says in its `study.json` which of the two it keeps so (`req/shell/study/layout`); one that names none still
   draws them on the page.
 
@@ -5101,6 +5105,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-30 (missingbulb/RaunTruth#1879). In 2D it is the SVG element under the pointer, in 3D
   the first node a ray through the scene meets; both give the `id` the study put on it. The highlight is the shell's,
   the same in every study.
+  An element's `title` is shown in the page's own box for hover help, beside the pointer, never in the browser's tooltip.
   Tentative: a pointer within a few screen pixels of a thin line or a point is on it; an element with no `id` is never
   picked; a mask holds no elements, so what a study shows only as a mask is pickable where it also sends an SVG shape,
   which may be clear. A pick is told to the study, which says what task it belongs to
@@ -5109,6 +5114,9 @@ nobody has decided: what the page does there is not a requirement yet.
   the study draws, so its own colours stay; the selected one's is the stronger. A handle, in an edit layer, is not
   picked; one that a gesture takes (`req/shell/study/sandbox/gestures`) is marked under the pointer as an element is, and
   while a stroke takes every press nothing is. Test: `web-tests/test_drawings_page.py`.
+  Tentative, in 2D: an element may say a point and how near it is met (`data-near`), and is then met by that alone, the
+  nearest of those the pointer is that near, drawn or not; it is marked only while it draws something. An element may
+  ask for the pointer cursor, which shows over what of it is drawn.
   Tentative, in 3D: an element with no name, or said not to be picked, is seen through; a wholly clear one is picked; a
   point is met before the surfaces of its layer, as it is drawn over them; and the study may name more elements to be
   marked as the one selected is. Test: `web-tests/test_picking3d_js.py`, `web-tests/test_model3d_page.py`.
@@ -5126,8 +5134,9 @@ nobody has decided: what the page does there is not a requirement yet.
     sent those keys alone, once an event, and of them the ones whose value changed. A model is sent once, then only as
     what changed of it, so a hover sends no model.
   - An image is told of by its name, size and scale, never where it is kept. The file a study writes of its model is
-    given the image's name and SHA-256 by the shell, where it names an image.
-  - The Model menu's toggles (`req/shell/image/toolbar`) are told to whichever part watches them. The shell keeps each as
+    given the image's name and SHA-256 by the shell, where it names an image, and where the image is kept, where it leaves
+    room for that (a `location` of null).
+  - The algorithm chosen is told to whichever part watches it, and so are the Model menu's toggles (`req/shell/image/toolbar`). The shell keeps each as
     the user left it, for each study, on the device (set by the owner on 2026-12-31, missingbulb/RaunTruth#1879).
   - One table says who writes each key of the view state, the same for a study's code on the page. A write of another's
     key is refused whole, with what came with it, and so is an action while the user is not annotating, or before there

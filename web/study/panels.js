@@ -22,6 +22,8 @@ import { moving } from "../sandbox/protocol.js";
 const ROOT = ["theme", "motion", "stage", "annotating"];
 const MODS = /** @type {const} */ ({ Ctrl: "ctrlKey", Alt: "altKey", Shift: "shiftKey", Meta: "metaKey" });
 const PLACES = /** @type {const} */ ({ tasks: "#tasks-panel", summary: "#summary-panel" });
+// how long, as text, the settings a study keeps may be
+const SETTINGS = 20000;
 // the image browser's place in the Open Image dialog
 const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
 
@@ -41,12 +43,13 @@ const BROWSER_SLOT = 'slot-here[data-slot-for="image-browser"]';
  * @param {(tables: StudyTable[]) => void} deps.tables  the study's own tables, those there were before gone
  * @param {{ readonly key?: string, readonly title?: string, on(fn: () => void): void }} deps.algorithm
  * @param {HTMLStyleElement} deps.looks  the study's colours, as the page draws them
- * @param {(role: Role, kind: string, p: object) => void} deps.tell
+ * @param {{ read(): object, write(settings: object): void }} deps.kept  the study's own settings in this browser
+ * @param {(role: Role, kind: string, p: object) => Promise<unknown> | void} deps.tell  settled once the part is done with it
  * @param {(role: Role, kind: string, p: object) => Promise<unknown>} deps.ask
  * @param {OwnBrowser} deps.browser  what the dialog does for the study's image browser
  * @param {AbortSignal} deps.signal
  */
-export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, submitTruth, summary, tables, algorithm, looks, tell, ask, browser, signal }) {
+export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, submitTruth, summary, tables, algorithm, looks, kept, tell, ask, browser, signal }) {
   /** @type {Partial<Record<Panel, HTMLElement>>} */
   const places = {};
   for (const role of has) {
@@ -132,11 +135,20 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
   /** @type {Map<Panel, { shown: Set<string>, on: Set<string> }>} */
   const controls = new Map();
   const shows = (/** @type {Panel} */ role) => !!frameOf(role)?.checkVisibility();
+  // what the last key pressed began in the panels, null once it is done
+  let doing = /** @type {Promise<unknown> | null} */ (null);
   keys.inFrames(has.length ? {
     shown: (id) => [...controls].some(([role, c]) => c.shown.has(id) && shows(role)), on: (id) => [...controls.values()].some((c) => c.on.has(id)),
-    act: (id, phase) => every("act", { id, phase }),
+    act: (id, phase) => {
+      const all = doing = Promise.all(has.filter((role) => told.has(role)).map((role) => tell(role, "act", { id, phase })));
+      all.finally(() => { if (doing === all) doing = null; });
+    },
+    done: () => doing,
   } : null, () => { const now = keys.acting(), says = JSON.stringify(now); if (says !== acting) { acting = says; every("acting", { keys: now }); } });
 
+  // the panels with a drag under way that Esc gives up
+  /** @type {Set<Panel>} */
+  const cancels = new Set();
   let submitting = false, now = /** @type {TaskNow | null} */ (null);
   const did = (/** @type {string} */ what, /** @type {object} */ p = {}) => tell("tasks", "tasks.did", { what, ...p });
   // what only one of the panels says
@@ -177,6 +189,9 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
       browserOnline: (/** @type {boolean} */ online) => { if (online) toBrowser("browser.online", () => ({})); else browser.kept(); },
       browserHeld: (/** @type {boolean} */ on) => { if (on !== held) { held = on; toBrowser("browser.held", () => ({ on })); } },
     },
+    // the image's sideways swipe, its step back or on through what the study's tasks walk
+    taskHooks: { step: (/** @type {number} */ dir) => did("swipe", { dir }) },
+    cancellable: () => cancels.size > 0,
     // the study's frames mounted
     ready() { came(true); },
     // what a panel begins with beside its study's description
@@ -184,7 +199,7 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
     begins(role) {
       if (role === "runtime" || role === "python") return {};
       told.add(role); controls.delete(role);
-      return { look: look(), keys: { declared: keys.declared(), acting: keys.acting() } };
+      return { look: look(), keys: { declared: keys.declared(), acting: keys.acting() }, settings: kept.read() };
     },
     /** @type {Record<string, (p: never, role: Role) => unknown>} */
     takes: {
@@ -197,7 +212,7 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
       typed: panel(/** @param {{ type: "keydown" | "keyup", code: string, key: string, mods: (keyof typeof MODS)[], repeat: boolean }} p */ ({ type, code, key, mods, repeat }, role) => {
         const f = frameOf(role);
         // the page hears of a key only while the keyboard is there, and of one it can do something with
-        if (!f || (type === "keyup" ? !down.delete(code) : document.activeElement !== f || (key !== "Escape" && !keys.acting().some((k) => k.code === code)))) return;
+        if (!f || (type === "keyup" ? !down.delete(code) : document.activeElement !== f || (key !== "Escape" && !doing && !keys.acting().some((k) => k.code === code)))) return;
         if (type === "keydown") down.set(code, role);
         // a key made by the page does nothing of its own, so Escape closes the dialog itself
         if (key === "Escape" && type === "keydown") f.closest("dialog")?.close();
@@ -205,6 +220,11 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
       }),
       controls: panel(/** @param {{ shown: string[], on: string[] }} p */ ({ shown, on }, role) => { controls.set(role, { shown: new Set(shown), on: new Set(on) }); keys.refresh(); }),
       states: panel(/** @param {{ states: Record<string, boolean> }} p */ ({ states }) => keys.api.report(states)),
+      keep: panel(/** @param {{ settings: object }} p */ ({ settings }) => {
+        if (JSON.stringify(settings).length > SETTINGS) throw refused(WHY.LONG);
+        kept.write(settings);
+      }),
+      cancels: panel(/** @param {{ on: boolean }} p */ ({ on }, role) => { if (on) cancels.add(role); else cancels.delete(role); keys.refreshSoon(); }),
       icons: panel(/** @param {{ icons: (Icon | null)[] }} p */ ({ icons }) => cursor.drawn(icons)),
       crop: panel(/** @param {{ box: Box, w: number, h: number, smooth: boolean }} p */ ({ box: [x0, y0, x1, y1], w, h, smooth }) => {
         const from = picture();
@@ -233,11 +253,11 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
         read: () => ask("summary", "table.rows", { key }).then((r) => /** @type {{ rows: TableRow[] }} */ (r).rows, () => null) })))),
       "area.map": of("tasks", /** @param {{ map: { n: number, now: number | null, areas: { mark: "done" | "part" | "", title: string }[] } | null }} p */ ({ map }) => view()?.areaMap(map && {
         n: map.n, now: map.now, state: (a) => map.areas[a] ?? { mark: "", title: "" }, pick: (a) => tell("tasks", "area.pick", { a }) })),
-      "area.current": of("tasks", /** @param {{ box: Box | null, fill?: number }} p */ ({ box, fill = 0.6 }) => {
+      "area.current": of("tasks", /** @param {{ box: Box | null, fill?: number, still?: boolean }} p */ ({ box, fill = 0.6, still }) => {
         if (!box) return area.current(null);
         const v = image();
         area.current((on) => (on ? v.frame(box, fill) : v.fit()));
-        v.frame(box, fill);
+        if (!still) v.frame(box, fill);
       }),
       "browser.link": of("browser", /** @param {{ text: string }} p */ ({ text }) => browser.link(text)),
       "browser.show": of("browser", /** @param {{ trail: string[] }} p */ ({ trail }) => handed(browser.show(trail))),
@@ -249,7 +269,7 @@ export function studyPanels({ $, has, keys, cursor, tasks, area, view, picture, 
     },
     // the study's frames gone, by a stop or before they come again: what of them is on the page goes
     gone(/** @type {boolean} */ stopped) {
-      tables([]); told.clear(); controls.clear(); down.clear(); submitting = false; now = null; unhelp(); shut(); keys.refresh();
+      tables([]); told.clear(); controls.clear(); cancels.clear(); down.clear(); submitting = false; now = null; unhelp(); shut(); keys.refresh();
       came(false); mounted = coming(); if (stopped) came(false);
     },
   };

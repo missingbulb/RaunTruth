@@ -63,6 +63,10 @@ async function studyOn(device) {
 }
 // the summary's mask lassoed on this image before
 const MASK = { ["nor-mask-v1:" + path.basename(image)]: JSON.stringify([[[0, 0], [60, 0], [60, 60], [0, 60]]]) };
+// what the page of before kept of each file's tags, and the options of the nodes' cards as another day left them
+const OLD = { "nor-marks-v1:old.tif|ridge": JSON.stringify({ "10,20": "in" }), "nor-edits-v1:old.tif|ridge": JSON.stringify({ "1,2": { length: 20 } }), "nor-show-v1": "{}",
+  "nor-added-v1:old.tif": "[]", "nor-missing-v1:old.tif": "[]", "nor-areas-v1:old.tif": "[3]", "nor-filter-settings-v1": JSON.stringify({ values: {}, off: [] }) };
+const CARDS = { "nor-cards-v3": JSON.stringify({ pass: { bars: false } }) };
 const NARROW = { "rauntruth-bars-v1": JSON.stringify({ left: 200, right: 200 }) };
 
 // ---- what the page shows and holds; `page` is the one on show ----
@@ -148,6 +152,17 @@ const minimap = () => look(page, () => { const mm = $("#minimap"), b = [...mm.qu
   return { shown: mm.checkVisibility(), inTasks: !!mm.closest("#gt-strip"), cells: b.length, now: b.filter((x) => x.classList.contains("now")).map((x) => +x.dataset.area),
     done: b.filter((x) => x.classList.contains("done")).map((x) => +x.dataset.area) }; });
 const holes = () => look(page, () => document.querySelectorAll("#done-mask-clip polygon").length);
+// the study's ring round the node selected
+const ring = () => look(page, () => { const r = document.querySelector('#overlay g[data-layer="study:ring"] circle'), c = r && getComputedStyle(r); return r ? { of: r.dataset.id, stroke: c.stroke, width: c.strokeWidth, wide: r.getBoundingClientRect().width > 10 } : null; });
+// the image swiped sideways, one step on (1) or back (-1), once the pause after the last one is over
+const swipe = async (dir) => {
+  const v = await page.locator("#scroller").boundingBox();
+  await page.mouse.move(v.x + v.width / 2, v.y + v.height / 2);
+  await page.waitForFunction(() => performance.now() > (window.swipedAt ?? -250) + 250);
+  await page.mouse.wheel(120 * dir, 0);
+  await look(page, () => { window.swipedAt = performance.now(); });
+  await idle(page);
+};
 // how a node is drawn
 const mark = (id) => look(page, (id) => {
   const g = document.querySelector(`#overlay [data-id="node:${id}"]`), outlines = [...g.querySelectorAll("path")], line = outlines.length ? getComputedStyle(outlines[0]) : null;
@@ -157,7 +172,7 @@ const mark = (id) => look(page, (id) => {
 // a node's middle on the screen once the view holds still and nothing covers it: covered, it is scrolled to the middle of
 // the view first, and its place read when three frames running put it, uncovered, in one spot
 const placeOf = async (i) => (await page.waitForFunction((i) => {
-  const g = document.querySelector(`#overlay [data-id="${i}"]`), r = g.getBoundingClientRect(), at = [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
+  const g = document.querySelector(`#overlay [data-layer="study:nodes"] [data-id="${i}"]`), r = g.getBoundingClientRect(), at = [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)];
   const w = (window.heldStill ||= { at: null, n: 0 });
   if (document.elementFromPoint(...at)?.closest("#overlay [data-id]") !== g) {
     const sc = document.querySelector("#scroller"), v = sc.getBoundingClientRect();
@@ -192,7 +207,7 @@ async function leftToDo() {
   mustHold(await page.isVisible("#gt-dlg"), "the Upload button opens its popup");
   const items = await page.$$eval("#gt-problems li", (li) => li.map((l) => ({ ok: l.classList.contains("ok"), struck: getComputedStyle(l.querySelector("span")).textDecorationLine, text: l.textContent })));
   const added = C.added((await study()).m).length > 0;
-  check(items.length === 3 + added && items.every((t) => (t.struck === "line-through") === t.ok), "the popup lists every issue that applies, crossing out the resolved ones", items);
+  check(items.length === 4 + added && items.every((t) => (t.struck === "line-through") === t.ok), "the popup lists every issue that applies, crossing out the resolved ones", items);
   check(items.some((t) => /you added/.test(t.text)) === added && !items.some((t) => /mask/.test(t.text)), "the added NoRs are listed only when there are some, and the summary's mask never", items);
   const said = { open: items.filter((t) => !t.ok).map((t) => t.text).join(" | "), says: await page.textContent("#gt-msg"), sends: !(await page.isHidden("#gt-send") || await page.isDisabled("#gt-send")) };
   await page.click("#gt-close");
@@ -220,11 +235,17 @@ try {
   on(await studyOn(mine));
   await page.setInputFiles("#file", image);
   await page.waitForFunction(() => !document.querySelector("#run").disabled);
+  const zoomed = () => look(page, () => st.zoom), whole = await zoomed();
   await fromScratch(page, "#run");
   if (await page.isVisible("#notice-ok")) await page.click("#notice-ok");
   await idle(page);
   const total = (await study()).order.length;
   check(eq(await rows(), [`Algorithm ran: ${total} nodes`, "Image opened"]) && await actions() === 0, "the run is in Edit History, and no action is the user's yet", await rows());
+  check(await zoomed() === whole, "a run that ends while annotating leaves the view as it is", [whole, await zoomed()]);
+  await page.click("#sb-res-icon"); await page.click('#usage-dlg [role="tab"][data-tab="memory"]');
+  const holds = await page.$$eval("#ram-list .entry", (r) => r.map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+  check(holds.some((t) => t.includes("The nodes") && t.includes(`${total} nodes' outlines`)), "the status bar's Memory lists the nodes", holds);
+  await page.keyboard.press("Escape");
   check(await crumbs() === "Load image › Run algorithm › Review all items* | ", "once it has run, Review all items is the step to do", await crumbs());
   check(await colour() === "todo", "with no verdict the Upload button is red");
   let said = await leftToDo();
@@ -242,6 +263,7 @@ try {
   let s = await now();
   check(!(await page.$("#gt-start")) && s.cur === first.key && !s.back && s.open === "a" + first.a && s.step === "pass" && same(await frame(), rectOf(first.a)), "annotating is the walk, open at its first item in its framed tile, with nothing to go back to", s);
   check(eq(await band(), { of: i0, stroke: "rgb(255, 212, 0)" }), "the current node has the page's yellow band round it", await band());
+  check(eq(await ring(), { of: i0, stroke: "rgb(255, 212, 0)", width: "2px", wide: true }), "and the study's own yellow ring, clear of its markings", await ring());
   const inFirst = nodes.filter((x) => x.a === first.a).length;
   check(s.rows.length === 2 && s.rows[0] === `Tile ${first.a + 1}` && /Save|Update/.test(s.rows[1]) && eq(s.steps, [`Finalists 0/${inFirst}`, "Missed to do"])
     && !s.rows.some((r) => /review/i.test(r)) && !/\d+ of \d+/.test(await page.textContent("#tasks-box")), "the open tile's row alone, its steps saying how far each has come, then Submit", s);
@@ -273,6 +295,7 @@ try {
   await tasks.uncheck("#opt-bars");
   const plain = await look(tasks, () => ({ bars: document.querySelectorAll("#task-card .bar").length, handles: document.querySelectorAll("#task-card .handle").length, open: document.querySelector("#card-pop").checkVisibility() }));
   check(plain.open && !plain.bars && plain.handles === 6, "the cogwheel opens the options in the panel, and measurement bars off takes them alone off the card", plain);
+  check(await look(page, () => localStorage.getItem("nor-cards-v3")) === CARDS["nor-cards-v3"], "which is kept", await look(page, () => localStorage.getItem("nor-cards-v3")));
   await tasks.check("#opt-bars");
   await tasks.click("#card-options");
   const tall = await look(page, () => document.querySelector("#tasks-panel iframe").getBoundingClientRect().height), own = await look(tasks, () => document.body.getBoundingClientRect().height);
@@ -335,11 +358,20 @@ try {
   check((await now()).cur === want && !(await walk()).find((x) => x.key === skipped).done, "Skip goes to the next item, and leaves the skipped one without a verdict", { want, now: await now() });
   await tasks.click("#task-back");
   check((await now()).cur === skipped, "Back returns to the skipped one", await now());
+  await swipe(1);
+  check((await now()).cur === want, "a sideways scroll over the image is Skip", { want, now: await now() });
+  await swipe(-1);
+  check((await now()).cur === skipped, "and the other way Back", await now());
   await goTo(nodes[1].key);
   count = await actions();
   await tasks.unsettled().press("body", "f"); await tasks.press("body", "f"); await cardAtRest();
   check(await actions() === count + 1 && (await walk()).find((x) => x.key === nodes[1].key).done && (await now()).cur === await nextOpen(nodes[1].key), "F says it is a NoR, and pressed again at once it takes nothing back", [await rows(), await now()]);
   await page.click("#gt-undo"); await idle(page);
+  await goTo(nodes[1].key); count = await actions();
+  const next = await nextOpen(nodes[1].key);
+  await Promise.all([page.keyboard.press("f"), page.keyboard.press("Space")]); await idle(page); await cardAtRest();
+  check(await actions() === count + 2 && next.startsWith("a:") && (await study()).checked.has(+next.slice(2)) && (await walk()).find((x) => x.key === nodes[1].key).done, "F and Space struck at once: the verdict given, and the tile that comes next checked", [next, await now()]);
+  await page.click("#gt-undo"); await page.click("#gt-undo"); await idle(page);
   {
     await recordIn(tasks);
     const [one, two] = nodes.slice(1, 3).map((x) => x.key), slides = [{ name: "nor-leaves" }, { name: "nor-comes" }];
@@ -518,7 +550,7 @@ try {
   check(kept.length === approved.length && kept.includes(miss[0]?.[0]) && kinds[0] === "run" && ["add", "approve", "delete"].every((k) => kinds.includes(k)), "its history says which were approved, the added NoR one of them", { kept, approved, kinds });
   check(Array.isArray(gt.history.lines) && gone.every((i) => logged.some((a) => a.type === "delete" && "c" + a.node === i)) && out.cands.every((x) => /^c\d+$/.test(x.id) && !("blk" in x) && !("mask" in x)), "it holds the run, with no masks, and the delete of each rejected node", [gone, kinds]);
   const sha = createHash("sha256").update(fs.readFileSync(image)).digest("hex");
-  check(gt.image.sha256 === sha && gt.image.name === path.basename(image) && gt.image.width === IW && gt.image.height === IH, "it names the image by its name, its SHA-256 and its size", gt.image);
+  check(gt.image.sha256 === sha && gt.image.name === path.basename(image) && gt.image.width === IW && gt.image.height === IH && gt.image.location?.source === "local", "it names the image by its name, its SHA-256 and its size, and says it was local", gt.image);
 
   chapter("the side bar dragged to its narrowest, in a narrow window and a wide one");
   await goTo(nodes[1].key);
@@ -566,7 +598,7 @@ try {
   const drafts = await storedDrafts(page), finder = ["tl", "rf"].find((k) => k !== before.meta.finder);
   await mine.close();
   // its default finder is another one, and its study names no count of tiles
-  const second = deviceOf({ stage: "Develop", files: FROM_HERE, groundTruth: { areas: null } }).keepsDrafts(drafts);
+  const second = deviceOf({ stage: "Develop", files: FROM_HERE, groundTruth: { areas: null } }, { keeps: { ...OLD, ...CARDS } }).keepsDrafts(drafts);
   await defaultIs(await second.context(), "nor", finder);
   on(await studyOn(second));
   acceptsDialogs(page);
@@ -581,6 +613,9 @@ try {
   check(before.checked.length > 0 && eq(there.m.checked, before.checked), "... and what was checked of the field", [there.m.checked, before.checked]);
   const drawn = await look(page, () => ({ nodes: document.querySelectorAll("#overlay g[data-layer='study:nodes'] rect[data-id]").length, outlines: document.querySelectorAll("#overlay g[data-layer='study:nodes'] path").length }));
   check(drawn.nodes === total && drawn.outlines === 0, "each node is drawn from its box, with no outline", drawn);
+  check(!await look(tasks, () => document.querySelector("#task-card .bar")) && !await look(tasks, () => document.querySelector("#opt-bars").checked), "the cards' options are as they were left another day");
+  const old = await look(page, () => Object.keys(localStorage).filter((k) => /^nor-(marks|edits|added|missing|areas|filter-settings|show)-v1/.test(k)));
+  check(!old.length, "what an older page kept of a file's tags is gone", old);
   keys = await taskKeys();
   check(eq(keys, ["a0", "submit"]) && !(await shown("#gt-areas")), "its study names no count: one tile, the whole field, then Submit, and no Tiles menu", [keys, await now()]);
 
@@ -617,6 +652,7 @@ try {
   check(eq(await modelRows(), ["Finalists", "Rejected by you", "node numbers", "measuring lines"]), "the Model menu's rows: the finalists and those rejected, then the numbers and lines", await modelRows());
   await page.click("#model summary");
   there = await study();
+  check(await look(page, () => { const at = window.shellForTests.watched.get().model?.meta?.image?.location; return at?.source === "drive" && !!at.drive_id; }), "the model names where the image is on Drive");
   const [nearest] = [...there.order].sort((p, q) => Math.hypot(p.cx - IW / 2, p.cy - IH / 2) - Math.hypot(q.cx - IW / 2, q.cy - IH / 2));
   m = await mark(nearest.id);
   check(!(await band()) && m.outlines === 2 && m.words === 1 && m.lines === 3, "each node is outlined, numbered and measured, none of them picked", m);
@@ -626,6 +662,13 @@ try {
   await page.mouse.click(...await placeOf(nearest.id));
   await idle(page);
   check(!(await band()), "and another click lets it go");
+  const shownNodes = there.passes;
+  await swipe(1);
+  check((await ring())?.of === shownNodes[0].id && (await ring()).width === "1.25px" && (await band())?.of === shownNodes[0].id, "a sideways scroll goes to the first node, ringed", [await ring(), shownNodes[0].id]);
+  await swipe(1);
+  check((await ring())?.of === shownNodes[1].id, "another to the next by number", await ring());
+  await swipe(-1); await swipe(-1);
+  check((await ring())?.of === shownNodes.at(-1).id, "and back from the first is the last", await ring());
   for (const width of [1000, 1600]) {
     await page.setViewportSize({ width, height: 900 });
     await idle(page);

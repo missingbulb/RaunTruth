@@ -32,7 +32,7 @@ func init() {
 
 const slCrossings = ".claudinite/local/packs/nor-finder/study-layer-crossings.txt"
 
-// the part slots of the shell's PARTS, kept equal to it by TestThePartSlotsAreTheShells
+// the folders of the shell's PARTS and of a study's panels, kept equal to them by TestThePartSlotsAreTheShells
 var slParts = []string{"model-view-layer", "model-edit-layer", "ground-truth-tasks", "context-menu", "summary-box", "image-browser"}
 
 var (
