@@ -1,4 +1,4 @@
-// What the gestures over the vessels come to (req/vascular/truth/edits, web/model/drags.js), what a snapshot shows of the
+// What the gestures over the vessels come to (req/vascular/model/correct, web/model/drags.js), what a snapshot shows of the
 // model and its flat drawing, and what the cards read out of the voxels, on small drawn models with no page:
 // node studies/vascular/web-tests/test_vessel_drags.mjs
 import assert from 'node:assert/strict';

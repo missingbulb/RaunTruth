@@ -1,4 +1,4 @@
-// What a person's gestures over the vessels come to (req/vascular/truth/edits): a point dragged, a rim of the vessel whose
+// What a person's gestures over the vessels come to (req/vascular/model/correct): a point dragged, a rim of the vessel whose
 // width is asked, two pieces connected, a missed vessel drawn a click at a time. Each shows the model it would make as it
 // goes, and ends in one GT action or none.
 import * as Mo from './model.js';
