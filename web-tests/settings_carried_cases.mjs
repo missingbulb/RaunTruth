@@ -572,7 +572,7 @@ const GROUPS = {
     for (const [k, value] of Object.entries(browser)) Object.defineProperty(globalThis, k, { value, configurable: true });
     const { account: signIn } = await import("../web/shell/account.js");
     const { work } = await import("../web/base/pending.js");
-    const quiet = async () => { do await new Promise((ok) => setTimeout(ok, 5)); while (work.pending); };
+    const quiet = async () => { do await new Promise((ok) => setImmediate(ok)); while (work.pending); };
     let file = JSON.stringify({ [THEME]: "dark" }), saves = 0, asks = 0;
     const company = { kind: "google", key: "signed-in", name: "Acme", store: "drive", offered: true, settings: { place: "", server: "", waiting: "", kept: "" }, loaded: () => true, enough: () => true, ready: async () => {}, ask: async () => { asks++; return {}; },
       file: () => ({ find: async () => "f", read: async () => JSON.parse(file), make: async () => "f", replace: async (_, body) => { saves++; file = body; } }) };
