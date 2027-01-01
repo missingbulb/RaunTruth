@@ -13,21 +13,28 @@ export const OUTLINE_PX = 2, RINGS_PX = 6;
 const WALL_PX = 1, INNER = 0.45, RINGS = 0.5, WIDTH_PX = 1;
 // the rings are this share of their radius apart, or more
 const APART = 0.6;
-// a ribbon's two ends, half a circle of corners each, and the triangles between them; the two of them along its sides are
-// all there is to see of one no wider than this
-const TURNS = [-2, -1, 0, 1, 2].map((k) => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]), CORNERS = 2 * TURNS.length;
-const FACES = [0, 1, 2, 0, 2, 3, 0, 3, 4, 5, 6, 7, 5, 7, 8, 5, 8, 9, 4, 0, 5, 0, 5, 9], SIDES = FACES.slice(-6), THIN_PX = 1.5;
+// a ribbon's end, half a circle of corners, and the triangles between its two: more of them on a line that says how far it
+// reaches, whose end is wider; the two of them along its sides are all there is to see of one no wider than THIN_PX
+const THIN_PX = 1.5;
+/** @param {number} steps how many sides half a circle has */
+const ribbonOf = (steps) => {
+  const turns = Array.from({ length: steps + 1 }, (_, k) => (k / steps - 0.5) * Math.PI).map((a) => [Math.cos(a), Math.sin(a)]), n = turns.length;
+  const fan = (/** @type {number} */ from) => Array.from({ length: steps - 1 }, (_, k) => [from, from + k + 1, from + k + 2]).flat(), sides = [n - 1, 0, n, 0, n, 2 * n - 1];
+  return { turns, corners: 2 * n, sides, faces: [...fan(0), ...fan(n), ...sides] };
+};
+const PLAIN = ribbonOf(4), REACHING = ribbonOf(12);
+const shapeOf = (/** @type {Node3d} */ n) => (n.radii ? REACHING : PLAIN);
 
 /** @param {Node3d} n whether it is drawn here, and not as a hairline of WebGL's */
 export const isStroke = (n) => n.mode === "lines" && (n.width !== null || n.radii !== null);
-const facesOf = (/** @type {Node3d} */ { width }) => ((width ?? WIDTH_PX) > THIN_PX ? FACES : SIDES);
+const facesOf = (/** @type {Node3d} */ n, whole = false) => (whole || (n.width ?? WIDTH_PX) > THIN_PX ? shapeOf(n).faces : shapeOf(n).sides);
 // how many corners the ribbons of a line have, and how many entries their triangles
 /** @param {Node3d} n @param {boolean} [whole] with their ends, whatever their width @returns {[number, number]} */
-export const strokeSize = (n, whole) => { const lines = n.positions.length / 6; return [lines * CORNERS, lines * (whole ? FACES : facesOf(n)).length]; };
+export const strokeSize = (n, whole) => { const lines = n.positions.length / 6; return [lines * shapeOf(n).corners, lines * facesOf(n, whole).length]; };
 /** Writes the triangles of a line's ribbons, its corners from `start` on, from entry `at` @param {Node3d} n @param {Uint32Array} index @param {number} start @param {number} at @param {boolean} [whole] */
 export function joinStroke(n, index, start, at, whole) {
-  const faces = whole ? FACES : facesOf(n);
-  for (let from = start; from < start + CORNERS * n.positions.length / 6; from += CORNERS) for (let k = 0; k < faces.length; k++) index[at++] = from + faces[k];
+  const faces = facesOf(n, whole), { corners } = shapeOf(n);
+  for (let from = start; from < start + corners * n.positions.length / 6; from += corners) for (let k = 0; k < faces.length; k++) index[at++] = from + faces[k];
 }
 /** @param {Float32Array | null} radii */
 const middleOf = (radii) => (radii ? radii.slice().sort()[radii.length >> 1] : 0);
@@ -39,13 +46,14 @@ const middleOf = (radii) => (radii ? radii.slice().sort()[radii.length >> 1] : 0
  * @param {number} start
  * @param {(at: number, point: number) => void} colour
  */
-export function writeStroke({ positions: at, radii, width }, to, start, colour) {
+export function writeStroke(n, to, start, colour) {
+  const { positions: at, radii, width } = n, { turns } = shapeOf(n);
   const middle = middleOf(radii), line = width ?? WIDTH_PX, { position, other, turn, wide } = to;
   let v = start;
   for (let p = 0; p < at.length / 3; p++) {
     const a = 3 * p, b = p % 2 ? a - 3 : a + 3, reach = radii ? radii[p] : 0;
-    for (let k = 0; k < TURNS.length; k++, v++) {
-      const c = 3 * v, turned = TURNS[k];
+    for (let k = 0; k < turns.length; k++, v++) {
+      const c = 3 * v, turned = turns[k];
       position[c] = at[a]; position[c + 1] = at[a + 1]; position[c + 2] = at[a + 2];
       other[c] = at[b]; other[c + 1] = at[b + 1]; other[c + 2] = at[b + 2];
       turn[2 * v] = turned[0]; turn[2 * v + 1] = turned[1];

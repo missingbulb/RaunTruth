@@ -278,6 +278,8 @@ await turned(0, 0);
   check(R > 20 && close(above, 0.8) && close(below, 0.8) && close(inner, 0.36), "a line that says how far it reaches is drawn as an outline there, the line faint in it", { R, above, inner, below });
   await shot(page, shots, "outline");
   check(between.every((v) => v < 0.4 * R), "what is under it is seen through", between);
+  const A = Math.PI / 8, [round] = await drawnDown(placed(5 - 4 * Math.cos(A), 24), [[-R * Math.sin(A) - 2, -R * Math.sin(A) + 2]]);
+  check(round > 0.8, "its end is round", { round, R });
   // and rings along it, one at its middle, seen where neither the line nor a wall is, once it is wide enough for them
   const ring8th = async (r) => (await drawnDown(placed(32 - r * Math.SQRT1_2, 24), [[-R * r / 4 * Math.SQRT1_2 - 1.5, -R * r / 4 * Math.SQRT1_2 + 1.5]]))[0];
   const ringed8th = await ring8th(4);
