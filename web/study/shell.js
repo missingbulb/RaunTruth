@@ -170,7 +170,7 @@ import layout from "../storage/study_layout.json" with { type: "json" };
  * What the site keeps on this device, an entry of the Storage tab
  * @typedef {{ kind: string, name: string, what?: string, size: number, del?: (() => unknown) | null, held?: boolean, ask?: boolean }} StoredEntry
  */
-/** @typedef {{ id: string, title: string, entries: StoredEntry[], study?: string, about?: string, mark?: boolean, folders?: boolean, kind?: "site" | "study" }} StoredSection */
+/** @typedef {{ id: string, title: string, entries: StoredEntry[], study?: string, about?: string, mark?: boolean, root?: string | null, files?: import("./offline.js").StudyFiles | null }} StoredSection */
 /**
  * A button whose action takes a while
  * @typedef {HTMLButtonElement & { onclick: (((e: MouseEvent) => unknown) & { slow?: boolean }) | null }} SlowButton
@@ -1141,27 +1141,35 @@ const OWN_SETTINGS = {
   [WELCOME]: "Sign in or go on anonymously, as answered on opening the page",
   [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
 };
-// What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study, then what they share; settings
-// apart, which Settings keeps (req/shell/account/settings), and with them what nobody names. An entry: {kind, name, what, size, del, held, ask}, del
-// absent for what cannot go alone. Kinds in a section's order:
-const KINDS = ["site", "python", "code", "image", "thumb", "selections", "other"];
+// What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study of the person's list and per
+// other one something is kept of, then what they share, each thing in one section alone; settings apart, which Settings keeps
+// (req/shell/account/settings), and with them what nobody names. An entry: {kind, name, what, size, del, held, ask}, del absent for
+// what cannot go alone. Kinds in a section's order:
+const KINDS = ["site", "python", "image", "thumb", "selections", "other"];
 const SHARED_ABOUT = "The site itself, so it opens offline; Python itself; and the packages two studies or more use.";
 // which offline mark a study carries: "site" for one that needs nothing beyond the site's own copy
 /** @type {(s: import("./offline.js").StudyFiles | undefined) => "site" | "study"} */
-const markOf = (s) => (s && !s.manifest.python && !s.manifest.offline?.length ? "site" : "study");
+const markOf = (s) => (s && !s.manifest.root && !s.python.length ? "site" : "study");
 // a package's name from its wheel's file name
 const packageOf = (/** @type {string} */ url) => decodeURIComponent(/** @type {string} */ (url.split("/").pop())).split("-")[0].replace(/_/g, "-");
-// [{id, title, about, mark, entries}], what the settings take apart from them, and the rest
+// [{id, title, about, mark, entries, study, root, files}], what the settings take apart from them, and the rest
 /** @returns {Promise<{ sections: StoredSection[], settings: number, overhead: number }>} */
 async function inventory() {
   const drop = (/** @type {string[]} */ ...keys) => keys.forEach((k) => { try { localStorage.removeItem(k); } catch { /* nothing kept */ } });
-  const studies = await offlineCopy.studyFiles().catch((e) => { console.warn("the studies could not be read:", e); return /** @type {import("./offline.js").StudyFiles[]} */ ([]); });
-  const live = await offlineCopy.available().catch(() => /** @type {Set<string>} */ (new Set()));
-  const sections = studies.map((s) => /** @type {StoredSection} */ ({ id: "study:" + s.id, study: s.id, title: s.title, mark: live.has(s.id), folders: !!s.manifest.root, kind: markOf(s), entries: [] }));
+  const ships = await offlineCopy.shipped().catch((e) => { console.warn("the studies could not be read:", e); return /** @type {import("./offline.js").StudyFiles[]} */ ([]); });
+  /** @type {Map<string, StoredSection>} */
+  const sections = new Map();
   /** @type {StoredSection} */
   const shared = { id: "shared", title: "Shared", about: SHARED_ABOUT, entries: [] };
+  // the section of a study, made as something of it is met; null for what names none
+  const ofStudy = (/** @type {string | null | undefined} */ key) => {
+    const s = !key || sections.has(key) ? null : offlineCopy.named(key, ships);
+    if (s) sections.set(s.id, { id: "study:" + s.id, study: s.id, title: s.title, root: s.root, files: s.files, entries: [] });
+    return (key && sections.get(key)) || null;
+  };
+  for (const key of offlineCopy.ownList()) if (offlineCopy.named(key, ships)?.root) ofStudy(key);
   // a study's own, else the study on show's: kept before images were told apart by study
-  const sectionOf = (/** @type {string | null | undefined} */ id) => sections.find((x) => x.study === id) || sections.find((x) => x.study === manifest?.id) || shared;
+  const sectionOf = (/** @type {string | null | undefined} */ id) => ofStudy(id) ?? ofStudy(manifest?.id) ?? shared;
   // each section's thumbnails and its folders' previews, one record
   /** @typedef {{ pics: number, previews: number, size: number, dels: (() => unknown)[] }} Thumbs */
   const /** @type {Map<StoredSection, Thumbs>} */ thumbsOf = new Map(), /** @type {(x: StoredSection, size: number, del: () => unknown, preview?: boolean) => void} */ thumb = (x, size, del, preview) => {
@@ -1214,13 +1222,11 @@ async function inventory() {
   for (const im of selections.values()) sectionOf(manifest?.id).entries.push({ kind: "selections", name: im.name, what: "Your selections: " + [...im.whats].join(", "), size: im.size,
     del: () => { drop(...im.keys); return Promise.all((im.dels || []).map((f) => f())); }, held: true, ask: true });
 
-  // the packages: whose they are; Python itself, the lock naming its packages and the build's vendored list, shared
-  /** @type {Map<string, import("./offline.js").StudyFiles[]>} */
-  const users = new Map();
-  for (const s of studies) for (const u of s.python) users.set(u, [...(users.get(u) || []), s]);
+  // Python itself, the lock naming its packages and the build's vendored list, shared; the packages, by address
+  const /** @type {{ url: string, size: number, del: () => unknown }[]} */ packages = [];
   const itself = new Set(offlineCopy.core), python = { size: 0, dels: /** @type {(() => unknown)[]} */ ([]) };
 
-  const /** @type {{ [study: string]: number }} */ code = {}, site = { size: 0, files: 0, del: /** @type {(() => Promise<boolean>) | null} */ (null) };
+  const site = { size: 0, files: 0, del: /** @type {(() => Promise<boolean>) | null} */ (null) };
 
   for (const { name: c, cache } of stores) {
     for (const req of await cache.keys()) {
@@ -1229,9 +1235,8 @@ async function inventory() {
       if (!res) continue;
       const u = new URL(req.url), size = await keptSize(res), del = () => cache.delete(req);
       if (c === offlineCopy.siteCache()) {
-        const id = u.pathname.match(/\/studies\/([\w-]+)\//)?.[1];
-        if (id && sections.some((x) => x.study === id)) code[id] = (code[id] || 0) + size;
-        else { site.size += size; site.files++; }
+        // every study's pages and code among them, kept whoever opens it
+        site.size += size; site.files++;
         site.del = () => caches.delete(c);
         continue;
       }
@@ -1250,22 +1255,29 @@ async function inventory() {
         continue;
       }
       if (itself.has(req.url) || u.pathname.endsWith("/vendor/wheels.json")) { python.size += size; python.dels.push(del); continue; }
-      const who = users.get(req.url) || [];
-      const entry = { kind: "python", name: packageOf(req.url), size, del };
-      if (who.length === 1) sectionOf(who[0].id).entries.push({ ...entry, what: "Python package" });
-      else if (who.length) shared.entries.push({ ...entry, what: "Python package, used by " + who.map((x) => x.title).join(", ") });
-      else { unused.size += size; unused.dels.push(del); }
+      packages.push({ url: req.url, size, del });
     }
   }
-  for (const x of sections) if (code[/** @type {string} */ (x.study)]) x.entries.push({ kind: "code", name: "Its pages and code", what: "Part of the site's copy, kept whole with it", size: code[/** @type {string} */ (x.study)] });
+  // A package is a study's own where no other study here uses it, a second root of its code among them, and that is known of each: one
+  // whose code this device does not know may use it too.
+  const here = [...sections.values()], known = here.every((x) => x.files || !x.root);
+  for (const { url, size, del } of packages) {
+    const uses = (/** @type {import("./offline.js").StudyFiles} */ s) => s.python.includes(url), by = here.filter((x) => x.files && uses(x.files));
+    const entry = { kind: "python", name: packageOf(url), size, del }, who = by.length ? by : ships.filter(uses);
+    if (known && by.length === 1) by[0].entries.push({ ...entry, what: "Python package" });
+    else if (who.length) shared.entries.push({ ...entry, what: "Python package, used by " + who.map((x) => x.title).join(", ") });
+    else { unused.size += size; unused.dels.push(del); }
+  }
   for (const [x, t] of thumbsOf) {
     const what = [t.pics && `${t.pics} ${t.pics === 1 ? "image" : "images"}`, t.previews && `${t.previews} ${t.previews === 1 ? "folder's" : "folders'"} previews`].filter(Boolean).join(", ");
     x.entries.push({ kind: "thumb", name: "Thumbnails", what: `Small pictures for the ${remote.label} dialog: ${what}`, size: t.size, del: () => Promise.all(t.dels.map((d) => d())) });
   }
   if (unused.dels.length) shared.entries.push({ kind: "other", name: "Older code", what: `${unused.dels.length} files no study uses now`, size: unused.size, del: () => Promise.all(unused.dels.map((d) => d())) });
   if (python.dels.length) shared.entries.push({ kind: "python", name: "Python itself", what: "Every study runs on it", size: python.size, del: () => Promise.all(python.dels.map((d) => d())) });
-  if (site.files) shared.entries.push({ kind: "site", name: "The site itself", what: `${site.files} files, so it opens offline; deleting it deletes every study's pages too`, size: site.size + Object.values(code).reduce((a, b) => a + b, 0), del: site.del, held: true });
-  const all = [...sections, shared];
+  if (site.files) shared.entries.push({ kind: "site", name: "The site itself", what: `${site.files} files, so it opens offline; deleting it deletes every study's pages too`, size: site.size, del: site.del, held: true });
+  const live = await offlineCopy.available(here.flatMap((x) => x.files ?? [])).catch(() => /** @type {Set<string>} */ (new Set()));
+  for (const x of here) x.mark = live.has(/** @type {string} */ (x.study));
+  const all = [...here.sort((a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase())), shared];
   for (const x of all) x.entries.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.name.localeCompare(b.name));
   return { sections: all, settings, overhead };
 }
@@ -1293,21 +1305,21 @@ async function listStorage(fresh) {
   const ordered = [...sections.filter((x) => x.study && x.entries.length), ...sections.filter((x) => !x.study), ...sections.filter((x) => x.study && !x.entries.length)];
   const icon = (/** @type {string} */ d) => html`<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   const DOWNLOAD = "M8 2v8.5M4.5 7 8 10.5 11.5 7M2.5 13.5h11", BIN = "M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4";
-  const moreToKeep = ordered.some((x) => x.study && x.mark && x.folders);
+  const moreToKeep = ordered.some((x) => x.mark && x.root);
   redraw(list, ...ordered.map((x) => {
     const items = x.entries, size = sizeOf(x), gone = items.filter((e) => e.del);
     const box = document.createElement("details"); box.className = "group"; box.dataset.group = x.id; box.open = open.has(x.id) && !!items.length;
     box.classList.toggle("empty", !items.length);
-    const needs = x.folders ? "its Python and at least one of its images" : "its Python";
-    const about = x.about || (x.kind === "site" ? (x.mark ? SAYS.site : "") : x.mark ? `Available offline: ${needs} ${x.folders ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
+    const needs = x.root ? "its Python and at least one of its images" : "its Python", marked = markOf(x.files ?? undefined);
+    const about = x.about || (!x.files?.python.length ? (x.mark && marked === "site" ? SAYS.site : "") : x.mark ? `Available offline: ${needs} ${x.root ? "are" : "is"} on this device.` : `Not available offline yet: it needs ${needs} on this device.`);
     const kept = items.length ? `${items.length} ${items.length === 1 ? "entry" : "entries"}, ${sizeText(size)}` : "Nothing kept on this device";
     setHTML(box, html`<summary><span class="swatch" style="background: ${colour(x)}"></span><span class="title" ${attrs({ "data-help": about || null })}>${x.title}</span><span class="bar" data-help="${kept}"><i style="width: ${items.length ? `${Math.max(2, Math.round((size / largest) * 100))}%` : "0%"}; background: ${colour(x)}"></i></span></summary>`);
     const row = /** @type {HTMLElement} */ (box.firstChild), slot = () => { const s = document.createElement("span"); s.className = "slot"; row.append(s); return s; };
     // the row's right-hand columns, each kept where it is empty: more to keep, offline or not, and clearing
     const more = moreToKeep ? slot() : null, offline = slot(), bin = slot();
-    if (x.mark) markOffline(offline, x.kind || "study", true);
-    // a study not available offline offers to make it so; one with a remote folder, to keep more of its images
-    if (x.study && (!x.mark || x.folders)) {
+    if (x.mark) markOffline(offline, marked, true);
+    // a study not available offline offers to make it so, where its code is known; one with a remote folder, to keep more of its images
+    if (x.files && (!x.mark || x.root)) {
       const make = Object.assign(document.createElement("button"), { type: "button", className: "icon-btn make-offline" });
       make.dataset.log = "make-offline";
       setHTML(make, icon(DOWNLOAD)); make.setAttribute("aria-label", "Make Available Offline"); make.dataset.help = "Make Available Offline";
@@ -2281,7 +2293,7 @@ const shell = {
   actions: { ...keys.api, add: keys.add, refresh: keys.refresh },
   get viewer() { return /** @type {StudyViewer} */ (view); }, get study() { return /** @type {StudyManifest} */ (manifest); }, get signal() { return lifetime.signal; }, get makesTruth() { return makesTruth(); },
 };
-const offlineCopy = offline({ $, sizeText, storeOf: (m) => remote.keeping({ kind: systems.ofStudy(m)?.kind }), calls, stored: () => diskBar(),
+const offlineCopy = offline({ $, sizeText, systems, signIn, storeOf: (m) => remote.keeping({ kind: systems.ofStudy(m)?.kind }), calls, stored: () => diskBar(),
   kept: work.counting("whether an image is kept looked up", async (/** @type {string} */ id) => !!(await caches.open(IMAGES).then((c) => c.match(imageUrl(id)), () => null))), keep: saveImage,
   // the studies at least one kept image was kept in
   keptIn: async () => {

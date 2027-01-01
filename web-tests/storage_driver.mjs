@@ -2,10 +2,11 @@
 // and read back from them, as no world intent reaches the Cache Storage entries the service worker stamps; the page's own
 // work count is watched (a MutationObserver) the moment the list says it is reading, a thumbnail is saved through the
 // shell's test hook to test the cache's cap of 100, and kept sizes are checked with the kept_sizes instrument. One
-// device for the four requirements, as each case reads what the one before kept.
+// device for the four requirements, as each case reads what the one before kept; then another, of a person with several
+// roots of one code.
 // Drives the page (web/) in headless Chromium, with a worker that never answers and a stand-in Drive API, and
 // checks req/shell/storage/manage: the header's avatar opens a menu whose Manage storage dialog lists what this device keeps, a section
-// per study, then the shared and the rest, folded at first, each entry with its size, and no setting; deleting an
+// per study of the person's list and per other one it keeps something of, then the shared and the rest, folded at first, each entry with its size, and no setting; deleting an
 // entry removes exactly what it lists, and a study's Clear cache purges it but what other studies use; a thumbnail
 // saved from now on is listed by its image's name. req/shell/account/settings: Settings lists the settings kept on this device only, to
 // clear. req/shell/offline/mark: the study switcher and the Drive dialog mark what is available offline. Then req/shell/drive/kept-images: the Drive
@@ -20,7 +21,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { studyManifest, studyDir } from "./repo_file.mjs";
-import { until, orMissed } from "./page_until.mjs";
+import { until, orMissed, idle } from "./page_until.mjs";
 import { pressDrive, pickRecent } from "./drive_open.mjs";
 import { pw, launch, expecting, check } from "./harness.mjs";
 import { serveSite } from "./site_server.mjs";
@@ -83,13 +84,18 @@ const sub = folder.folder("sub"), TWIN = sub.holds(image.png("acme one.png"), at
 // its index of them (req/shell/data/index), which Open Image lists
 folder.indexes([...folderImages(w.drive.files, folder.id, "TestStudy"), ...folderImages(w.drive.files, sub.id, "sub").map((i) => ({ ...i, tags: ["later-batch"] }))]);
 
+// jsDelivr's Python, its lock naming the stand-in file of each package, each a few bytes
+async function servesPython(device) {
+  const ctx = await device.context();
+  cdnFile(ctx, CORE.at(-1), JSON.stringify(LOCK), "application/json");
+  for (const { file_name } of Object.values(LOCK.packages)) cdnFile(ctx, PYODIDE + file_name, Buffer.from("wheel"), "application/zip");
+}
 // a device of its own with what a browser that has used the page keeps, opened at the test study; seed: more browser keys
 // kept before the page opens; kept: whether its browser profile persists, as the service worker and caches need
 async function start({ seed = {}, kept }) {
-  const visitor = w.visitorWithLink(folder), device = (kept ? visitor.kept() : visitor).keeps({ ...SEED, ...seed }), ctx = await device.context();
-  // jsDelivr's Python, its lock naming the stand-in file of each package, each a few bytes
-  cdnFile(ctx, CORE.at(-1), JSON.stringify(LOCK), "application/json");
-  for (const { file_name } of Object.values(LOCK.packages)) cdnFile(ctx, PYODIDE + file_name, Buffer.from("wheel"), "application/zip");
+  // the other study opened here before, the Image Viewer never
+  const visitor = w.visitorWithLink(folder), device = (kept ? visitor.kept() : visitor).keeps({ ...SEED, ...seed }).listsStudies(OTHER.id);
+  await servesPython(device);
   return { device, page: await device.opens("teststudy", { until: "title" }) };
 }
 // thumbnails a page before 2026-11-17 kept in the settings' storage, which the page drops as it opens
@@ -174,10 +180,9 @@ try {
     [...g.querySelectorAll(".entry")].map((e) => ({ kind: e.dataset.kind, name: e.querySelector(".name").textContent, what: e.querySelector(".what")?.textContent || "", size: e.querySelector(".size").textContent, del: !!e.querySelector(".del") }))])));
   let g = await groups();
   const names = (k, kind) => (g[k] || []).filter((e) => !kind || e.kind === kind).map((e) => e.name);
-  const keeping = ORDER.filter((m) => g["study:" + m.id]?.length), idle = ORDER.filter((m) => !g["study:" + m.id]?.length);
   const heads = await page.$$eval("#storage-list > *", (es) => es.map((e) => `${e.dataset.group} ${e.querySelector(".title")?.textContent}${e.classList.contains("empty") ? " (empty)" : ""}`));
-  check(keeping.length && idle.length && heads.join("|") === [...keeping.map((m) => `study:${m.id} ${m.title}`), "shared Shared", ...idle.map((m) => `study:${m.id} ${m.title} (empty)`)].join("|"),
-    `one list with no headings: the studies keeping anything, by title, then Shared, then those keeping nothing, dimmed: ${heads.join("|")}`);
+  check(heads.join("|") === `study:teststudy TestStudy|shared Shared|study:${OTHER.id} ${OTHER.title} (empty)`,
+    `one list with no headings: the studies keeping anything, then Shared, then those on the list keeping nothing, dimmed, and none never opened here: ${heads.join("|")}`);
   const lines = await page.$$eval("#storage-list .group > summary", (ss) => ss.map((s) => ({ group: s.parentElement.dataset.group, bar: s.querySelector(".bar")?.dataset.help ?? null,
     fill: s.querySelector(".bar > i")?.style.width ?? null, swatch: !!s.querySelector(".swatch"), words: [...s.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim() })));
   const keptLines = lines.filter((l) => l.group === "study:teststudy" || l.group === "shared");
@@ -185,16 +190,6 @@ try {
     "a section's line draws its size as a bar against the largest, its figures in the bar's hover, and carries no number as text", lines);
   const clears = await page.$$eval("#storage-list .clear", (bs) => bs.map((b) => [b.getAttribute("aria-label"), b.dataset.help, b.textContent.trim()]));
   check(clears.length && clears.every(([a, h, t]) => a === "Clear cache" && h && !t), `each section's Clear cache is an icon button named in its hover: ${JSON.stringify(clears)}`);
-  const titles = await page.$$eval("#storage-list .group > summary", (ss) => ss.map((s) => ({ group: s.parentElement.dataset.group, text: s.textContent, mark: !!s.querySelector(".offline-mark") })));
-  const titled = (id) => titles.find((t) => t.group === "study:" + id) || {};
-  check(titled("viewer").mark && !titled("teststudy").mark && /Image Viewer/.test(titled("viewer").text) && /TestStudy/.test(titled("teststudy").text), `a study's title says whether it is available offline: ${JSON.stringify(titles)}`);
-  // whether a study is available offline reads down one column: the mark where it is, the button that makes it so where it is not
-  const column = await page.$$eval("#storage-list .group > summary", (ss) => ss.filter((s) => /^study:/.test(s.parentElement.dataset.group)).map((s) => {
-    const m = s.querySelector(".offline-mark"), r = (m ?? s.querySelector(".make-offline"))?.getBoundingClientRect();
-    return { group: s.parentElement.dataset.group, mark: !!m, inTitle: !!s.querySelector(".title .offline-mark"), middle: r ? (r.left + r.right) / 2 : null };
-  }));
-  check(column.some((c) => c.mark) && column.some((c) => !c.mark) && column.every((c) => !c.inTitle && c.middle !== null && Math.abs(c.middle - column[0].middle) <= 1),
-    "each study's row has its mark or its button in one column at the right", column);
   check(names("study:teststudy", "python").join() === `${OWN_PACKAGE},${VIEW_PACKAGE}` && /300 KB/.test(g["study:teststudy"].find((e) => e.kind === "python").size), `a study's own Python packages, by package: ${JSON.stringify(g["study:teststudy"])}`);
   check(names("study:teststudy", "image").sort().join() === "old.tif,slide 1.tif", `the images kept in a study, by name, one kept before studies were told apart with the study on show: ${names("study:teststudy", "image")}`);
   const pics = g["study:teststudy"].filter((e) => e.kind === "thumb");
@@ -404,6 +399,104 @@ try {
   // what the page kept itself, images and thumbnails, records its true size; old.tif, seeded as kept before, does not
   const unsized = (await keptSizesWrong(page)).filter((w) => !w.includes("drive-image/ID9"));
   check(!unsized.length, `every image and thumbnail the page keeps records its size (${unsized.length} do not)`, unsized.slice(0, 5));
+  // a root kept something of whose code this device does not know may run TestStudy's: a package is then no study's alone to clear
+  const packageAt = async () => {
+    await page.click("#user-menu summary"); await page.click("#manage-storage");
+    await idle(page);
+    const at = await page.$$eval("#storage-list .entry[data-name=acmepkg]", (es) => es.map((e) => [e.closest(".group").dataset.group, e.querySelector(".what").textContent].join(": ")));
+    await page.click("#usage-dlg button[value=close]");
+    return at.join();
+  };
+  await page.evaluate(async (own) => (await caches.open("third-party-v1")).put(own, new Response(new Uint8Array(8), { headers: { "content-length": "8" } })), OWN);
+  const alone = await packageAt();
+  await page.evaluate(async () => (await caches.open("rauntruth-images-v1")).put(new URL("drive-image/D1", location.href).href,
+    new Response(new Uint8Array(8), { headers: { "x-rauntruth-name": "boxed.png", "x-rauntruth-study": "drive:acmeUnknownRoot_x1", "content-length": "8" } })));
+  const beside = await packageAt();
+  check(alone === "study:teststudy: Python package" && beside === "shared: Python package, used by TestStudy", "a package one study uses is its own, and shared while another root's code is not known here", [alone, beside]);
+
+  await severalRoots();
 } finally {
   await device.close(); await browser.close(); server.close();
+}
+
+// req/shell/storage/manage, req/shell/offline/per-study, req/shell/offline/mark: a device of someone with several roots of TestStudy's code:
+// one on show and one opened before, both on the list; one removed from it, named by this device's copy of its settings file; and
+// one of Dropbox, removed too, the copy naming it no more
+async function severalRoots() {
+  const lab = (title) => {
+    const root = w.folder(title).public(), data = root.folder("Data");
+    root.saysStudy({ title, stage: "Develop", folders: [data.id], code: { builtin: "teststudy" } });
+    return { root, data, title, key: `drive:${root.id}` };
+  };
+  const [second, third, old] = ["Second lab", "Third lab", "Old lab"].map(lab), LINK = "https://www.dropbox.com/scl/fo/acme/b?rlkey=acmekey", unnamed = `dropbox:${LINK}`;
+  const slide = third.data.holds(image.png("third.png"));
+  const at = (path) => origin + path, bytes = (n) => new Uint8Array(n), sized = (n, headers = {}) => ({ bytes: bytes(n), headers: { ...headers, "content-length": String(n) } });
+  const keptImage = (id, name, study) => ({ url: at("/web/drive-image/" + id), ...sized(2048, { "x-rauntruth-name": name, "x-rauntruth-study": study }) });
+  const own = w.device().with(shots ? { deviceScaleFactor: 2 } : {}).withStandInWorker().listsStudies(third.root).keeps({
+    "rauntruth-study-directory": JSON.stringify(Object.fromEntries([third, old].map((l) => [l.key, { title: l.title, stage: "Develop", code: "teststudy" }]))),
+    [`${second.key}-mask-v1:slide.png`]: "[]", [`${third.key}-mask-v1:slide.png`]: "[]",
+  }).keepsCached("rauntruth-images-v1", [keptImage("S1", "second.png", second.key), keptImage("O1", "old.png", old.key), keptImage("D1", "boxed.png", unnamed)])
+    .keepsCached("third-party-v1", [...CORE, ...TEST_PACKAGES.map((n) => PYODIDE + LOCK.packages[n].file_name)].map((url) => ({ url, ...sized(1024, { "x-rauntruth-cached-at": String(Date.now()) }) })))
+    // the site's own copy, a file of the page's and one of each of two studies' code
+    .keepsCached("site-test", ["/web/study/shell.js", "/studies/teststudy/study.json", `/studies/${OTHER.id}/study.json`].map((u) => ({ url: at(u), ...sized(1024) })));
+  await servesPython(own);
+  const page = await own.visits(`/web/?study=${second.key}`, { until: "none" });
+  await page.waitForFunction(() => document.querySelector("#title").textContent === "Second lab" && /^Ready|Python/.test(document.querySelector("#status").textContent));
+  await page.evaluate(() => window.worldCached);
+  await idle(page);
+  await page.click("#user-menu summary"); await page.click("#manage-storage");
+  await idle(page);
+  for (const s of await page.$$("#storage-list .group > summary")) await s.click();
+  const tab = () => page.evaluate(() => [...document.querySelectorAll("#storage-list .group")].map((g) => ({ id: g.dataset.group, title: g.querySelector(".title").textContent, mark: !!g.querySelector("summary .offline-mark"),
+    makes: !!g.querySelector(".make-offline"), entries: [...g.querySelectorAll(".entry")].map((e) => [e.dataset.kind, e.dataset.name, e.querySelector(".what")?.textContent ?? ""]) })));
+  let t = await tab();
+  const of = (key) => t.find((g) => g.id === `study:${key}`), shared = () => t.find((g) => g.id === "shared");
+  check(t.map((g) => g.title).join() === "Dropbox,Old lab,Second lab,Third lab,Shared", "a section for each root on the list and each other one something is kept of, by its name, none for the study the site ships its code under", t.map((g) => g.title));
+  check(of(unnamed)?.entries.length === 1 && !(await page.evaluate(() => document.querySelector("#usage-dlg").textContent + [...document.querySelectorAll("#usage-dlg *")].map((e) => `${e.dataset.help ?? ""}${e.getAttribute("aria-label") ?? ""}`).join())).includes("acmekey"),
+    "one whose name is known no more goes by its storage system's, its sharing link shown nowhere", of(unnamed));
+  const packages = t.flatMap((g) => g.entries.filter(([kind, name]) => kind === "python" && name !== "Python itself").map(([, name]) => `${g.id} ${name}`));
+  check(packages.sort().join() === TEST_PACKAGES.map((n) => `shared ${n.split("-")[0]}`).sort().join(), "the packages of the code the roots share are listed once each, as shared", packages);
+  check(/used by .*Second lab.*Third lab/.test(shared().entries.find(([, n]) => n === OWN_PACKAGE)?.[2] ?? ""), "each saying whose it is", shared().entries);
+  check(/^3 files/.test(shared().entries.find(([kind]) => kind === "site")?.[2] ?? "") && !t.some((g) => g.entries.some(([kind]) => kind === "code")), "every study's pages and code are counted with the site's own copy, which they are part of", shared().entries);
+  const marks = () => [second, third, old].map((l) => of(l.key).mark).join();
+  check(marks() === "true,false,true" && !of(unnamed).mark, "a root is available offline by its code's Python and an image of its own", t.map((g) => [g.title, g.mark]));
+  check([second, third, old].every((l) => of(l.key).makes) && !of(unnamed).makes, "each whose code is known can be made so", t.map((g) => [g.title, g.makes]));
+  // whether a study is available offline reads down one column: the mark where it is, the button that makes it so where it is not
+  const column = await page.$$eval("#storage-list .group > summary", (ss) => ss.filter((s) => /^study:drive:/.test(s.parentElement.dataset.group)).map((s) => {
+    const m = s.querySelector(".offline-mark"), r = (m ?? s.querySelector(".make-offline")).getBoundingClientRect();
+    return { mark: !!m, inTitle: !!s.querySelector(".title .offline-mark"), middle: (r.left + r.right) / 2 };
+  }));
+  check(column.length === 3 && column.every((c) => !c.inTitle && Math.abs(c.middle - column[0].middle) <= 1), "each study's row has its mark or its button in one column at the right", column);
+  if (shots) {
+    for (const s of await page.$$("#storage-list .group[open] > summary")) await s.click();
+    await page.locator("#usage-dlg").screenshot({ path: path.join(shots, "storage.png") });
+  }
+
+  // Clear cache of one root leaves what is kept of the others of its code
+  page.once("dialog", (d) => d.accept());
+  await page.click(`#storage-list .group[data-group="study:${second.key}"] .clear`);
+  await idle(page);
+  t = await tab();
+  check(!of(second.key).entries.length && of(third.key).entries.map(([kind]) => kind).join() === "selections" && of(old.key).entries.map(([kind]) => kind).join() === "image" && shared().entries.some(([, n]) => n === OWN_PACKAGE),
+    "a root's Clear cache deletes its own images and selections, and nothing of another root or of the code they share", t);
+
+  // Make Available Offline of a root the site does not ship: its own folder's images, under its key
+  await page.click(`#storage-list .group[data-group="study:${third.key}"] .make-offline`);
+  await idle(page);
+  const plan = await page.evaluate(() => ({ python: document.querySelector("#offline-python").textContent, images: [...document.querySelectorAll("#offline-files .file-row .name")].map((n) => n.textContent) }));
+  check(plan.images.join() === "third.png" && /On this device/.test(plan.python), "Make Available Offline lists its own folder's images, and its code's Python as kept already", plan);
+  await page.click("#offline-go");
+  await idle(page);
+  const said = await page.textContent("#offline-msg"), keptFor = await page.evaluate(async (id) => (await (await caches.open("rauntruth-images-v1")).match(new URL("drive-image/" + id, location.href).href))?.headers.get("x-rauntruth-study"), slide.id);
+  check(/^Third lab is available offline/.test(said) && keptFor === third.key, "and keeps them under its key", { said, keptFor });
+  await page.click("#offline-close");
+  await idle(page);
+  t = await tab();
+  check(marks() === "false,true,true", "the marks follow: the one cleared has none, the one kept has one", t.map((g) => [g.title, g.mark]));
+  await page.click("#usage-dlg button[value=close]");
+  await page.click("#study-menu summary");
+  await idle(page);
+  const rows = await page.$$eval("#study-list a", (as) => as.filter((a) => a.dataset.id === "viewer" || a.dataset.id.includes(":")).map((a) => [a.dataset.id, !!a.querySelector(".offline-mark")]));
+  check(JSON.stringify(rows) === JSON.stringify([["viewer", true], [second.key, false], [third.key, true]]), "and so do the switcher's", rows);
+  await own.close();
 }

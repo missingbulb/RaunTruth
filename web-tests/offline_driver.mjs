@@ -9,7 +9,8 @@
 // A first visit whose network drops as the study's modules load, at its first Run, says so plainly.
 // Then req/shell/offline/default, with the network gone (the browser offline and the server refusing): the page opens at its address
 // and the Python already on this device runs; the status bar's online icon shows offline; what needs the network is held; a
-// prepared study opens, and the Drive dialog lists the images kept here and opens one; a study whose Python is not
+// prepared study opens, and the Drive dialog lists the images kept here and opens one; a study at a root of someone's own opens
+// at that root's address where it was opened here before, and is refused where not; a study whose Python is not
 // here says so before any Run, and once the network is back keeps its Python and reads its folder in an open Make
 // available offline, with no reload (req/shell/python/on-run); and the network going and coming back mid-session, the browser saying online all
 // along, shows, an open Drive dialog greying what is not kept, and coming back shows within seconds though a release landed
@@ -91,7 +92,7 @@ const { origin, server } = await serveSite({
 const browser = await launch(pw), w = world(browser, origin);
 // a profile of its own, as a browser's private window can install nothing, with the site's own worker and the
 // opening popup not yet answered
-const device = w.device().kept().keepsPython().withWorker().welcomed(null), ctx = await device.context();
+const device = w.device().kept().keepsPython().withWorker().welcomed(null).listsStudies(ID, OTHER), ctx = await device.context();
 // the page's clock, which runs as the real one does, so the test can move it past a wait on the page's own timers
 await ctx.clock.install();
 // the page asks whether the site answers every 30 s while the browser says it is online, every 5 s while offline
@@ -107,6 +108,12 @@ const sub = studyFolder.folder("sub"), stackTwo = sub.holds({ name: "stack two.t
 // the study's index of its images, as Study Setup builds it (req/shell/data/index)
 const entry = (f, folder, path) => ({ id: f.id, name: f.name, folder, path, size: f.bytes.length, sha: null, modified: null });
 studyFolder.indexes([entry(stackOne, studyFolder.id, [ID]), entry(stackTwo, sub.id, [ID, "sub"])]);
+// two roots of someone's own running that study's code: one opened here, one never
+const [second, never] = ["Second lab", "Never opened"].map((title) => {
+  const root = w.folder(title).public();
+  root.saysStudy({ title, stage: "Develop", folders: [root.folder("Data").id], code: { builtin: ID } });
+  return { key: `drive:${root.id}` };
+});
 // the images downloaded, not the study's own settings and index files
 const driveDownloads = () => drive.calls.filter((c) => c.kind === "download" && /\.tif$/.test(drive.files.find((f) => f.id === c.id)?.name ?? "")).length;
 // a file beyond its Python the study names, on jsDelivr
@@ -175,10 +182,9 @@ try {
   await page.click("#user-menu summary");
   await page.click("#manage-storage");
   await page.waitForFunction(() => document.querySelector("#usage-dlg").open && !/Reading/.test(document.querySelector("#storage-list").textContent));
-  const studies = JSON.parse(fs.readFileSync(path.join(site, "app", "studies.json"))).map((s) => s.id);
   const offers = await page.$$eval("#storage-list .group[data-group^='study:']", (gs) => gs.map((g) => ({ id: g.dataset.group.slice(6), offer: g.querySelector(".make-offline")?.getAttribute("aria-label") || "" })));
-  check(studies.every((id) => offers.some((o) => o.id === id)) && offers.find((o) => o.id === ID).offer === "Make Available Offline" && !offers.find((o) => o.id === "teststudy")?.offer,
-    "the Storage tab has a section per listed study, each not available offline offering Make Available Offline: " + JSON.stringify(offers));
+  check(offers.map((o) => o.id).sort().join() === [ID, OTHER].sort().join() && offers.find((o) => o.id === ID).offer === "Make Available Offline",
+    "the Storage tab has a section per study opened here, each not available offline offering Make Available Offline: " + JSON.stringify(offers));
   const install = await page.evaluate(() => { const b = document.querySelector("#offline-install"); return { top: !!b?.closest(".storage-sum"), help: b?.dataset.help ?? "" }; });
   check(install.top && /own window/.test(install.help), "Install as an app sits beside the total, its hover saying what the app is", install);
   await page.click(GROUP + " .make-offline");
@@ -254,6 +260,11 @@ try {
   check(!errors.length, "once asked for, the site is installable" + (errors.length ? ": " + errors.join(", ") : ""));
   await page.keyboard.press("Escape");
 
+  // a root of someone's own, running the first study's code, opened while online
+  await device.visits(`/app/?study=${second.key}`, { in: page, until: "none" });
+  await page.waitForFunction(() => document.querySelector("#title")?.textContent === "Second lab" && /^Ready/.test(document.querySelector("#status").textContent), null, { timeout: BOOT });
+  await idle(page);
+
   // req/shell/offline/default: the network goes
   // the page's requests failing while the network is gone
   await expecting(NETWORK_GONE, async () => {
@@ -311,6 +322,25 @@ try {
     await page.dblclick('#remote-list .item:has-text("stack two.tif")');
     await orMissed(page.waitForFunction(() => window.shellForTests.page.get("image")?.name === "stack two.tif", null, { timeout: BOOT }));
     check((await page.evaluate(() => window.shellForTests.page.get("image")?.name)) === "stack two.tif", "offline, a kept image opens");
+
+    // req/shell/study/key-and-address: the root opened before, and one never opened here
+    await device.visits(`/app/?study=${second.key}`, { in: page, until: "none" });
+    await orMissed(page.waitForFunction(() => document.querySelector("#title")?.textContent === "Second lab" && /^Ready/.test(document.querySelector("#status").textContent), null, { timeout: BOOT }));
+    await idle(page);
+    const again = await page.evaluate((id) => ({ title: document.querySelector("#title").textContent, at: location.pathname + location.search, status: document.querySelector("#status").textContent,
+      row: document.querySelector(`#study-list a[data-id="${CSS.escape(id)}"] .name`)?.textContent }), second.key);
+    check(again.title === "Second lab" && again.at === `/app/?study=${second.key}` && /^Ready/.test(again.status) && again.row === "Second lab",
+      "offline, a study opened here before at its root's address opens there from what this device keeps, and is in the switcher", again);
+    await page.click("#user-menu summary");
+    await page.click("#manage-storage");
+    await idle(page);
+    check(!!(await page.$(`#storage-list .group[data-group="study:${second.key}"]`)), "and has its section in the Storage tab");
+    await page.keyboard.press("Escape");
+    await device.visits(`/app/?study=${never.key}`, { in: page, until: "none" });
+    await orMissed(page.waitForFunction(() => document.querySelector("#notice") && !document.querySelector("#notice").hidden, null, { timeout: BOOT }));
+    await idle(page);
+    const refused = await page.evaluate(() => ({ at: location.pathname + location.search, says: document.querySelector("#notice").hidden ? null : document.querySelector("#notice-text").textContent }));
+    check(refused.at === "/app/" && /not open right now/.test(refused.says ?? ""), "offline, one never opened here is refused, the Image Viewer in its place", refused);
 
     await device.visits(`/app/${OTHER}`, { in: page, until: "none" });
     await orMissed(page.waitForFunction(() => /not on this device/i.test(document.querySelector("#status").textContent), null, { timeout: BOOT }));

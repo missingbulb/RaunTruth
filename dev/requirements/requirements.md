@@ -3555,6 +3555,11 @@ nobody has decided: what the page does there is not a requirement yet.
   with what it takes and how long.
   <details>
 
+  **Tentative** (missingbulb/RaunTruth#1925): a study at a root of someone's own is made available as one the site ships is, by the
+  Python of the code it runs and the images of its own folder, kept under its key; one whose code this device does
+  not know is not offered it. Offline it opens at its root's address, by its own name and stage as this device last read them,
+  where it was opened here before, and is refused where not. Test: `web-tests/test_storage_page.py`, `web-tests/test_offline_page.py`.
+
   Changed by the owner on 2026-12-30. The popup lists each image with its size and names no folder. Test:
   `web-tests/test_offline_page.py`.
 
@@ -4451,14 +4456,20 @@ nobody has decided: what the page does there is not a requirement yet.
   (`req/shell/resources-dialog`), which lists everything the site keeps on this device but settings, each with its size, in
   sections folded when the dialog opens. Set by the owner on 2026-11-02, the sections follow what it
   takes to work offline (`req/shell/offline/default`, `req/shell/offline/per-study`): one per study, whose title says whether the study is
-  available offline (`req/shell/offline/mark`), holding its Python packages no other study uses, by package; its own
-  pages and code, part of the site's copy; the images kept from Google Drive in it, by name; one
+  available offline (`req/shell/offline/mark`), holding its Python packages no other study uses, by package; the images kept from Google Drive in it, by name; one
   record for all their thumbnails and its Drive folders' previews (set by the owner on 2026-11-17, a thumbnail is kept as a JPEG in the browser's cache storage beside the folders' previews, the latest 100, never in the settings' storage; what a page before then kept there is dropped the first time the page opens, none of it moved, set by the owner on 2026-12-13); and, for the study on show, the
   selections per image, by image name, a ground-truth draft among them, in any study's section (`req/shell/ground-truth/save-draft`, set by the owner on 2026-11-17). An image, a thumbnail or a preview kept before images were
-  told apart by study, and opened in none of them since, is listed with the study on show. The study sections sit under a
+  told apart by study, and opened in none of them since, is listed with the study on show.
+
+  **Tentative** (missingbulb/RaunTruth#1925), what the list of studies changes here. Everything kept is counted once. A section goes
+  by the name this device last read in the study's settings file, else by the name of the study the site ships it as or whose code
+  it runs, else by its storage system's ("Dropbox"), never by its root's link, which can open the folder. Every study's
+  pages and code are counted with the site itself, in Shared, since the site's copy holds them whoever opens which study;
+  each study's section listed its own before. A package two roots of one code run is shared, as is one a single study here uses while the
+  code of another root is not known here, so that clearing one root deletes nothing of another; one only studies with no section
+  use is shared too. The study sections sit under a
   **Studies** heading; then, under a **Shared** heading, the **Shared** section (set by the owner on 2026-11-07): the site itself, Python itself, the packages two studies or more use,
-  and, as one record, code no study uses now. Each entry can be deleted, but a study's pages, kept
-  whole with the site; each section's **Clear cache** (set by the owner on 2026-11-07, in the place of a Delete all) deletes all it can, and a study's is the study's
+  and, as one record, code no study uses now. Each entry can be deleted; each section's **Clear cache** (set by the owner on 2026-11-07, in the place of a Delete all) deletes all it can, and a study's is the study's
   whole purge, leaving what other studies use. Settings are not listed here: they are kept, shown
   and cleared in Settings (`req/shell/account/settings`); the total says what they take, and counts too what is stored
   under the site that neither the shell nor the study names. The shell names its own keys; the study names its keys through its `stored` hook, so the
@@ -4844,8 +4855,7 @@ nobody has decided: what the page does there is not a requirement yet.
   - The page never searches a person's storage for studies.
 
   **Undecided**: every word the list adds to the page; whether Settings shows the list among what is remembered, with
-  its Clear; whether the page says whose study one the site does not ship is; and where the Storage tab counts the
-  site's own copy of a study it has no section for.
+  its Clear; and whether the page says whose study one the site does not ship is.
 
   Not built yet: the list on the page and in the account, and so what the other
   requirements say of it. Test: `web-tests/test_study_list_js.py`, the list's record
