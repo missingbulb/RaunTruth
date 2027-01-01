@@ -287,6 +287,22 @@ def test_a_new_study_never_writes_over_a_study_file_made_meanwhile(out):
     assert r == {'wrote': False, 'looks': 1, 'untouched': True, 'empty': True, 'emptyLooks': 1}, r
 
 
+def test_a_new_study_file_says_its_code_and_name_where_they_are_given(out):
+    """req/shell/study/code-entry: with neither given the file is as it is for a study the site has no code for yet"""
+    r = out['code']
+    started = {'format': 'rauntruth-study/3', 'data': 'D', 'stage': 'Setup', 'set_by': 'me@acme.example', 'set_at': '2026-11-07T10:00:00.000Z'}
+    assert r['given'] == {'doc': {**started, 'code': {'builtin': 'acme'}, 'title': 'Our own'}, 'code': 'acme', 'title': 'Our own'}, r
+    assert r['plain'] == {'body': json.dumps(started, indent=1), 'code': None}, r
+
+
+def test_a_study_files_code_is_read_in_its_one_shape_and_kept_by_a_save_in_any(out):
+    """req/shell/study/code-entry"""
+    held = out['code']['held']
+    assert {k: v['read'] for k, v in held.items()} == {'builtin': 'acme', 'blank': None, 'number': None, 'more': None, 'text': None,
+                                                       'list': None, 'none': None, 'other': None}, held
+    assert all(v['saved'] == 'Saved' and v['kept'] for v in held.values()), held
+
+
 def test_a_save_asks_for_the_listing_and_both_files_at_once(out):
     r = out['readsAtOnce']
     assert r['same'] == {'asked': ['all', 'text', 'text'], 'reads': 3, 'tags': ['first', 'mine'], 'first': ['first', 'mine']}, r

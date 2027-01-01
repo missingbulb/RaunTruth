@@ -216,11 +216,14 @@ web-tests/test_store_contract.py: playwright-other, 1 devices, 0 page loads
 web-tests/test_store_matrix.py: process
 web-tests/test_store_traffic.py: playwright-other, 1 devices, 2 page loads
 web-tests/test_study_contract.py: process
+web-tests/test_study_directory_js.py: node-unit
 web-tests/test_study_directory_page.py: playwright-other, 7 devices, 5 page loads
 web-tests/test_study_files_early_page.py: playwright-aaa, 1 devices, 1 page loads
 web-tests/test_study_imports.py: node-pyodide
 web-tests/test_study_index_page.py: playwright-other, 7 devices, 7 page loads
+web-tests/test_study_key_js.py: node-unit
 web-tests/test_study_layout_page.py: process
+web-tests/test_study_list_js.py: node-unit
 web-tests/test_study_looks_figures.py: process
 web-tests/test_study_looks_page.py: playwright-aaa, 3 devices, 3 page loads
 web-tests/test_study_members_page.py: playwright-aaa, 13 devices, 13 page loads

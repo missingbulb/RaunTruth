@@ -106,7 +106,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  * The index section a document holds; next the number the next image is given
  * @typedef {{ built_by?: string | null, built_at?: string | null, folders: IndexFolder[], images: IndexImage[], next?: number | null }} IndexSection
  */
-/** @typedef {{ format?: string, data?: string | null, folders?: string[], index_file?: string, index?: IndexSection, tags?: StudyTags, marks?: Marks, stage?: string, set_by?: string | null, set_at?: string, show_article?: boolean, group?: string | null, hide?: string[], spacing?: Spacing | null, title?: string, description?: string, article?: string, channels?: StudyChannel[], truth?: Partial<Truth> & OtherKeys, measures?: Measures, previews?: Record<string, string>, summaries?: Record<string, string>, preview_shas?: Record<string, string>, [key: string]: unknown }} SettingsDoc */
+/** @typedef {{ format?: string, data?: string | null, folders?: string[], index_file?: string, index?: IndexSection, tags?: StudyTags, marks?: Marks, stage?: string, set_by?: string | null, set_at?: string, show_article?: boolean, group?: string | null, hide?: string[], spacing?: Spacing | null, code?: unknown, title?: string, description?: string, article?: string, channels?: StudyChannel[], truth?: Partial<Truth> & OtherKeys, measures?: Measures, previews?: Record<string, string>, summaries?: Record<string, string>, preview_shas?: Record<string, string>, [key: string]: unknown }} SettingsDoc */
 /**
  * The index file's document
  * @typedef {{ format?: string, built_by?: string | null, built_at?: string | null, folders?: IndexFolder[], images?: IndexImage[], next?: number, tags?: StudyTags }} ImagesDoc
@@ -117,7 +117,7 @@ import { Answer, Pending, ok, refusalOf, now } from "./outcomes.js";
  */
 /**
  * The study as its root holds it (read())
- * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, indexFile: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, showArticle: boolean, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, areasBy: AreasBy | null, looks: LookSet, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
+ * @typedef {{ root: string, data: string | null, file: string | null, doc: SettingsDoc | null, folders: string[], index: StudyIndex | null, tags: StudyTags, tagsHeld: boolean, marks: Marks, stage: string | null, code: string | null, indexFile: string | null, spacing: Spacing | null, hide: string[], title: string | null, description: string | null, article: string | null, showArticle: boolean, channels: StudyChannel[] | null, truth: Truth, measures: Measures | null, areasBy: AreasBy | null, looks: LookSet, previewFiles: Record<string, string>, summaryFiles: Record<string, string>, previewShas: Record<string, string>, previewData?: Record<string, ArrayBuffer | null>, summaryData?: Record<string, unknown> }} StudySettings
  */
 /** @typedef {{ fresh?: boolean, fallback?: Fallback, previews?: boolean, summaries?: boolean, sure?: boolean }} ReadOptions */
 // who marks an image's areas (req/shell/study/settings): those who manage the study alone, or anyone who may save to its data folders too
@@ -294,12 +294,12 @@ async function foldersNow(reader, root, { fresh = false } = {}) {
 const indexFileOf = (doc, items) => (typeof doc?.index_file === "string" ? doc.index_file : items.find((f) => !f.folder && f.name.toLowerCase() === IMAGES.toLowerCase())?.id ?? null);
 
 // {root, data, file, doc, folders, hide, stage, tags, marks, index,
-// indexFile, tagsHeld, title, description, article, channels, truth, measures, previewFiles, summaryFiles}: the folders
+// indexFile, tagsHeld, code, title, description, article, channels, truth, measures, previewFiles, summaryFiles}: the folders
 // under root by id, each null while there is none; file its id or null and
 // doc what it holds; folders the listed folders (req/shell/data/folders), the data folder or else the root while the file
 // names none; hide its hide rules; stage its stage or null; tags {images, folders} and marks {} as
 // they are held; index the study index {folders, images, built_by, built_at, next} or null; indexFile the index file's id or
-// null. The settings of
+// null; code the study of the site's whose code it runs, or null (codeOf). The settings of
 // req/shell/study/settings, each null where the file holds none or the fallback has none: title, description, article,
 // channels, truth {areas, ring}, measures. previewFiles and summaryFiles the ids it names per data folder, previewShas the SHA-256 it
 // holds per previews file's id. Options: fresh reads
@@ -349,7 +349,7 @@ async function readNow(reader, root, { fresh = false, fallback, previews = false
   /** @type {StudySettings} */
   const value = { root, data, file: file?.id ?? null,
     doc, folders: listed || [data || root], index, tags: tags || tagsOf(null), tagsHeld: !!tags, marks: locksOf(doc?.marks),
-    stage: typeof doc?.stage === "string" ? doc.stage : null, indexFile,
+    stage: typeof doc?.stage === "string" ? doc.stage : null, code: codeOf(doc), indexFile,
     spacing: spacingOf(doc?.spacing), hide: Array.isArray(doc?.hide) ? doc.hide.filter((t) => typeof t === "string") : [],
     title: text(doc?.title), description: text(doc?.description), article: text(doc?.article), showArticle: doc?.show_article === true, channels: Array.isArray(doc?.channels) ? doc.channels : null,
     truth: { areas: doc?.truth?.areas ?? null, ring: doc?.truth?.ring ?? null }, measures: plain(doc?.measures), areasBy: areasByOf(doc?.areas_by), looks: lookSetOf(doc?.looks), previewFiles, summaryFiles, previewShas,
@@ -374,6 +374,14 @@ function withFallback(value, fallback) {
 // who marks an image's areas as the study file says it, or null for anything else
 /** @param {unknown} v @returns {AreasBy | null} */
 const areasByOf = (v) => (v === "owner" || v === "taggers" ? v : null);
+
+// the study of the site's whose code a settings file says it runs (req/shell/study/code-entry), its id, or null where the file says none
+// in the one shape read here, {builtin: id}; an id the site may not have
+/** @param {{ code?: unknown } | null | undefined} doc @returns {string | null} */
+export function codeOf(doc) {
+  const code = /** @type {{ builtin?: unknown } | null} */ (plain(doc?.code));
+  return code && Object.keys(code).length === 1 && typeof code.builtin === "string" && code.builtin.trim() ? code.builtin : null;
+}
 
 // the µm between a stack's slices the study file states (req/setup/z-step), {um, by}, or null where it states none
 /** @param {Spacing | null | undefined} s @returns {Spacing | null} */
@@ -743,14 +751,17 @@ export const namePreviews = (root, folder, id, check) => { previewsId(root, fold
 /** @type {(items: readonly ListedItem[]) => { data: string | null, literature: string | null }} */
 export const holds = (items) => ({ data: byName(items, NAMES.data), literature: byName(items, ["literature"]) });
 
+/** @typedef {{ data: string | null, by: string | null, at?: Date, code?: string, title?: string }} StudyStart */
 // The study file a new study starts with (req/shell/study/request-form), in a root that has none: every key a study file needs, data
-// the Data folder's id, by who asked, at when. A study file already in the root is left as it is. Returns whether it was written.
+// the Data folder's id, by who asked, at when; code the id of the site's study whose code it runs, and title its name, each written where
+// given (req/shell/study/code-entry). A study file already in the root is left as it is. Returns whether it was written.
 /**
- * @param {Place & { data: string | null, by: string | null, at?: Date }} start
+ * @param {Place & StudyStart} start
  * @returns {Promise<boolean>}
  */
-async function startNow({ reader, writer, root, data, by, at = new Date() }) {
-  return (await inTurn({ reader, writer, root, change: (d, was) => (was.file ? null : { ...d, data, stage: "Setup", set_by: by, set_at: at.toISOString() }), guard: false, result: "written" })) === "written";
+async function startNow({ reader, writer, root, data, by, at = new Date(), code, title }) {
+  const named = { ...(code ? { code: { builtin: code } } : {}), ...(title ? { title } : {}) };
+  return (await inTurn({ reader, writer, root, change: (d, was) => (was.file ? null : { ...d, data, stage: "Setup", set_by: by, set_at: at.toISOString(), ...named }), guard: false, result: "written" })) === "written";
 }
 
 // The settings file's keys in changes written, every other key it holds kept; a new file when the root has none. A settings
@@ -955,7 +966,7 @@ export const readMarksNow = (reader, root) => readAnswer(marksNow(reader, root))
 export const readTags = (reader, root) => readAnswer(tagsNow(reader, root));
 /** @type {(reader: RootReader, root: string, options?: { fresh?: boolean }) => Pending<ReadOutcome<ReadIndex | null>>} */
 export const readIndex = (reader, root, options) => readAnswer(indexNow(reader, root, options));
-/** @type {(start: Place & { data: string | null, by: string | null, at?: Date }) => Pending<SaveOutcome<boolean>>} */
+/** @type {(start: Place & StudyStart) => Pending<SaveOutcome<boolean>>} */
 export const startStudy = (start) => answered(startNow(start));
 /** @type {(set: Place & SettingsChange) => Pending<SaveOutcome<StudySettings>>} */
 export const setStudy = (set) => answered(setNow(set));

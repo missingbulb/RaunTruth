@@ -3,24 +3,24 @@
 // in one browser key, which the Storage tab lists and the user may delete, whoever is signed in or none; the page reads the
 // files again only when it has no copy, the list names a study the copy lacks, or the study on show says otherwise.
 "use strict";
-import { SETTINGS } from "../storage/study_root.js";
+import { SETTINGS, codeOf } from "../storage/study_root.js";
 import { STAGES } from "./stages.js";
 /** @import { Store } from "../storage/storage.js" */
 /** @import { RootedStudy } from "./members.js" */
 /** @import { Stage } from "./stages.js" */
 
 // a study the release lists (studies.json): root the link to its root folder in its store, none for a study with none; stage null for
-// a study outside the stages
-/** @typedef {{ id: string, title: string, stage: Stage | null, description?: string, icon?: string, root?: string | null }} ListedStudy */
-/** @typedef {{ title?: string, stage?: Stage, description?: string }} StudyValues */
+// a study outside the stages; code the study of the site's whose code its settings file says it runs
+/** @typedef {{ id: string, title: string, stage: Stage | null, description?: string, icon?: string, root?: string | null, code?: string }} ListedStudy */
+/** @typedef {{ title?: string, stage?: Stage, description?: string, code?: string }} StudyValues */
 /** @typedef {StudyValues & { signedIn?: boolean }} DirectoryEntry */
 /** @typedef {Record<string, DirectoryEntry>} Directory */
 
-// {study id: {title?, stage?, description?, signedIn}}: a key a study's file did not say is absent, and a study whose file
+// {study id: {title?, stage?, description?, code?, signedIn}}: a key a study's file did not say is absent, and a study whose file
 // was asked for and not read has only signedIn
 export const DIRECTORY = "rauntruth-study-directory";
 /** @type {(keyof StudyValues)[]} */
-const VALUES = ["title", "stage", "description"];
+const VALUES = ["title", "stage", "description", "code"];
 
 /**
  * @param {unknown} v
@@ -49,7 +49,7 @@ export function keep(copy) {
  */
 export function valuesOf(doc) {
   const d = plain(doc) ?? {};
-  const out = { title: text(d.title), stage: STAGES.includes(d.stage) ? d.stage : undefined, description: text(d.description) };
+  const out = { title: text(d.title), stage: STAGES.includes(d.stage) ? d.stage : undefined, description: text(d.description), code: codeOf(d) ?? undefined };
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
 }
 

@@ -688,6 +688,29 @@ await attempt("startedTwice", async () => {
   out.startedTwice = { wrote, looks: first, untouched: file.body === theirs, empty, emptyLooks: looks() };
 });
 
+// which of the site's studies a file says it is (req/shell/study/code-entry): written into a new root where the caller says, read only
+// in the one shape the page knows, and carried through a save whatever its shape
+await attempt("code", async () => {
+  const written = (m) => m.files.find((f) => f.name === sr.SETTINGS).body;
+  const start = async (ROOT, more) => {
+    const m = memory();
+    await sr.startStudy({ reader: m.reader, writer: m.writer, root: ROOT, data: "D", by: "me@acme.example", at: AT, ...more });
+    return { body: written(m), read: await sr.read(m.reader, ROOT, { fresh: true }) };
+  };
+  const given = await start("CODE-GIVEN", { code: "acme", title: "Our own" }), plain = await start("CODE-PLAIN", {});
+  const shapes = { builtin: { builtin: "acme" }, blank: { builtin: " " }, number: { builtin: 3 }, more: { builtin: "acme", from: "elsewhere" }, text: "acme", list: ["acme"], none: null, other: { url: "https://acme.example/code" } };
+  const held = {};
+  for (const [name, code] of Object.entries(shapes)) {
+    const m = memory(), ROOT = `CODE-${name}`;
+    m.add({ parent: ROOT, name: sr.SETTINGS, ours: true, body: JSON.stringify({ format: sr.FORMAT, stage: "Develop", code }) });
+    const read = (await sr.read(m.reader, ROOT, { fresh: true })).code;
+    await sr.setStudy({ onEdited: OVER, reader: m.reader, writer: m.writer, root: ROOT, changes: { title: "Saved" } });
+    const doc = JSON.parse(written(m));
+    held[name] = { read, saved: doc.title, kept: JSON.stringify(doc.code) === JSON.stringify(code) };
+  }
+  out.code = { given: { doc: JSON.parse(given.body), code: given.read.code, title: given.read.title }, plain: { body: plain.body, code: plain.read.code }, held };
+});
+
 // a save on a root the visit has read asks for the listing, the settings file and the index file at once, none waiting on another;
 // where the settings file has come to name another index file, that one is read and the one asked for early is not used
 await attempt("readsAtOnce", async () => {
