@@ -41,16 +41,19 @@ try {
   const named = new Map([[root.id, "root"], [data.id, "data folder"], [SETTINGS, "settings"], [INDEX, "index"], [files[1].id, "image"], [model.id, "model"], [areas.id, "areas"]]);
   const said = (id) => named.get(id) ?? id;
   let settingsAnswered = false;
-  const what = (c) => (c.kind === "batch" ? (settingsAnswered ? "roles batch" : "members batch")
+  // a batch request by what it carries: who may read the study's folders, who may write them, or the questions of one moment
+  const what = (c) => (c.kind === "batch" ? (c.carries.every((p) => /canAddChildren/.test(p.fields)) ? "roles batch" : c.carries.some((p) => p.fields === "id") ? "members batch" : `batch: ${c.carries.map(what).sort().join(" + ")}`)
     : c.kind === "list" ? `listing of ${said(c.parent)}${c.names ? " for " + c.names.join(",") : ""}` : `${c.kind} of ${said(c.id)}`);
 
   // every answer of Drive's held, each call's own (a batch's parts are answered with it); a round is released by name
+  // over: the page has reached what it was opened for, and what it asks after that is named and answered at once
   const held = [];
-  let wake = () => {};
+  let wake = () => {}, over = false;
   const next = () => new Promise((ok) => { wake = ok; });
   drive.hold = (call) => {
     if (call.batched) return null;
     call.what = what(call);
+    if (over) return null;
     return new Promise((ok) => { held.push({ call, ok }); wake(); });
   };
   const waiting = (name) => held.find((h) => h.call.what === name);
@@ -63,12 +66,12 @@ try {
   // everything held let go, round after round, until the page has reached what it was opened for
   const drain = async (page, done) => {
     const reached = orMissed(page.waitForFunction(done, null, { timeout: BOOT }));
-    let over = false;
     reached.then(() => { over = true; wake(); });
     while (!over) {
       if (held.length) release(...heldNow());
       else await next();
     }
+    release(...heldNow());
     return reached;
   };
   // the root's own title drawn anywhere: the header, the tab's title
@@ -88,7 +91,7 @@ try {
   release("members batch");
   check(await asked("download of index", "roles batch"), "once the members batch lets the study open, the index and the roles batch are asked", heldNow());
   release("download of index");
-  check(await asked("download of image", "listing of data folder for second_model.json"),
+  check(await asked("download of image", "batch: listing of data folder for second_model.json"),
     "the index in, the address's image is downloaded and its model looked for, the roles batch still unanswered", heldNow());
   check(!!waiting("roles batch"), "(the roles batch is still held)", heldNow());
   check(await drain(page, () => window.shellForTests?.page?.get("analysis") === "view"), "every answer let go, the image opens with its model");
@@ -97,8 +100,8 @@ try {
   // the same requests as the load asked before (req/shell/study/early-reads), none removed, the areas file's look-up and
   // download added
   const calls = drive.calls.slice(from).filter((c) => !c.batched).map((c) => c.what).sort();
-  const ASKED = ["download of areas", "download of image", "download of index", "download of model", "download of settings", "listing of data folder for second_areas.json", "listing of data folder for second_model.json",
-    "listing of root", "members batch", "roles batch"];
+  const ASKED = ["batch: listing of data folder for second_areas.json", "batch: listing of data folder for second_model.json", "download of areas", "download of image", "download of index", "download of model",
+    "download of settings", "listing of root", "members batch", "roles batch"];
   check(JSON.stringify(calls) === JSON.stringify(ASKED), "the load asks Drive for the same requests as it did, each once", calls);
   await page.context().close();
   drive.hold = () => null;

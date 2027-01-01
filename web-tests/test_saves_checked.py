@@ -10,7 +10,8 @@ from drivers import run_driver
 pytestmark = pytest.mark.full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WRITE, LIST, OLDER = 'write write', 'read revisions', 'read revision'
+# LIST: the look at a file's past versions, a question Drive carries in its batch request
+WRITE, LIST, OLDER = 'write write', ('batch', 'read revisions'), 'read revision'
 
 
 @pytest.fixture(scope='module')
@@ -26,11 +27,11 @@ def test_a_save_no_one_else_met_is_its_write_alone(got, save):
 
 
 def test_a_version_moved_by_no_save_costs_one_look_at_drives_past_versions(got):
-    assert got['falseAlarm'] == {'kind': 'ok', 'calls': [WRITE, LIST]}
+    assert got['falseAlarm'] == {'kind': 'ok', 'calls': [WRITE, *LIST]}
 
 
 def test_a_tag_that_met_anothers_save_is_made_again_on_it(got):
-    assert got['clash'] == {'kind': 'ok', 'calls': [WRITE, LIST, OLDER, WRITE], 'image': ['four', 'one', 'three', 'two'], 'folder': ['theirs']}
+    assert got['clash'] == {'kind': 'ok', 'calls': [WRITE, *LIST, OLDER, WRITE], 'image': ['four', 'one', 'three', 'two'], 'folder': ['theirs']}
 
 
 @pytest.mark.parametrize('save,theirs', [('described', 'theirs'), ('staged', 'Analyze')])
@@ -40,11 +41,11 @@ def test_a_value_read_first_and_changed_by_another_as_the_save_went_out_is_their
 
 
 def test_a_setting_that_met_anothers_change_of_another_one_is_made_again_beside_it(got):
-    assert got['apart'] == {'kind': 'ok', 'calls': [WRITE, LIST, OLDER, WRITE], 'now': ['mine', 'theirs']}
+    assert got['apart'] == {'kind': 'ok', 'calls': [WRITE, *LIST, OLDER, WRITE], 'now': ['mine', 'theirs']}
 
 
 def test_a_setting_two_people_changed_at_once_stays_the_others_and_the_person_is_told(got):
-    assert got['same'] == {'kind': 'changed', 'calls': [WRITE, LIST, OLDER, WRITE], 'now': 'theirs'}
+    assert got['same'] == {'kind': 'changed', 'calls': [WRITE, *LIST, OLDER, WRITE], 'now': 'theirs'}
 
 
 def test_a_list_two_people_changed_at_once_loses_neithers_change_unseen(got):

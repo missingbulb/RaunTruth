@@ -165,9 +165,13 @@ await w.device().googleRefusesTokens();
     await unsettled(page).click("#theme");
     await realWorldClock(page).past();
     await settings.asked;
-    await page.evaluate(([late, soon]) => import(location.origin + "/web/storage/systems/drive.js").then(({ drive: remote }) => {
+    // each asked in a task of its own, so that Drive's questions of one moment, which travel together, are two requests here
+    await page.evaluate(([late, soon]) => import(location.origin + "/web/storage/systems/drive.js").then(async ({ drive: remote }) => {
       window.reads = {};
-      for (const [k, id] of [["late", late], ["soon", soon]]) remote.name(id).orThrow().then((n) => { window.reads[k] = n; }, (e) => { window.reads[k] = "error: " + e.message; });
+      for (const [k, id] of [["late", late], ["soon", soon]]) {
+        remote.name(id).orThrow().then((n) => { window.reads[k] = n; }, (e) => { window.reads[k] = "error: " + e.message; });
+        await new Promise((ok) => setTimeout(ok, 20));
+      }
     }), [DATA, ROOT]);
     await read.asked;
     await page.waitForFunction(() => window.reads.soon);
