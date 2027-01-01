@@ -28,7 +28,7 @@ M40 16v8M24 0h8M64 24h8M64 16v8M80 24h8" fill="none" stroke="var(--look-finalist
 <line x1="-8" y1="12.0" x2="112" y2="12.0" stroke="var(--look-lines)" stroke-width="1"/>
 <line x1="52.0" y1="-8" x2="52.0" y2="32" stroke="var(--look-lines)" stroke-width="2"/>
 </g>
-<ellipse class="ring" cx="282" cy="303" rx="62" ry="40" fill="none" stroke="var(--gt-ring)" stroke-opacity=".3" stroke-width="7"/>
+<ellipse cx="282" cy="303" rx="62" ry="40" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="3.5"/>
 <ellipse class="ring" cx="282" cy="303" rx="62" ry="40" fill="none" stroke="var(--gt-ring)" stroke-width="2"/>
 </svg>
 </svg>

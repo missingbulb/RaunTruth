@@ -1148,7 +1148,7 @@ L262.9 451.7 L263.5 454.2 L264.0 456.6 L264.6 459.1 L265.2 461.6 L265.9 464.1 L2
 L273.0 488.2 L273.8 490.6 L274.7 493.0 L275.5 495.3 L276.4 497.7 L277.2 500.0 L278.1 502.3 L279.0 504.6 L279.9 507.0 L280.9 509.3 L281.8 511.6 L282.8 513.9 L283.8 516.1 L284.8 518.4 L285.8 520.7
 L286.8 522.9 L287.9 525.2 L288.9 527.4 L290.0 529.6 L291.1 531.9 L292.2 534.1 L293.3 536.3 L294.5 538.5 L295.6 540.6 L296.8 542.8 L298.0 545.0"/>
 </g>
-<ellipse class="ring" cx="480" cy="250" rx="60" ry="60" fill="none" stroke="var(--gt-ring)" stroke-opacity=".3" stroke-width="7"/>
+<ellipse cx="480" cy="250" rx="60" ry="60" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="3.5"/>
 <ellipse class="ring" cx="480" cy="250" rx="60" ry="60" fill="none" stroke="var(--gt-ring)" stroke-width="2"/>
 </svg>
 </svg>

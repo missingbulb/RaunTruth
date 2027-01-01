@@ -761,10 +761,11 @@ await chapter("another day, on the device that kept the work", async () => {
     const mid = (r) => [r.x + r.width / 2, r.y + r.height / 2];
     const rings = [...document.querySelectorAll('#overlay g[data-layer="ring"] ellipse')].map((e) => ({ r: e.getBoundingClientRect(), stroke: getComputedStyle(e).stroke, width: parseFloat(getComputedStyle(e).strokeWidth), scaled: e.getAttribute("vector-effect") !== "non-scaling-stroke" }));
     const m = document.querySelector(`[data-layer="study:marks"] circle[data-id="${id}"]`).getBoundingClientRect(), line = rings.at(-1);
-    return line ? { at: mid(line.r), mark: mid(m), wide: line.r.width, markWide: m.width, stroke: line.stroke, width: line.width, scaled: line.scaled } : null;
+    return line ? { at: mid(line.r), mark: mid(m), wide: line.r.width, markWide: m.width, stroke: line.stroke, width: line.width, scaled: line.scaled, edge: [rings[0].stroke, rings[0].width > line.width && rings[0].width < 2 * line.width] } : null;
   }, "m2");
   check(drawnRing && Math.abs(drawnRing.at[0] - drawnRing.mark[0]) < 1 && Math.abs(drawnRing.at[1] - drawnRing.mark[1]) < 1 && drawnRing.wide > drawnRing.markWide
     && drawnRing.stroke === "rgb(255, 212, 0)" && drawnRing.width >= 2 && !drawnRing.scaled, "the ring is drawn round the mark, wider than it, in a yellow line no zoom thins below two screen pixels", drawnRing);
+  check(drawnRing.edge.join() === "rgb(0, 0, 0),true", "with a dark edge, as the page's rings have", drawnRing);
   await page.mouse.move(700, 300);
   await until(page, () => !document.querySelector('#overlay g[data-layer="ring"]'));
   check(true, "the ring goes when the pointer leaves the list");

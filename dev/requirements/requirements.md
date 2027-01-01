@@ -5141,7 +5141,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Tentative, how it looks: it is in the Ring colour (`req/setup/settings/tagging`), two screen pixels wide round the one
   selected and thinner round the one under the pointer. In 2D it is a circle a few screen pixels clear of the element, with
   a dark edge that keeps it seen over a bright image, under what the study draws, so its own colours stay; the one selected
-  has it even where it draws nothing. In 3D it follows the element's edge. A handle, in an edit layer, is not
+  has it even where it draws nothing; Edit History's ring round a row's item is drawn so too. In 3D it follows the element's edge. A handle, in an edit layer, is not
   picked; one that a gesture takes (`req/shell/study/sandbox/gestures`) is marked under the pointer as an element is, and
   while a stroke takes every press nothing is. Test: `web-tests/test_drawings_page.py`.
   Tentative, in 2D: an element may say a point and how near it is met (`data-near`), and is then met by that alone, the
