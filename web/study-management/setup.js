@@ -38,7 +38,7 @@ import { readKept, keepsFiles } from "../shell/remembered_files.js";
 import { connection, CONNECTION } from "../base/connection.js";
 import { FOLLOWS, THEME } from "../base/follows.js";
 import { showMotion, still, pauseOffscreen } from "../base/motion.js";
-import { tips } from "../base/tips.js";
+import { signedIn } from "../shell/signed_in.js";
 import { siteVersion } from "../shell/site_version.js";
 import { flicker } from "../shell/flicker.js";
 import { header, headerPopups } from "../shell/header.js";
@@ -147,11 +147,13 @@ function reapply() {
 // ---------- signing in (req/shell/account/sign-in) ----------
 const companies = identities((store) => /** @type {(typeof systems.all)[number]} */ (systems.all.find((s) => s.kind === store)).access);
 const flickers = flicker({ $, why: () => signIn.with()?.access.why ?? [], readJSON, writeJSON });
+const greeting = signedIn({ avatar: $("#user-menu > summary") });
 const signIn = account({
   with: companies,
   whose: settingsQuestion({ dialog: /** @type {HTMLDialogElement} */ ($("#whose-dlg")) }),
   tells: (kind, v, server) => log.add(SYSTEM_CODES[server][kind], v),
   renewed: () => flickers.renewed(),
+  arrived: (email) => greeting.said(email),
   keys: FOLLOWS,
   watched: (server, sending) => calls.begin(server, "your settings", { sending }),
   owed: (what) => work.begin(what),
@@ -161,6 +163,7 @@ const signIn = account({
   applied: () => reapply(),
   // after the page's own start, which this may run during
   changed: () => queueMicrotask(async () => {
+    greeting.is(signIn.email());
     if (storeUser.turned() && manifest) return requests.closed(() => { keyboardAfterReload("#user-menu > summary"); location.reload(); });
     data.signedIn(); await readAccess();
   }),
@@ -173,7 +176,7 @@ async function readAccess() {
 remote.useAs((store) => signIn.of(store));
 // who the study's store is read as, and the sign-in it needs: a study in one that answers nobody unknown comes in anew as someone signs in with
 // it, or out
-const storeUser = storeSignIn({ $, remote, signIn }), user = storeUser.user;
+const storeUser = storeSignIn({ $, remote, signIn, studied: () => manifest?.title ?? null }), user = storeUser.user;
 
 remote.watched((sending, what = "", system) => calls.begin(system.kind, what, { sending }));
 
@@ -188,7 +191,6 @@ dialogStart();
 helps($);
 pauseOffscreen();
 header({ $, signIn });
-const { tip, closeTip } = tips({ readJSON, writeJSON });
 const VERSION = siteVersion({ $, calls, readJSON, writeJSON, noteJSON });
 const net = connection({ online: $("#sb-online"), says: { online: "Online.", offline: "Offline: no internet. Study Setup needs the internet." } });
 
@@ -584,11 +586,9 @@ attach({ open(on) {
   if (on && !addressed) { addressed = true; goToAddress(); }
 } });
 
-// ---------- the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign out has it asked again ----------
-const welcomed = welcome({ dialog: /** @type {HTMLDialogElement} */ ($("#welcome-dlg")), account: signIn, avatar: $("#user-menu summary"), tip });
+// ---------- the sign-in popup on opening the page (req/shell/account/welcome) ----------
+welcome({ dialog: /** @type {HTMLDialogElement} */ ($("#welcome-dlg")), account: signIn });
 signInDialog({ dialog: /** @type {HTMLDialogElement} */ ($("#sign-in-dlg")), menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")), account: signIn });
-$("#sign-out").addEventListener("click", () => welcomed.forgot());
-$("#user-menu").addEventListener("toggle", () => { if (/** @type {HTMLDetailsElement} */ ($("#user-menu")).open) closeTip("sign-in"); });
 // for the page's tests, which drive it from outside
 window.$ = $; window.shellForTests = { work, calls };
 

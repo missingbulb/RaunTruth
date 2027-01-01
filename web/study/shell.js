@@ -53,7 +53,8 @@ import { KEYS_CLEARS, KEYS_SIZES, lookOfKeys, sampleKeys } from "./key_caps.js";
 import { offline, APP_ASKED } from "./offline.js";
 import { markOffline, SAYS } from "../shell/offline_mark.js";
 import { CONNECTION, holdOwns } from "../base/connection.js";
-import { welcome, WELCOME } from "../shell/welcome.js";
+import { welcome } from "../shell/welcome.js";
+import { signedIn } from "../shell/signed_in.js";
 import { signInDialog } from "../shell/sign_in_dialog.js";
 import { guide } from "../shell/guide.js";
 import { actionLog, LOG_ENTRY, LOG_LABEL } from "../base/action_log.js";
@@ -223,11 +224,13 @@ const calls = networkCalls({ bar: $("#sb-calls"), store: () => remote.kind, serv
 // signing in (req/shell/account/sign-in): these settings follow the user to every device, in their own account's storage; the rest stay with this one
 const companies = identities((store) => /** @type {(typeof systems.all)[number]} */ (systems.all.find((s) => s.kind === store)).access);
 const flickers = flicker({ $, why: () => signIn.with()?.access.why ?? [], readJSON, writeJSON });
+const greeting = signedIn({ avatar: $("#user-menu > summary") });
 const signIn = account({
   with: companies,
   whose: settingsQuestion({ dialog: /** @type {HTMLDialogElement} */ ($("#whose-dlg")) }),
   tells: (kind, v, server) => log.add(SYSTEM_CODES[server][kind], v),
   renewed: () => flickers.renewed(),
+  arrived: (email) => greeting.said(email),
   keys: FOLLOWS,
   watched: (server, sending) => calls.begin(server, "your settings", { sending }),
   owed: (what) => work.begin(what),
@@ -237,6 +240,7 @@ const signIn = account({
   applied: () => reapply(),
   // after the page's own start, which this may run during
   changed: () => queueMicrotask(async () => {
+    greeting.is(signIn.email());
     if (signIn.whose() !== lastWho) forgetReadSignedIn();
     lastWho = signIn.whose();
     if (storeUser.turned() && manifest && place.root()) return requests.closed(() => { keyboardAfterReload("#user-menu > summary"); location.reload(); });
@@ -272,7 +276,7 @@ for (const s of systems.all) $("#logos").prepend(fragment(s.logo.symbol, "svg"))
 
 // who the study's store is read as, and the sign-in it needs: a study in one that answers nobody unknown comes in anew as someone signs in with
 // it, or out
-const storeUser = storeSignIn({ $, remote, signIn }), user = storeUser.user;
+const storeUser = storeSignIn({ $, remote, signIn, studied: () => (manifest && place.root() ? manifest.title : null) }), user = storeUser.user;
 
 
 // the study on show's root in the remote store: its settings, the folders Load browses, the roles the store gives
@@ -1127,7 +1131,6 @@ const OWN_SETTINGS = {
   [KEYS_SIZE]: "The size of the keys on the image",
   [KEYS_CLEAR]: "How transparent the keys on the image are",
   [APP_ASKED]: "Asked for the site as an app",
-  [WELCOME]: "Sign in or go on anonymously, as answered on opening the page",
   [DIRECTORY]: "Each study's name, stage and description as its settings file last said them, for the study list",
 };
 // What the site keeps, by what it takes to work offline (req/shell/storage/manage): a section per study, then what they share; settings
@@ -1365,13 +1368,13 @@ const settingsHere = () => (signIn.signedIn() ? [...signIn.settings.joined().map
   .map(({ p, on }) => ({ id: p.id, ...personWords(p), on }));
 // the settings kept here of everyone but who the page shows, each to be forgotten
 const OF = "settings-of:";
-const othersKept = () => signIn.settings.others().filter((p) => p.accounts.length).map((p) => ({ key: OF + p.id, label: `Settings of ${personWords(p).name}`, size: "" }));
+const othersKept = () => signIn.settings.others().filter((p) => p.accounts.length).map((p) => ({ key: OF + p.id, label: `Settings of ${personWords(p).name}`, size: "", others: true }));
 function deviceSettings() {
   /** @type {string[]} */
   let keys = [];
   try { keys = Object.keys(localStorage); } catch { /* no storage */ }
-  return /** @type {{ key: string, label: string, size: string }[]} */ (keys.map((k) => {
-    const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && ![...companies.map((c) => c.key), SETTINGS_FILES, AUTO_SAVE, WELCOME, APP_ASKED].includes(k) ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? /** @type {NonNullable<ReturnType<NonNullable<AllHooks["stored"]>>>} */ (/** @type {NonNullable<AllHooks["stored"]>} */ (study.stored)(k)).what : null;
+  return /** @type {{ key: string, label: string, size: string, others?: boolean }[]} */ (keys.map((k) => {
+    const label = OWN_SETTINGS[k] && !FOLLOWS.includes(k) && ![...companies.map((c) => c.key), SETTINGS_FILES, AUTO_SAVE, APP_ASKED].includes(k) ? OWN_SETTINGS[k] : !OWN_SETTINGS[k] && study.stored?.(k)?.group === "settings" ? /** @type {NonNullable<ReturnType<NonNullable<AllHooks["stored"]>>>} */ (/** @type {NonNullable<AllHooks["stored"]>} */ (study.stored)(k)).what : null;
     return label && { key: k, label, size: sizeText(bytesOf(k)) };
   }).filter(Boolean).concat(log.bytes() ? [{ key: LOG_ENTRY, label: LOG_LABEL, size: sizeText(log.bytes()) }] : [], othersKept())).sort((a, b) => a.label.localeCompare(b.label));
 }
@@ -1381,8 +1384,8 @@ sampleStage.append(sampled);
 const settings = settingsDialog({
   dialog: /** @type {HTMLDialogElement} */ ($("#settings-dlg")),
   groups: () => [
-    ...(settingsHere().length ? [{ id: "whose", title: "Your other accounts", fields: [
-      { key: "whose-settings", label: "Your other accounts", kind: /** @type {const} */ ("people"), entries: settingsHere, put: (/** @type {string} */ id, /** @type {boolean} */ on) => signIn.settings[on ? "join" : "part"](id) },
+    ...(settingsHere().length ? [{ id: "whose", title: "Other accounts on this computer", fields: [
+      { key: "whose-settings", label: "Other accounts on this computer", kind: /** @type {const} */ ("people"), entries: settingsHere, put: (/** @type {string} */ id, /** @type {boolean} */ on) => signIn.settings[on ? "join" : "part"](id) },
     ] }] : []),
     { title: "Looks", fields: [
       { key: THEME, label: "Theme", kind: "choice", raw: true, fallback: "", options: [["", "Follow the system"], ["dark", "Dark"], ["light", "Light"]] },
@@ -1415,7 +1418,6 @@ const settings = settingsDialog({
         { key: TIPS, label: "Tips you closed", kind: "set", name: (id) => `Tip: ${TIP_WORDS[id] ?? tipTitle(id) ?? id.replace(/-/g, " ")}` },
         { key: MEMORY_TIP, label: "Low-memory popup", kind: "remembered", value: (v) => (v === true ? "The low-memory popup" : null) },
         { key: UPDATE_BUBBLE, label: "Popup after updates", kind: "remembered", value: (v) => (v === true ? "The popup after updates" : null) },
-        { key: WELCOME, label: "The opening question", kind: "remembered", value: (v) => `The opening question: ${(/** @type {{ choice?: string }} */ (v)).choice === "anonymous" ? "go on anonymously" : "sign in"}` },
         { key: APP_ASKED, label: "Installing the site as an app", kind: "remembered", raw: true, value: () => "The offer to install the site as an app" },
         { key: SEEN_VERSION, label: "Version you saw last", kind: "remembered", value: (v) => `What's new, last shown for version ${v}` },
       ] },
@@ -2306,11 +2308,9 @@ const batchRunner = {
 batch = batchRun({ $, runner: batchRunner, remote, account: user, place, calls, status,
   may: () => !!manifest && maySave() && stageAllows("batch") && batchRunner.able, manager: () => !!storeRoles.manager });
 
-// the sign-in popup on opening the page (req/shell/account/welcome); the menu's Sign out has it asked again
-const welcomed = welcome({ dialog: /** @type {HTMLDialogElement} */ ($("#welcome-dlg")), account: signIn, avatar: $("#user-menu summary"), tip });
+// the sign-in popup on opening the page (req/shell/account/welcome)
+welcome({ dialog: /** @type {HTMLDialogElement} */ ($("#welcome-dlg")), account: signIn });
 signInDialog({ dialog: /** @type {HTMLDialogElement} */ ($("#sign-in-dlg")), menu: /** @type {HTMLDetailsElement} */ ($("#user-menu")), account: signIn });
-$("#sign-out").addEventListener("click", () => welcomed.forgot());
-$("#user-menu").addEventListener("toggle", () => { if (/** @type {HTMLDetailsElement} */ ($("#user-menu")).open) closeTip("sign-in"); });
 // for the page's tests, which drive it from outside
 window.st = st; window.$ = $; window.shellForTests = { saveThumb, page, work, calls, tasks, mask: summaryMasks.api, get viewer() { return view; }, get watched() { return watched?.forStudies ?? null; }, get steps() { return steps.map(({ key, name, done }) => ({ key, name, done })); } };
 

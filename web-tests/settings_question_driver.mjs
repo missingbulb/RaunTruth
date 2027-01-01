@@ -30,6 +30,7 @@ await expecting(/409/, async () => { await page.click("#sign-in"); await page.cl
 const offered = await listed(page);
 mustHold(offered.some((o) => o === `${BO} (Google)`) && offered.at(-1) === "* None of these: start new", "a first sign-in with Dropbox asks whose settings to use, none chosen", offered);
 check(/ada@acme\.example \(Dropbox\)/.test(await page.textContent("#whose-who")), "and says which account signed in", await page.textContent("#whose-who"));
+check(await page.textContent("#whose-title") === "Are any of these accounts yours too?", "the question is whose the accounts are", await page.textContent("#whose-title"));
 await shot(page, shots, "question");
 await page.click(`#whose-list label:has-text("${BO}")`);
 await page.click("#whose-go");
@@ -71,6 +72,17 @@ await until(page, () => !document.querySelector("#sign-out").hidden);
 await idle(page);
 check(await theme(page) !== "dark" && !await look(page, () => document.querySelector("#whose-dlg").open), "the shared computer follows the correction, nothing asked again", await theme(page));
 check(bo.settingsSaved()["rauntruth-theme"] === "dark", "and Bo's own settings were never touched", bo.settingsSaved());
+
+// what Bo keeps on this computer is his: Clear all, pressed as Ada, leaves it to its own tick
+const ownTicks = () => look(page, () => [...document.querySelectorAll('#settings-dlg input[name="device-only"]')].map((i) => i.closest("label").textContent.trim()));
+await settings(page);
+const before = await ownTicks();
+await page.click('#settings-dlg [data-fold-action="device"]');
+const after = await ownTicks();
+check(before.length > 1 && after.length === 1 && after[0].includes(`Settings of ${BO} (Google)`) && await page.locator('#settings-dlg [data-fold-action="device"]').count() === 0,
+  "Clear all forgets this device's own settings and leaves another person's, and is offered no more", { before, after });
+await page.click("#settings-cancel");
+await closed(page, "#settings-dlg");
 
 // from one account straight to another: another of the same company's, which its window is told, then another company's
 const entry = async (p) => { await p.click("#user-menu > summary"); const says = (await p.textContent("#sign-in")).trim(); await p.click("#sign-in"); await open(p, "#sign-in-dlg"); return says; };

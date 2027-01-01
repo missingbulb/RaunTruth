@@ -429,7 +429,7 @@ export function imageDialog(shell) {
       accept: () => shell.manifest.files.accept,
       offline: () => shell.offlineCopy.offline(),
       signedIn: () => storeUser.user.signedIn(),
-      connected: () => (storeUser.lacking() ? storeUser.ready() : Promise.resolve(true)),
+      connected: (/** @type {"image" | "folder"} */ sought) => (storeUser.lacking() ? storeUser.ready(sought) : Promise.resolve(true)),
       lastLink: () => readJSON(REMOTE_LINK, ""),
       keepLink: (/** @type {string} */ link) => writeJSON(REMOTE_LINK, link),
     });

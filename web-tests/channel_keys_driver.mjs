@@ -22,6 +22,14 @@ const caps = () => look(page, () => [...document.querySelectorAll("#keys-legend 
     letter: getComputedStyle(r.querySelector(".key-hint")).color,
     rest: [at(b.querySelector(".key-label")), at(b.querySelector(".key-thumb")), at(b.querySelector(".cap-top"))].join(" | "), help: b.dataset.help, top: b.getBoundingClientRect().top };
 }));
+// how many thin lines bound a channel's circle on the light page, and on the dark one
+const lines = (theme) => look(page, (theme) => {
+  const was = document.documentElement.dataset.theme;
+  document.documentElement.dataset.theme = theme;
+  const n = [...document.querySelectorAll("#keys-legend .key-row[data-channel] .key-thumb")].map((t) => (getComputedStyle(t, "::before").boxShadow.match(/rgba?\([^)]*\)|color\([^)]*\)/g) || []).filter((c) => !/[,/] 0\)$/.test(c)).length);
+  if (was) document.documentElement.dataset.theme = was; else delete document.documentElement.dataset.theme;
+  return n.join();
+}, theme);
 const said = async () => (await caps()).map((c) => `${c.key} ${c.name}${c.on ? "*" : ""}`).join(", ");
 // what the picture shows in its middle, and which rows of the Image box are ticked
 const shown = () => look(page, () => {
@@ -37,6 +45,7 @@ const at = await caps();
 check(await said() === "1 CD31*, 2 DAPI*, 3 Iba1", "each channel has a keycap on its number, on while it shows", at);
 check(at.map((c) => c.ring).join(" ") === "rgb(255, 0, 0) rgb(0, 0, 255) rgb(0, 255, 0)" && at[0].fill === at[0].ring && at[1].fill === at[1].ring && at[2].fill === "rgba(0, 0, 0, 0)",
   "each cap has a circle of its channel's colour, full while the channel shows and empty while it is hidden", at);
+check(await lines("light") === "1,1,2" && await lines("dark") === "0,0,0", "on the light page a thin line bounds each circle, and the inside of an empty one, so a white channel is seen", { light: await lines("light"), dark: await lines("dark") });
 check(at[0].edge === at[1].edge && at[1].edge !== at[2].edge && at[0].letter === at[1].letter && at[1].letter !== at[2].letter && new Set(at.map((c) => c.rest)).size === 1, "its lit edge and letter alone say a key is on: the label and the top are the same off", at);
 check(at[0].help === "CD31: hold 1 to show or hide it while held; click to keep it", "its tooltip says what it does", at[0]);
 check(same(await shown(), [true, true, false]), "the image opens as the study shows it", await shown());

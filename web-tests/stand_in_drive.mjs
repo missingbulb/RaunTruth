@@ -168,8 +168,8 @@ export async function standIn({ answers, studies, rootDir, uploaded = () => {}, 
     if (directory) device.keepsStudyDirectory(directory === true ? {} : directory);
     const who = (email && email !== EMAIL) || name !== tester.name ? { email: email || EMAIL, name, picture, scopes: SCOPES } : tester;
     if (signedIn && !("rauntruth-google-sign-in" in seed)) device.signedInAs(who, { scopes, learned, ...(until ? { tokenLeft: until - Date.now() } : tokenLeft !== undefined ? { tokenLeft } : {}) });
-    // the welcome popup answered before, and remembered (req/shell/account/welcome), unless a first visit
-    device.welcomed(welcome || "rauntruth-welcome" in seed ? null : signedIn ? "google" : "anonymous");
+    // the welcome popup answered before in this tab (req/shell/account/welcome), unless a first visit
+    device.welcomed(welcome ? null : "anonymous");
     if (arranging) arranging(device);
     const ctx = await device.context();
     if (study) studiesOf(ctx).edit(id, (m) => ({ ...m, ...study }));

@@ -1,5 +1,5 @@
 {
- "about": "A computer two people of the lab share: the colleague who used it before signed in with their own account and left the page dark, animations off. Nobody is signed in now, Google granting a sign-in when asked, and the person's own Drive holds no settings yet.",
+ "about": "A computer two people of the lab share: the colleague who used it before signed in with their own account and left the page dark, animations off, and the status bar's resources always on show. Nobody is signed in now, Google granting a sign-in when asked, and the person's own Drive holds no settings yet.",
  "goals": {
   "person": "a lab member at the bench computer everyone shares, with a Google account the lab uses",
   "goals": [
@@ -98,6 +98,6 @@
   ]
  },
  "seed": {
-  "rauntruth-settings-files": "{\"layers\":{\"here\":{\"who\":null,\"values\":{},\"at\":{},\"here\":true},\"google:colleague@acme.example\":{\"who\":{\"kind\":\"google\",\"id\":null,\"email\":\"colleague@acme.example\"},\"values\":{\"rauntruth-theme\":\"dark\",\"rauntruth-motion\":\"false\"},\"at\":{\"rauntruth-theme\":1790000000000,\"rauntruth-motion\":1790000000000},\"person\":1790000000000,\"here\":true}},\"links\":{}}"
+  "rauntruth-settings-files": "{\"layers\":{\"here\":{\"who\":null,\"values\":{},\"at\":{},\"here\":true},\"google:colleague@acme.example\":{\"who\":{\"kind\":\"google\",\"id\":null,\"email\":\"colleague@acme.example\"},\"values\":{\"rauntruth-theme\":\"dark\",\"rauntruth-motion\":\"false\",\"rauntruth-resources\":\"\\\"open\\\"\"},\"at\":{\"rauntruth-theme\":1790000000000,\"rauntruth-motion\":1790000000000,\"rauntruth-resources\":1790000000000},\"person\":1790000000000,\"here\":true}},\"links\":{}}"
  }
 }

@@ -35,6 +35,16 @@ export function header({ $, signIn }) {
   };
   // a dropdown closes when the user clicks anywhere else
   document.addEventListener("click", (e) => { document.querySelectorAll("details.menu[open]").forEach((m) => { if (!m.contains(/** @type {Node} */ (e.target))) /** @type {HTMLDetailsElement} */ (m).open = false; }); });
+  // the avatar's menu lies over the avatar, hiding where the keyboard is: opened by a key, its first line has it, and the arrows go round its lines
+  const menu = /** @type {HTMLDetailsElement} */ ($("#user-menu")), button = /** @type {HTMLElement} */ (menu.querySelector("summary"));
+  const lines = () => [.../** @type {NodeListOf<HTMLElement>} */ (menu.querySelectorAll(".pop :is(.item, a)"))].filter((l) => l.checkVisibility() && !l.matches(":disabled"));
+  menu.addEventListener("toggle", () => { if (menu.open && button.matches(":focus-visible")) lines()[0]?.focus(); });
+  menu.addEventListener("keydown", (e) => {
+    if (!menu.open || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+    e.preventDefault();
+    const all = lines(), at = all.indexOf(/** @type {HTMLElement} */ (document.activeElement)), down = e.key === "ArrowDown";
+    all[at < 0 ? (down ? 0 : all.length - 1) : (at + (down ? 1 : all.length - 1)) % all.length]?.focus();
+  });
 }
 
 // its tips in the empty viewer (req/shell/image/tips)

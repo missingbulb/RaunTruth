@@ -70,6 +70,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/account/settings` The avatar's menu opens Settings: every setting that follows the user, to change and save.
   <details>
 
+  Changed by the owner on 2027-01-01. The accounts are under "Other accounts on this computer", since some are another
+  person's. Clear all leaves the settings of other people who signed in here, each of which goes by its own tick, on
+  Save; with only those kept it is not offered. Test: `web-tests/test_settings_question.py`.
+
   Since 2026-12-30 a row that unfolds carries an arrow and unfolds where it stands, nothing sliding under the pointer;
   one remembering nothing has no arrow and does not open. Test: `web-tests/test_account_page.py`.
 
@@ -83,7 +87,7 @@ nobody has decided: what the page does there is not a requirement yet.
   in the dialog's place); Privacy (two folds: Remembered from your work, the last Google Drive link and the recent
   images, Clear clearing every tick; and Kept on this device only, as before, its Clear all forgetting at once); and
   Tips you missed (one fold, Popups and tips you dismissed: each tip by its words, the low-memory popup, the popup after
-  updates, the answer to the opening question, the answer to installing the site as an app, and the version whose news
+  updates, the answer to installing the site as an app, and the version whose news
   was last shown, Show all again clearing every tick). A fold is folded shut, a line with its name, how many it holds
   and one action, opening onto a tick for each, cleared to forget it on Save; one with nothing in it says None and
   offers no action. No setting is a text box. Show thumbnails is gone: the Google Drive dialog always shows them, and
@@ -130,6 +134,9 @@ nobody has decided: what the page does there is not a requirement yet.
   </details>
 - `req/shell/account/settings-carried` One person's settings follow them between their accounts, of any company.
   <details>
+
+  Changed by the owner on 2027-01-01. The question is "Are any of these accounts yours too?", as one chosen is joined,
+  not copied. Test: `web-tests/test_settings_question.py`.
 
   Set by the owner on 2026-12-31. With no server, the computer is where a person's accounts meet. Signing in with an
   account this computer has never seen, where somebody else's settings are kept, asks whether any of them are this
@@ -233,36 +240,45 @@ nobody has decided: what the page does there is not a requirement yet.
   `web-tests/test_dropbox_study_saga.py`.
   </details>
 
-- `req/shell/account/welcome` Opening the page asks, once, whether to sign in with Google or go on anonymously, and remembers the answer if asked to.
+- `req/shell/account/signed-in` A bubble under the avatar says who has just signed in.
+  <details>
+
+  Set by the owner on 2027-01-01. After a first sign-in or a switch of account, with any company,
+  from any dialog, "Signed in as
+  ada@lab.org" shows under the avatar, for four seconds or until a press anywhere. A dialog lying over it stops its
+  time, which starts again once the dialog closes. Where the sign-in brings the study in by
+  reloading the page, it shows
+  again on the page reloaded. A sign-in renewed or signed back in says nothing here. Test:
+  `web-tests/test_welcome_page.py`, `web-tests/test_dropbox_study_saga.py`, `web-tests/test_onedrive_study_saga.py`.
+  </details>
+
+- `req/shell/account/welcome` Opening the page asks, once a tab, whether to sign in or go on anonymously.
   <details>
 
   Set by the owner on 2026-11-02. Where the site has a Google client (`req/shell/account/sign-in`), opening the page
-  fades it behind a popup offering **Sign in with Google** or **Continue anonymously**, with
-  **Remember this choice** below them, unticked. Ticked, the answer stands: signed in, the next
-  visits open signed in with no popup, and anonymously, with no popup either, but a tip beside the
-  avatar suggesting signing in to keep the settings on every device and reach the user's data files
-  as themselves, until closed by its × (`req/shell/account/settings` lists it with the tips);
-  a press anywhere else puts it, like every tip bubble, away for that visit only. Unticked, the popup comes back on the
-  next visit, signed in or not; there Continue anonymously signs out as the menu's Sign out does,
-  and Sign in with Google goes on as the user signed in. A remembered answer the sign-in on this
-  device contradicts (anonymous, yet signed in from another tab) is asked again. Signing in from the
-  menu counts as a remembered choice; signing out there forgets it, and every open tab follows a
-  sign-in or sign-out made in another. Closing the popup (Escape) changes nothing for this visit.
-  Set by the owner on 2026-11-02 after a review: Sign in with Google keeps the popup up until Google
-  answers; a Google window cancelled or blocked leaves it up, saying which sign-in did not finish, to try
+  fades it behind a popup offering a button for every company a person may sign in with, or **Continue anonymously**.
+  Someone signed in is never asked (the owner, 2026-12-31): they stay signed in until they sign out.
+
+  Changed by the owner on 2027-01-01: "We shouldn't have remembered this option for continue anonymously." Going on
+  anonymously holds in its tab alone, over reloads and moves between studies; a new tab or a later
+  visit asks again. There
+  is no Remember this choice, and no tip beside the avatar in its place; a choice remembered before is forgotten.
+  Signing out, by the menu's Sign out or Log Out on the "Sign-in expired" overlay, is going on
+  anonymously in that tab, so the
+  popup does not follow it. Every open tab follows a sign-in or sign-out made in another. Escape
+  leaves the popup open.
+
+  Set by the owner on 2026-11-02 after a review: a sign-in button keeps the popup up until its company
+  answers; a window cancelled or blocked leaves it up, saying which sign-in did not finish, to try
   again or continue anonymously. Google's script loads as the button is pressed, never on hover or
   focus. The popup deletes nothing and stops nothing the page is doing. Offline (`req/shell/offline/default`), a user
-  signed in is not asked: the page opens signed in and the settings waiting for Google Drive keep
-  waiting, to be asked on the next visit online. Anyone else offline still gets the popup: Sign in
-  with Google is held, as everywhere offline, and a line says signing in can wait until the network
-  is back, from the avatar's menu; Continue anonymously works. The sign-in tip, like every tip,
-  follows what it points at when the window resizes. Test: `web-tests/test_welcome_page.py`.
+  signed in is not asked: the page opens signed in and the settings waiting for their storage keep
+  waiting, to be asked on the next visit online. Anyone else offline still gets the popup: signing in
+  is held, as everywhere offline, and a line says it can wait until the network
+  is back, from the avatar's menu; Continue anonymously works. Test: `web-tests/test_welcome_page.py`,
+  `web-tests/test_sign_in_again_focus_page.py`.
 
-  Set by the owner on 2026-12-31, in place of what is said above of someone signed in: someone still signed in is never
-  asked, whatever was ticked; the page opens. **Remember this choice** keeps going on anonymously alone.
-
-  Since 2026-12-31 the popup, and the dialog the avatar's menu opens, hold a button for every company a person
-  may sign in with. A study that needs a sign-in asks for that one in the popup's place (`req/shell/dropbox/sign-in`).
+  A study that needs a sign-in asks for that one in the popup's place (`req/shell/dropbox/sign-in`).
   </details>
 
 - `req/shell/analysis/area-key` In edit mode, key T, the shell's, shows the whole image while held, and a click
@@ -1103,6 +1119,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/data/roles` A study names its Drive root; Drive's own sharing decides who sees it, who hands in work and who manages it.
   <details>
 
+  Accepted by the owner on 2027-01-01: whoever may hand in work may edit everything in the study's
+  data folders, on every
+  storage system, and it stays.
+
   Changed by the owner on 2026-12-17 (approved by the owner on 2026-12-17). Where the study's setting says so (`areas_by` is
   `taggers`, `req/shell/study/settings`), handing in work includes marking and removing an image's damaged areas and area of
   interest (`req/shell/data/annotations`, `req/shell/data/areas-file`); otherwise those stay with who manages the study. Test:
@@ -1731,13 +1751,16 @@ nobody has decided: what the page does there is not a requirement yet.
   for anyone with its link. Dropbox answers nobody unknown, a public link's reader included, so a study kept there says
   so: opened signed out, it offers Sign in with Dropbox, and signed in with Google, Switch Account to Dropbox,
   naming whose place it takes;
+  its title says what is there (the owner, 2027-01-01): the study by its name,
+  "TestStudy is in Dropbox", or in the Image Viewer "This image" or
+  "This folder" for a link, and "Open from Dropbox" with nothing picked yet, in OneDrive's name for OneDrive's;
   taken, the study comes in at once, and put aside, it is asked for again by the next click that needs it. The window
   opens in the person's click, comes back to `rauntruth.com/connected`, which hands its answer to the page,
   and closes. The
   sign-in lasts about four hours, and the page then asks for a click (`req/shell/account/sign-in-again`). The person's
   settings are one file in their own Dropbox, `Apps/RaunTruth/rauntruth-settings.json`, where they can see it; one they
   break is met as one that says nothing. Test: `web-tests/test_dropbox_study_saga.py`,
-  `web-tests/test_settings_question.py`.
+  `web-tests/test_settings_question.py`, `studies/viewer/web-tests/test_stores_link.py`.
   </details>
 
 - `req/shell/extractions/file` An extraction is one file about one image, by its SHA-256: the model, the runs that made it with the version of each, and the manual actions, who made it and when.
@@ -2506,6 +2529,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/header` A header with the logo, the study switcher, the user's avatar and, last, a dark/light switch (remembered).
   <details>
 
+  Set by the owner on 2027-01-01. The avatar's menu hides the avatar, and so where the keyboard was: opened by a key,
+  its first line has the focus, and the up and down arrows go round its lines. Test: `web-tests/test_account_page.py`.
+
   GitHub's repository switcher, for studies: the study's icon (as in its list, below), its title and a solid caret form one 32 px
   control; it opens, under the caret, a 320 px panel headed "Switch study", a search box (focused,
   filtering by title as the user types) and every study it shows to the user (`req/shell/study/visibility`),
@@ -2608,6 +2634,9 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/image/channel-keys` The number keys 1 to 9 each show or hide one channel of the image, in the Image
   box's order.
   <details>
+
+  Set by the owner on 2027-01-01. On the light page a thin grey line bounds every channel's circle, and the inside of
+  an empty one, so that a white channel's is seen. Test: `web-tests/test_channel_keys_page.py`.
 
   Set by the owner on 2026-12-30: "The numbers should each be a show/hide for each image channel." Each channel
   the Image box lists has a key in the keys legend (`req/shell/image/keys`), on a row of its own over the views', the
@@ -3394,6 +3423,10 @@ nobody has decided: what the page does there is not a requirement yet.
 - `req/shell/load/selector` In a study opening from Google Drive, the Image box's top line picks the image: a selector of the images opened lately, newest first, each saying how long ago; and the store's button, with a drop-down where the study opens from more than one place.
   <details>
 
+  Changed by the owner on 2027-01-01. The image open always has a row: taken off the list, or opened by an account since
+  signed out, it stays there, with no age and no ×, until it is unloaded or another opens. Chosen, it closes the
+  list. Test: `web-tests/test_image_line_page.py`.
+
   Changed by the owner on 2026-12-30. An image's Drive folder is the owner's arrangement and is never named to a
   person here: an image from Drive shows its name and, under it, the tags the study's owner gave it, where this
   device's copy of the study's index holds them; a file on this computer still says "This computer". Two images of one
@@ -3592,8 +3625,10 @@ nobody has decided: what the page does there is not a requirement yet.
   from an older file.
 
   A shared folder is first looked at without being added to what the person has opened; its link is taken up for good
-  only when something in it is not reached otherwise. Test: `web-tests/test_store_contract.py`,
-  `web-tests/test_onedrive_store.py`, `web-tests/test_store_traffic.py`.
+  only when something in it is not reached otherwise. Accepted by the owner on 2027-01-01: a
+  study's link is then taken up
+  for good, and it stays; how studies' links work belongs to the coming work on how studies are found. Test:
+  `web-tests/test_store_contract.py`, `web-tests/test_onedrive_store.py`, `web-tests/test_store_traffic.py`.
   </details>
 
 - `req/shell/onedrive/approval` A person whose organization must approve the site is given a page to send its administrator.
@@ -3638,6 +3673,10 @@ nobody has decided: what the page does there is not a requirement yet.
   asks for a click. The
   settings are one file in the person's own OneDrive, `Apps/RaunTruth/rauntruth-settings.json`. Test:
   `web-tests/test_onedrive_study_saga.py`, `web-tests/test_settings_question.py`.
+
+  Accepted by the owner on 2027-01-01: signing in asks Microsoft to read and write the person's
+  files (`Files.ReadWrite`),
+  and the sign-in is kept in this browser for as long as it is, and both stay.
   </details>
 
 - `req/shell/page-state` The shell's controls are drawn from one page state, and change only it.

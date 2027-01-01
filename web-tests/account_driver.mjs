@@ -119,6 +119,18 @@ try {
   check(head.bar[0] < head.theme[0], "the avatar comes before the dark/light switch, which is last", head);
   check(head.row && head.menu.join() === head.bar.join() && head.inside, "the menu's top row holds the avatar beside the name, at the header avatar's place and size", head);
   await shot(a.page, "account_signed_out");
+  // opened by the keyboard, its first line has it, and the arrows go round its lines; opened by the mouse, no line is lit
+  const line = () => a.page.evaluate(() => document.activeElement.id || document.activeElement.textContent);
+  check(await line() !== "sign-in", "opened by the mouse, the menu leaves the keyboard on the avatar", await line());
+  await a.page.keyboard.press("Escape");
+  await a.page.keyboard.press("Enter");
+  check(await a.page.evaluate(() => document.querySelector("#user-menu").open && document.activeElement.matches("#sign-in:focus-visible")), "opened by the keyboard, its first line has the focus, ringed", await line());
+  await a.page.keyboard.press("ArrowDown");
+  const second = await line();
+  await a.page.keyboard.press("ArrowUp"); await a.page.keyboard.press("ArrowUp");
+  const last = await line();
+  await a.page.keyboard.press("ArrowDown");
+  check(second === "open-settings" && last === "License" && await line() === "sign-in", "the arrows move between its lines, hidden ones passed over, and go round", { second, last, first: await line() });
   check(!(await askedGoogle(a.page)), "and loads nothing from Google");
   await a.page.click("#sign-in");
   await a.page.waitForFunction(() => window.tokenClient);
@@ -187,7 +199,7 @@ try {
   check(listed.title === "Settings" && /Google Drive/.test(listed.where), "Settings opens from the avatar's menu and says they are kept in the user's Google Drive", listed);
   check(listed.theme === "" && listed.tip === true && !listed.thumbs && !listed.memory && listed.motion === true && listed.link === true && listed.seen,
     "it lists every setting that follows the user, as this device holds it, a popup never dismissed and Show thumbnails not among them", listed);
-  check(JSON.stringify(listed.groups) === JSON.stringify([["Your other accounts", "whose-settings"], ["Looks", "rauntruth-theme,rauntruth-resources,rauntruth-tips-off"],
+  check(JSON.stringify(listed.groups) === JSON.stringify([["Other accounts on this computer", "whose-settings"], ["Looks", "rauntruth-theme,rauntruth-resources,rauntruth-tips-off"],
     ["Keys on the image", "rauntruth-keys-look,rauntruth-keys-size,rauntruth-keys-clear"],
     ["A slow computer", "rauntruth-motion,rauntruth-unload-python"], ["Little disk space", "rauntruth-drive-autosave,storage"],
     ["Privacy", "Remembered from your work,Kept on this device only"], ["Tips you missed", "Popups and tips you dismissed"]]),
@@ -450,9 +462,8 @@ try {
   const loads = google.scriptLoads;
   const c = await device(w.device().keepsStudyDirectory().welcomed(null).keeps({ "rauntruth-drive-thumbs": JSON.stringify("off") }));
   check(await local(c.page, "rauntruth-drive-thumbs") === null, "what a device kept of Show thumbnails is forgotten");
-  // req/shell/account/welcome: a device never welcomed meets no popup and no tip with no Google client
-  check(await c.page.evaluate(() => !document.querySelector("#welcome-dlg")?.open && !document.querySelector('.tip-bubble[data-tip="sign-in"]')),
-    "with no Google client there is no popup and no tip");
+  // req/shell/account/welcome: a device never welcomed meets no popup with no Google client
+  check(await c.page.evaluate(() => !document.querySelector("#welcome-dlg")?.open), "with no Google client there is no popup");
   await c.page.click("#user-menu summary");
   check(google.scriptLoads === loads && !(await askedGoogle(c.page)) && await c.page.isHidden("#sign-in") && await c.page.isVisible("#manage-storage"), "with no Google client, the menu offers no sign-in");
   await c.page.click("#open-settings");

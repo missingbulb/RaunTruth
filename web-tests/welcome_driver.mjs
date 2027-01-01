@@ -1,19 +1,17 @@
 // Drives the page (web/) in headless Chromium against the fakes of Google's sign-in script and account details,
 // and checks req/shell/account/welcome: where the site has a Google client, opening the page fades it behind a popup offering Sign in
-// with Google or Continue anonymously, with Remember this choice unticked; unticked, the popup comes back on the
-// next visit to someone anonymous, and never to someone signed in; ticked, anonymously opens with no popup but a tip
-// beside the avatar, until closed; signing out from the menu
-// brings the popup back; Escape changes nothing; Google's script loads only once the user reaches for its button;
+// with Google or Continue anonymously; going on anonymously, or signing out, holds in its tab, and a new tab or visit asks
+// again, never someone signed in; Escape changes nothing; Google's script loads only once the user reaches for its button;
 // offline, Sign in with Google is held and a line says it can wait for the network. And req/shell/account/consent-guide: signing in with no one signed in here first opens the guide to Google's
 // screens, which asks Google only in its own button's click, asks nothing on Cancel, and closes once Google answers.
+// And req/shell/account/signed-in: a bubble under the avatar says who signed in, for a few seconds or until a press.
 // Optional SHOTS: a directory for screenshots.
-// How it works: two of its cases reach past what a person does. Whether the tip's arrow points at the avatar is read
-// by hit-testing the point below the avatar with a style of its own in the page that lets the arrow be hit; and trying
+// How it works: one of its cases reaches past what a person does. Trying
 // again in the moment the popup says sign-in failed, before the browser has told the page that the guide closed, is a
 // click made in the page by a mutation observer of its own at that very change, a moment no person's click can choose.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/welcome_driver.mjs [SHOTS]
-import { testWorld, expecting, check, orMissed, idle, bounded, look, shot as shotOf, seemsOnline, NETWORK_GONE } from "./world.mjs";
+import { testWorld, expecting, check, orMissed, idle, bounded, look, until, timePasses, shot as shotOf, seemsOnline, NETWORK_GONE } from "./world.mjs";
 import { STEP, LOAD } from "./deadlines.mjs";
 
 const [shots] = process.argv.slice(2);
@@ -30,20 +28,19 @@ const askedGoogle = (page) => look(page, (src) => !!document.querySelector(`scri
 // (each call to the browser bounded, a hang naming the call: missingbulb/RaunTruth#1603)
 async function device({ offline = false, on = w.device().welcomed(null) } = {}) {
   if (offline) on.seemingOffline();
-  // the popup and the tip are decided as the shell's module runs, before the study's title is shown
+  // the popup is decided as the shell's module runs, before the study's title is shown
   const page = await bounded("a device's page opening to its title", () => on.opens(undefined, { until: "title" }), { timeout: LOAD });
   const open = () => on.visits("/web/index.html", { in: page, until: "title" });
   return { page, open, on };
 }
 const popup = (page) => bounded("the popup() evaluate", () => look(page, () => { const d = document.querySelector("#welcome-dlg"); return !!d && d.open && d.matches(":modal"); }), { page });
 const signedIn = (page) => look(page, () => !document.querySelector("#sign-out").hidden);
-const signInTip = (page) => page.evaluate(() => {
-  const t = document.querySelector('.tip-bubble[data-tip="sign-in"]'), a = document.querySelector("#user-menu summary");
+// what the bubble under the avatar says, and whether it lies there; null for none
+const bubble = (page) => look(page, () => {
+  const t = document.querySelector(".tip-bubble[data-tip=signed-in]"), a = document.querySelector("#user-menu summary").getBoundingClientRect();
   if (!t) return null;
-  const r = t.getBoundingClientRect(), ar = a.getBoundingClientRect();
-  const s = document.createElement("style"); s.textContent = ".tip-bubble::before { pointer-events: auto !important; }"; document.head.append(s);
-  const arrow = t.contains(document.elementFromPoint((ar.left + ar.right) / 2, ar.bottom + 5)); s.remove();
-  return { text: t.textContent, inside: r.left >= 0 && r.right <= innerWidth, below: r.top >= ar.bottom && r.top - ar.bottom < 30, under: r.left < ar.right && r.right > ar.left, arrow };
+  const r = t.getBoundingClientRect();
+  return { text: t.textContent, under: r.top >= a.bottom && r.top - a.bottom < 30 && r.left < a.right && r.right > a.left && r.right <= innerWidth };
 });
 // Google's guide (req/shell/account/consent-guide), while it is open: its words, whether each screenshot drew, and
 // how often Google was asked so far
@@ -65,57 +62,34 @@ try {
   check(await look(a.page, () => {
     const d = document.querySelector("#welcome-dlg");
     return /Sign in with Google/.test(d.querySelector("#welcome-google").textContent) && /anonymous/i.test(d.querySelector("#welcome-anonymous").textContent)
-      && !d.querySelector("#welcome-remember").checked && getComputedStyle(d, "::backdrop").backgroundColor !== "rgba(0, 0, 0, 0)";
-  }), "it offers Sign in with Google and Continue anonymously, Remember this choice unticked, over a faded page");
+      && !d.querySelector("input") && getComputedStyle(d, "::backdrop").backgroundColor !== "rgba(0, 0, 0, 0)";
+  }), "it offers Sign in with Google and Continue anonymously, with nothing to tick, over a faded page");
   check(w.googleScriptLoads() === 0, "the popup loads nothing from Google by itself");
   await shot(a.page, "welcome");
 
   // Escape changes nothing
   await a.page.keyboard.press("Escape");
   check(await popup(a.page), "Escape leaves it open");
-  check(await look(a.page, () => localStorage.getItem("rauntruth-welcome") === null && localStorage.getItem("rauntruth-google-sign-in") === null), "and keeps no answer: the next visit is a first visit again");
+  check(await look(a.page, () => sessionStorage.getItem("rauntruth-welcome") === null && localStorage.getItem("rauntruth-google-sign-in") === null), "and keeps no answer: the next visit is a first visit again");
 
-  // anonymously, not remembered
+  // anonymously: the answer holds in this tab alone
   await a.page.click("#welcome-anonymous");
   check(!(await popup(a.page)) && !(await signedIn(a.page)) && w.googleScriptLoads() === 0, "Continue anonymously closes it, signed out, loading nothing from Google");
-  check(!(await signInTip(a.page)), "and shows no tip while the choice is not remembered");
   // req/shell/dialogs/focus-kept: nothing on the page opened it, so the keyboard goes to the page's first control
   // at once, not once the popup's closing motion has ended
   check(await orMissed(a.page.waitForFunction(() => { const f = document.activeElement; return f && f !== document.body && !f.closest("dialog"); }, null, { timeout: STEP })),
     "and the keyboard stays on the page, not its body");
-  await a.open();
-  check(await popup(a.page), "unticked, the popup comes back on the next visit");
+  await a.open(); // visits again on purpose (second-visit-in-test): the answer holding over the tab's pages is the case
+  check(!(await popup(a.page)), "the tab's next page does not ask again");
+  const tab = await a.on.visits("/web/index.html", { until: "title" }); // visits again on purpose (another tab is the subject): the answer is one tab's
+  check(await popup(tab), "and a new tab asks");
 
-  // anonymously, remembered
-  await a.page.check("#welcome-remember");
-  await a.page.click("#welcome-anonymous");
-  await a.open();
-  check(!(await popup(a.page)), "ticked, the next visit opens with no popup");
-  const t = await signInTip(a.page);
-  check(t && /sign in/i.test(t.text) && /settings/i.test(t.text) && /data files/i.test(t.text), "a tip suggests signing in to keep the settings everywhere and reach the data files: " + t?.text);
-  check(t && t.inside && t.below && t.under && t.arrow, "beside the avatar, inside the window, its arrow at the avatar: " + JSON.stringify(t));
-  check(w.googleScriptLoads() === 0, "an anonymous visit loads nothing from Google");
-  await shot(a.page, "welcome_tip");
-  // the tip follows the avatar when the window is resized
-  await a.page.setViewportSize({ width: 700, height: 800 });
-  // the tip moves with the avatar once the page has laid the narrower window out
-  await orMissed(a.page.waitForFunction(() => {
-    const t = document.querySelector('.tip-bubble[data-tip="sign-in"]')?.getBoundingClientRect(), a = document.querySelector("#user-menu summary").getBoundingClientRect();
-    return t && t.right <= innerWidth && t.left < a.right && t.right > a.left;
-  }));
-  const moved = await signInTip(a.page);
-  check(moved && moved.inside && moved.under && moved.arrow, "the tip follows the avatar when the window narrows: " + JSON.stringify(moved));
-  // a press anywhere else puts it away for this visit, and the next visit offers it again
-  await a.page.mouse.click(300, 400);
-  check(!(await signInTip(a.page)), "a press elsewhere on the page puts the tip away");
-  await a.open();
-  check(!!(await signInTip(a.page)), "and the next visit offers it again, as only its × closes it for good");
-  await a.page.click('.tip-bubble[data-tip="sign-in"] .x');
-  await a.open();
-  check(!(await popup(a.page)) && !(await signInTip(a.page)), "the tip, once closed, does not come back");
+  // an anonymous choice remembered by a page of before
+  const old = await device({ on: w.device().welcomed(null).keeps({ "rauntruth-welcome": JSON.stringify({ choice: "anonymous", remember: true }) }) });
+  check(await popup(old.page) && await look(old.page, () => localStorage.getItem("rauntruth-welcome")) === null, "a choice remembered by a page of before is forgotten, and asked");
 
-  // signed in, not remembered
-  const b = await device();
+  // signed in
+  const b = await device({ on: w.device().welcomed(null).dated() });
   await b.page.hover("#welcome-google");
   await b.page.mouse.down();
   check(await orMissed(b.page.waitForFunction(() => window.google)), "pressing Sign in with Google loads Google's script");
@@ -134,16 +108,23 @@ try {
   check(await look(b.page, () => window.tokenClient?.asked?.length === 1), "its Open Google's window asks Google in that click");
   check(await look(b.page, () => !document.querySelector("#sign-out").hidden) && !(await popup(b.page)),
     "Sign in with Google signs the user in and closes the popup");
+  const said = await bubble(b.page);
+  check(said?.text === "Signed in as ada@acme.example" && said.under, "a bubble under the avatar says who signed in", said);
+  await shot(b.page, "signed_in");
+  await timePasses(b.page, 2000);
+  check(!!(await bubble(b.page)), "it stays a few seconds");
+  await timePasses(b.page, 2100);
+  check(!(await bubble(b.page)), "and goes by itself");
   await b.open();
-  check(!(await popup(b.page)) && await signedIn(b.page), "the next visit, still signed in, asks nothing, Remember this choice ticked or not");
-  check(!(await signInTip(b.page)), "and no sign-in tip");
+  check(!(await popup(b.page)) && await signedIn(b.page), "the next visit, still signed in, asks nothing");
+  check(!(await bubble(b.page)), "and says nothing of signing in");
   await b.page.click("#user-menu summary");
   await b.page.click("#sign-out");
   await b.open();
-  check(await popup(b.page), "signing out from the menu brings the popup back");
+  check(!(await popup(b.page)), "signed out from the menu, the tab goes on anonymously and asks nothing");
 
   // Google's window cancelled, or blocked: the popup stays, saying so; trying again signs in
-  const f = b;
+  const f = await device();
   w.googleAnswers("deny");
   await expecting(/no token/, async () => {
     await f.page.click("#welcome-google");
@@ -184,14 +165,14 @@ try {
 
   // signing in from the menu
   await b.page.click("#user-menu summary");
-  await b.page.click("#sign-out");
-  await b.page.waitForFunction(() => document.querySelector("#sign-out").hidden);
-  await b.page.click("#user-menu summary");
   await b.page.click("#sign-in");
   await b.page.click("#sign-in-google");
   check(!!(await guide(b.page)), "the menu's Sign in with Google opens the guide too");
   await b.page.click("#guide-go");
   check(await look(b.page, () => !document.querySelector("#sign-out").hidden), "signed in through the menu's guide");
+  check(!!(await bubble(b.page)), "the bubble says so there too");
+  await b.page.mouse.click(300, 400);
+  check(!(await bubble(b.page)), "and a press anywhere puts it away");
   await b.open();
   check(!(await popup(b.page)) && await signedIn(b.page), "signing in from the menu, the next visit asks nothing");
 
@@ -229,13 +210,13 @@ try {
   });
 
   // signed in, opened offline: no popup, still signed in, the changes waiting for Drive kept
-  const e = await device({ offline: true, on: w.device().signedInAs(ada, { tokenLeft: -1, unsaved: ["rauntruth-theme"] }).welcomed("google", { remembered: false }) });
+  const e = await device({ offline: true, on: w.device().signedInAs(ada, { tokenLeft: -1, unsaved: ["rauntruth-theme"] }).welcomed(null) });
   check(!(await popup(e.page)) && await signedIn(e.page), "signed in and offline, the page opens with no popup, still signed in");
   check(await look(e.page, () => JSON.parse(localStorage.getItem("rauntruth-google-sign-in"))?.changed?.includes("rauntruth-theme")), "and the settings waiting for Google Drive stay waiting");
 
-  // a remembered anonymous choice beside a signed-in record (another tab signed in): signed in stands
+  // going on anonymously in this tab, and signed in from another: signed in stands
   const h = await device({ on: w.device().signedInAs(ada, { unsaved: [] }).welcomed("anonymous") });
-  check(!(await popup(h.page)) && await signedIn(h.page), "someone signed in is asked nothing, whatever was remembered before");
+  check(!(await popup(h.page)) && await signedIn(h.page), "someone signed in is asked nothing, whatever was answered before");
 } finally {
   await w.end();
 }
