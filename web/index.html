@@ -274,6 +274,12 @@
     <span class="grow"></span><button id="gt-close" type="button">Cancel</button><button id="gt-send" class="primary" type="button" data-needs-network>Update</button>
   </div>
 </dialog>
+<!-- a study taken off the person's list, asked first (req/shell/study/own-list) -->
+<dialog id="unlist-dlg" aria-labelledby="unlist-dlg-title" aria-describedby="unlist-dlg-says" data-starts="#unlist-dlg-go" data-cancel="#unlist-dlg-cancel">
+  <h2 id="unlist-dlg-title"></h2>
+  <p id="unlist-dlg-says">Nothing in its folder changes, and opening its address puts it back.</p>
+  <div class="dlg-row end"><span class="grow"></span><button id="unlist-dlg-go" type="button" class="primary">Remove</button><button id="unlist-dlg-cancel" type="button">Cancel</button></div>
+</dialog>
 <dialog id="request-dlg" aria-labelledby="request-title" data-starts="#request-name" data-cancel="button[value=close]">
   <form method="dialog">
     <h2 id="request-title">Add my Study</h2>

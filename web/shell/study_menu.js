@@ -8,7 +8,7 @@
 import { members, readers, offers, released } from "./members.js";
 import { kept, keep, usable, overlaid, lacking, differs, valuesOf, listing, refreshed } from "./study_directory.js";
 import { isListed, keyOf, rootOf, studyAt } from "./study_key.js";
-import { listed, onShow } from "./study_list.js";
+import { listed, onShow, removed } from "./study_list.js";
 import { STUDIES } from "../base/follows.js";
 import { work } from "../base/pending.js";
 import { answersAnyone } from "../storage/store_facts.js";
@@ -55,24 +55,28 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
   // The person's own list (req/shell/study/own-list), as the page's key holds it now: the account's, or this computer's with nobody
   // signed in.
   const keptList = () => { try { return localStorage.getItem(STUDIES); } catch { return null; } };
-  // the study on show and when it was opened, which adds it to the list over any removal from before then
-  let /** @type {{ id: string, at: number } | null} */ shown = null;
-  function enlist() {
-    if (!shown || current()?.id !== shown.id) return;
-    const was = keptList(), is = onShow(was, shown.id, shown.at, Date.now());
-    if (is === was) return;
+  /** @param {string} is */
+  function keepList(is) {
+    if (is === keptList()) return;
     try { localStorage.setItem(STUDIES, is); } catch { return; /* private mode: no list */ }
     signIn.recorded(STUDIES);
   }
+  // the study on show and when it was opened, which adds it to the list over any removal from before then, unless the person has
+  // taken it off here since (off)
+  let /** @type {{ id: string, at: number, off?: true } | null} */ shown = null;
+  function enlist() {
+    if (shown && !shown.off && current()?.id === shown.id) keepList(onShow(keptList(), shown.id, shown.at, Date.now()));
+  }
   // its studies, as the site ships them, and one of any other root as the copy of its settings file says it is: its name until that
-  // says one is that of the study whose code it runs; one the site no longer ships is not among them
+  // says one is that of the study whose code it runs, or else its storage system's, its key being a link that may open
+  // it; one the site no longer ships is not among them
   /** @returns {ListedStudy[]} */
   function entries() {
     const copy = usable(kept(), known);
     return listed(keptList()).flatMap((key) => {
       const ships = shipped.find((s) => s.id === (isListed(key) ? key : copy[key]?.code)), root = linkOf(key);
       if (isListed(key)) return ships?.root ? [ships] : [];
-      return root ? [{ id: key, title: ships?.title ?? key, stage: null, icon: ships?.icon, root, code: copy[key]?.code }] : [];
+      return root ? [{ id: key, title: ships?.title ?? systems.ofLink(root)?.system.label ?? "", stage: null, icon: ships?.icon, root, code: copy[key]?.code }] : [];
     });
   }
 
@@ -115,7 +119,7 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
       return;
     }
     const asks = entries();
-    for (const id of [addressed(), opening]) if (id && !asks.some((s) => s.id === id)) asks.push({ id, title: id, stage: null, root: linkOf(id) });
+    for (const id of [addressed(), opening]) if (id && !asks.some((s) => s.id === id)) asks.push({ id, title: "", stage: null, root: linkOf(id) });
     const signed = systems.byStore(asks).filter(({ store }) => as(store).signedIn());
     const ready = signed.filter(({ store }) => as(store).token()), unready = signed.filter((h) => !ready.includes(h)), last = lastSaid();
     for (const { store } of unready) void as(store).signedBackIn("the study list");
@@ -272,9 +276,8 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
     $("#study-stale").hidden = !stale.length;
     $("#study-stale").textContent = `The list is as ${stale.map((store) => store.short).join(" and ")} last said.`;
     const list = $("#study-list"), offered = [...shipped.filter((s) => !s.root), ...drawn].filter((s) => offers(s, { signedIn: known(s.id), said, manages })).map(rowOf);
-    offered.forEach((a, k) => { if (list.children[k] !== a) list.insertBefore(a, list.children[k] ?? null); });
-    while (list.children.length > offered.length) /** @type {Element} */ (list.lastElementChild).remove();
-    for (const id of rowsOf.keys()) if (!offered.some((a) => a.dataset.id === id)) rowsOf.delete(id);
+    for (const [id, { el }] of rowsOf) if (!offered.includes(el)) { el.remove(); rowsOf.delete(id); }
+    offered.forEach((el, k) => { if (list.children[k] !== el) list.insertBefore(el, list.children[k] ?? null); });
     markCurrent();
     // drawn while the menu is open, the rows are those its search finds, the offline marks theirs again
     if (/** @type {HTMLDetailsElement} */ ($("#study-menu")).open) { filterStudies(); markOfflineRows(); }
@@ -283,7 +286,8 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
   // the study on show open from now: on the person's list with it, where it has a root, and so in the switcher
   function opened() {
     const on = current();
-    shown = on?.root ? { id: on.id, at: Date.now() } : null;
+    // one come in again on other code was opened when it first came in
+    if (!on?.root) shown = null; else if (shown?.id !== on.id) shown = { id: on.id, at: Date.now() };
     enlist();
     drawStudies();
   }
@@ -293,9 +297,28 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
     if (signIn.signedIn()) enlist();
     work.during(readMembers().then(drawStudies), "the study list drawn").catch((e) => console.warn("the study list was not drawn:", e));
   }
+  // A study taken off the list, once the person has said so (req/shell/study/own-list). One on show stays on show, without its row.
+  const ask = /** @type {HTMLDialogElement} */ ($("#unlist-dlg"));
+  let /** @type {string | null} */ leaving = null;
+  /** @param {string} id @param {string} title */
+  function askToRemove(id, title) {
+    leaving = id;
+    $("#unlist-dlg-title").textContent = `Remove ${title} from your list?`;
+    ask.showModal();
+  }
+  // a press in the prompt is none outside the menu, which would close it
+  ask.addEventListener("click", (e) => e.stopPropagation());
+  $("#unlist-dlg-cancel").onclick = () => ask.close();
+  $("#unlist-dlg-go").onclick = () => {
+    ask.close();
+    if (!leaving) return;
+    if (shown?.id === leaving) shown.off = true;
+    keepList(removed(keptList(), leaving, Date.now()));
+    drawStudies();
+  };
   // each listed study's row, kept while the study stays listed and changed only where it differs (req/shell/rendering/no-rebuild):
   // its icon loads again only when the study's icon is another
-  /** @type {Map<string, { a: HTMLAnchorElement, icon: string }>} */
+  /** @type {Map<string, { el: HTMLElement, a: HTMLAnchorElement, icon: string }>} */
   const rowsOf = new Map();
   // the study of the site's whose folder holds its icon
   const codeOf = (/** @type {ListedStudy} */ { id, code }) => (isListed(id) ? id : code ?? id);
@@ -314,8 +337,16 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
         if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault(); goTo(s.id);
       };
-      a.onmouseenter = () => mark(a);
-      row = { a, icon };
+      const el = document.createElement("div");
+      el.append(a);
+      el.onmouseenter = () => mark(a);
+      if (s.root) {
+        const x = Object.assign(document.createElement("button"), { type: "button", textContent: "×", ariaLabel: "Remove from my list" });
+        x.dataset.help = "Remove from my list"; x.dataset.log = "unlist-study";
+        x.onclick = () => askToRemove(s.id, /** @type {string} */ (/** @type {Element} */ (a.querySelector(".name")).textContent));
+        el.append(x);
+      }
+      row = { el, a, icon };
       rowsOf.set(s.id, row);
     } else if (row.icon !== icon) {
       // the generic glyph stays where it is, and shows until the new icon has loaded
@@ -325,11 +356,11 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
       if (img) generic.after(img);
       row.icon = icon;
     }
-    const { a } = row, href = addressOf(s.id), name = /** @type {Element} */ (a.querySelector(".name"));
+    const { el, a } = row, href = addressOf(s.id), name = /** @type {Element} */ (a.querySelector(".name"));
     if (a.getAttribute("href") !== href) a.href = href;
     if (name.textContent !== s.title) name.textContent = s.title;
     stageTag(/** @type {HTMLElement} */ (a.querySelector(".stage-tag")), s.stage);
-    return a;
+    return el;
   }
   // a new copy of the page's own icon n
   /** @param {string} n */
@@ -365,17 +396,18 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
     iconShown.set(holder, key);
     redraw(holder, ...studyIcon(id, icon));
   }
-  const rows = () => [.../** @type {HTMLCollectionOf<HTMLAnchorElement>} */ ($("#study-list").children)].filter((a) => !a.hidden);
+  const links = () => [...$("#study-list").querySelectorAll("a")];
+  const rows = () => links().filter((a) => !a.hidden);
   /** @param {Element | null | undefined} a */
-  function mark(a) { for (const r of $("#study-list").children) r.classList.toggle("active", r === a); }
+  function mark(a) { for (const r of links()) r.classList.toggle("active", r === a); }
   function markCurrent() {
-    for (const a of /** @type {HTMLCollectionOf<HTMLAnchorElement>} */ ($("#study-list").children)) {
+    for (const a of links()) {
       if (a.dataset.id === current()?.id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     }
   }
   function filterStudies() {
     const q = /** @type {HTMLInputElement} */ ($("#study-search")).value.trim().toLowerCase();
-    for (const a of /** @type {HTMLCollectionOf<HTMLAnchorElement>} */ ($("#study-list").children)) a.hidden = !!q && !/** @type {Element} */ (a.querySelector(".name")).textContent.toLowerCase().includes(q);
+    for (const a of links()) a.hidden = !!q && !/** @type {Element} */ (a.querySelector(".name")).textContent.toLowerCase().includes(q);
     // on the page that manages studies, a visitor signed out is offered none until they sign in
     const none = manages && !q && !signIn.signedIn() ? "Sign in to see your studies" : "No study matches.";
     if ($("#study-none").textContent !== none) $("#study-none").textContent = none;
@@ -384,7 +416,7 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
   }
   function markOfflineRows() {
     if (offlineCopy) work.during(Promise.all([offlineCopy().available(), offlineCopy().studyFiles()]), "the studies available offline found").then(([ids, files]) => {
-      for (const a of /** @type {HTMLCollectionOf<HTMLAnchorElement>} */ ($("#study-list").children)) /** @type {NonNullable<typeof markOffline>} */ (markOffline)(a, /** @type {NonNullable<typeof markOf>} */ (markOf)(files.find((s) => s.id === a.dataset.id)), ids.has(/** @type {string} */ (a.dataset.id)));
+      for (const a of links()) /** @type {NonNullable<typeof markOffline>} */ (markOffline)(a, /** @type {NonNullable<typeof markOf>} */ (markOf)(files.find((s) => s.id === a.dataset.id)), ids.has(/** @type {string} */ (a.dataset.id)));
     }, () => {});
   }
   $("#study-menu").addEventListener("toggle", () => {

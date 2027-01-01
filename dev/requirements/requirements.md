@@ -2515,7 +2515,8 @@ nobody has decided: what the page does there is not a requirement yet.
   filtering by title as the user types) and the studies of the person's own list (`req/shell/study/own-list`),
   by title, each with its own icon (the tab's icon its `study.json` names; the generic study icon
   when it names none, or the icon does not load), a rule under its name, then its offline mark (`req/shell/offline/mark`) and
-  its stage (`req/shell/study/stage`), 8 px from the row's right edge. No tick marks the one on show: the
+  its stage (`req/shell/study/stage`), and last, in a column of its own 8 px from the row's right edge, the × that takes
+  it off the list (decided by the owner on 2027-01-01); the Image Viewer, on no list, has none. No tick marks the one on show: the
   header already names it, and only assistive tech is told which it is. Arrow
   keys move through the list, Enter opens the one marked, Escape closes it. Each entry is a link to
   the study's address (`req/shell/study/folder-and-address`), so a middle click opens it in a new tab. The header's spacing follows
@@ -4651,6 +4652,7 @@ nobody has decided: what the page does there is not a requirement yet.
   the
   address of any other is `rauntruth.com/app/?study=<system>:<root id>`, the system `drive`, `dropbox` or `onedrive`.
   A Dropbox or OneDrive root's id is its sharing link, which can hold that link's own key.
+  So no list shows a key: a study of no name known goes by its storage system's.
 
   **Tentative**, the design's own: a study's key is the id the site ships it by, or, for any other root,
   `<system>:<root id>`. What the page keeps for a study is kept under its key, so the studies the site ships keep what
@@ -4659,10 +4661,11 @@ nobody has decided: what the page does there is not a requirement yet.
   `rauntruth.com/app/setup?study=` with the same key. An address reads the same with its `:` and `/` escaped or not; a
   folder's link pasted in the key's place is taken too, and the address rewritten to the key.
 
-  **Tentative**, the owner not yet asked: an address refused to someone signed out is kept for the tab and tried again
-  once they sign in.
+  Decided by the owner on 2027-01-01: an address refused to someone signed out is kept for the tab and opened, its
+  image with it, once they sign in. It is tried once: an account that cannot open it is refused as any is, and going on
+  to another study or image drops it.
 
-  Not built yet: keeping a refused address for the sign-in. Tests:
+  Tests: `web-tests/test_refused_address_page.py`, an address kept for the sign-in;
   `web-tests/test_study_key_js.py`, the key and the address alone; `web-tests/test_study_at_root_page.py`, both pages
   opening a study by it.
   </details>
@@ -4840,6 +4843,8 @@ nobody has decided: what the page does there is not a requirement yet.
     study is first opened, set up or removed.
   - The studies the site ships are listed only once opened, like any other study, whatever their stage: a new visitor
     sees none of them, and a person who used one before finds it again by opening its address, which works as it did.
+  - The × beside a study's name in the switcher, "Remove from my list", removes it, asking first: "Remove {name} from
+    your list? Nothing in its folder changes, and opening its address puts it back."
 
   **Tentative**, the design's own: a study refused is not added, and one open as someone signs in joins their list.
   Accounts joined as one person's (`req/shell/account/settings-carried`) read one list. A
@@ -4847,23 +4852,22 @@ nobody has decided: what the page does there is not a requirement yet.
   storage system the person is not signed in with is offered, and asked about only as it is opened. Two devices
   changing the list at once lose nothing: both their additions stay, and of an addition and a removal of one study the
   later holds, the removal where the two are of one moment. Opening a study counts as such an addition: a removal made
-  elsewhere before it is undone, and one made after it takes the study's row away, the study staying on show until the
-  person leaves it. The Storage tab has a section for each study of the list and for each other one this device keeps
+  elsewhere before it is undone, and one made after it, there or on this page, takes the study's row away, the study
+  staying on show until the person leaves it. The Storage tab has a section for each study of the list and for each other one this device keeps
   anything of beyond the site's own copy.
 
   **Tentative**, each a question the owner has not been asked yet:
   - The Image Viewer, which has no root and is on no list, is always the switcher's first row.
-  - A person removes a study from their list in the switcher, and opening its address puts it back. A removal is
+  - A removal is
     remembered for 180 days, and longer while another copy at hand still lists the study, so that a device still
     holding it does not bring it back; a device away for longer does.
   - The page never searches a person's storage for studies.
 
-  **Undecided**: every word the list adds to the page; whether Settings shows the list among what is remembered, with
-  its Clear; and whether the page says whose study one the site does not ship is.
+  **Undecided**: every other word the list adds to the page; whether Settings shows the list among what is
+  remembered, with its Clear; and whether the page says whose study one the site does not ship is.
 
-  Not built yet: the list on the page and in the account, and so what the other
-  requirements say of it. Test: `web-tests/test_study_list_js.py`, the list's record
-  and how two are joined.
+  Test: `web-tests/test_study_list_js.py`, the list's record and how two are joined;
+  `web-tests/test_study_removal_page.py`, a study removed.
   </details>
 
 - `req/shell/study/parts` A study's page is split by the parts of the shell's page it adds, each mounted by the shell into its own slot.
@@ -5214,7 +5218,8 @@ nobody has decided: what the page does there is not a requirement yet.
   run on a study of their own, `web-tests/studies/teststudy/`, which the tests' server serves beside the real ones and
   the site never publishes (set by the owner on 2026-12-02). A study's address opened by someone who may not see it, signed in with an account
   Drive does not let read its root, says that account cannot open it, naming the account, and offers Sign out; signed
-  out, it says the study is "not open right now". Either way the study's own code is not fetched, and the Image Viewer
+  out, it says the study is "not open right now", and opens it once they sign in (`req/shell/study/key-and-address`).
+  Either way the study's own code is not fetched, and the Image Viewer
   opens instead. Where Drive cannot be asked (offline, the token run out with nothing learned), the study opens.
   Test: `web-tests/test_study_members_page.py`, `web-tests/test_study_contract.py`.
   </details>

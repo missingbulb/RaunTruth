@@ -116,7 +116,7 @@ MEMBER = [
     ('a click on it', {'kind': 'canvas', 'key': '#base', 'at': [0.4, 0.6]}), ('a drag on it', {'kind': 'drag', 'key': '#base', 'at': [0.3, 0.3], 'to': [0.7, 0.6]}),
     ("the image's box", click('#image-box > div:nth-of-type(1) > h2')), ('its details', click('#file-name')),
     ('offline', event('offline')), ('Start New offline', click('#annotate-scratch')),
-    ('the studies', click('#study-menu > summary')), ('another study offline', click('#study-list > a:nth-of-type(2)')),
+    ('the studies', click('#study-menu > summary')), ('another study offline', click('#study-list > div:nth-of-type(2) > a')),
     ('reloaded offline', event('reload')), ('online, off the app', event('online')), ('back to the app', event('returnToApp')),
     ('the token ends', event('expireToken')), ('the images, signed back in', click('#load-remote')),
     ('another is picked', click('#remote-list > button:last-of-type')), ('that is opened', click('#remote-open')),

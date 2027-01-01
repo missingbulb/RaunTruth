@@ -46,6 +46,7 @@ import { studyMenu } from "../shell/study_menu.js";
 import { studyRequest } from "../shell/study_request.js";
 import { studyFinder } from "../shell/study_at.js";
 import { notOpened } from "../shell/study_refused.js";
+import { refusedAddress } from "../shell/refused_address.js";
 import { studyAt, addressOf as addressAt, setupAddressOf } from "../shell/study_key.js";
 import { STAGES, stageAllows as allows } from "../shell/stages.js";
 import { readStage as readStageOf, stageTag, showStage as showStageOf, showArticle, stagePopup } from "../shell/study_stage.js";
@@ -248,6 +249,7 @@ const signIn = account({
     if (storeUser.turned() && manifest && place.root()) return requests.closed(() => { keyboardAfterReload("#user-menu > summary"); location.reload(); });
     if (manifest) placeLoad();
     await readAccess();
+    requests.closed(opensRefused);
     // a tip for the signed-out, or for those signed in, follows who is
     idle.redraw();
   }),
@@ -1738,6 +1740,7 @@ const addressOf = (/** @type {string} */ id) => (id === DEFAULT_STUDY ? HOME : a
 const selector = studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, current: () => manifest, storeUnasked: () => false, stageTag, stageHover: stages.hover,
   showStage, stagePop: stages.pop, offlineCopy: () => offlineCopy, markOffline, markOf });
 const requests = studyRequest({ $, systems, signIn });
+const refused = refusedAddress({ systems, signIn });
 const studiesAt = studyFinder({ systems, listed: () => selector.shipped(), signIn, calls });
 // the study an address gives, the address naming it by its key from here on
 /** @param {string} given @returns {Promise<FoundStudy>} */
@@ -1814,6 +1817,12 @@ function comesAgain() {
   work.during(swapping.then(openAddress), "the address's image").catch((e) => status("Error: " + (/** @type {Error} */ (e).message || e), true));
 }
 
+// an address refused before, its study let in once the page has settled and its store knows who asks
+let arrived = Promise.resolve();
+function opensRefused() {
+  work.during(arrived.then(() => (refused.back() ? comesAgain() : undefined)), "an address refused before opened").catch((e) => console.warn("the address refused before was not opened:", e));
+}
+
 // the study's panels, put into the shell's slots, its templates, by name, and its stylesheet: what leaves with it
 let lifetime = new AbortController(), /** @type {ChildNode[]} */ mounted = [], /** @type {Map<string, HTMLTemplateElement>} */ templates = new Map(),
   /** @type {HTMLLinkElement[] | null} */ css = null;
@@ -1832,10 +1841,13 @@ const mountStudy = (next, how) => (studyIn = work.during((async () => mountNow(t
  */
 async function mountNow(found, { asks = true, address = false } = {}) {
   coming = found; recoded = false;
+  // whether a sign-in may open it where it is refused: not where its root holds no study to run
+  const stranger = refused.unknownTo(found.root);
+  let mayLater = !!stranger;
   // the study opened, or why it was not
   const opens = async () => {
     const o = await studiesAt.open(found);
-    if (o.kind !== "ok") return notOpened(o);
+    if (o.kind !== "ok") { mayLater &&= o.kind !== "unrunnable"; return notOpened(o); }
     manifest = /** @type {StudyManifest} */ (o.value);
     base = `../studies/${manifest.code}/`;
     // what the study's file sets in the shell's own controls, drawn before the store is asked anything (req/shell/load/from)
@@ -1860,7 +1872,11 @@ async function mountNow(found, { asks = true, address = false } = {}) {
   if (no || !manifest) {
     const atSignIn = user.signedIn();
     manifest = null;
-    history.replaceState(null, "", addressOf(DEFAULT_STUDY));
+    if (stranger && mayLater) {
+      // signed in while it was asked
+      if (refused.signedIn(stranger)) return mountNow(found, { asks: false, address });
+      refused.keep(stranger, addressOf(DEFAULT_STUDY));
+    } else history.replaceState(null, "", addressOf(DEFAULT_STUDY));
     await mountNow(await find(DEFAULT_STUDY));
     return notice(no ?? "", { signOut: atSignIn });
   }
@@ -2477,9 +2493,10 @@ function putBackAddress(sha) {
 }
 // an address giving the study another way becomes the study's own
 if ((new URLSearchParams(location.search).has("study") || location.pathname.endsWith("/index.html"))) history.replaceState(null, "", addressOf(studyOf(location)) + location.hash);
+refused.back();
 selector.load();
 remoteDialog();
 // the study the address names comes in as the first of the swaps: one asked for meanwhile waits until it is in
 const first = mountStudy(studyOf(location), { address: true });
 swapping = first.catch(() => {});
-first.then(start).then(openAddress).finally(() => remote.unbegin()).catch((e) => status("Error: " + (e.message || e), true));
+arrived = first.then(start).then(openAddress).finally(() => remote.unbegin()).catch((e) => status("Error: " + (e.message || e), true));
