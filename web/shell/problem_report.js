@@ -28,7 +28,7 @@ const NOT_COPIED = ["The log could not be copied: ", "download it", " instead."]
 // the study as a report names it: one at a root of its own by its storage system and its code, never by its key, which for some systems
 // is a sharing link that opens its folder, and a report is public
 /**
- * @param {{ id: string, code: string, title: string, stage?: string | null, root?: string | null } | null | undefined} study
+ * @param {{ id: string, code: string, title: string, stage?: string | null, root?: string } | null | undefined} study
  * @param {Pick<ReturnType<typeof import("../storage/systems.js").registry>, "ofStudy">} systems
  */
 export const studyLine = (study, systems) => (study
