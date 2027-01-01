@@ -31,7 +31,7 @@ export function holdFrames(browser) {
 
 function beats(browser, page) {
   const sessions = Promise.all([browser.newBrowserCDPSession(), page.context().newCDPSession(page)]);
-  const pause = () => new Promise((ok) => setTimeout(ok, LOOK_MS)); // waits on purpose (no event): the gap between two looks at the threads
+  const nextLook = () => new Promise((ok) => setTimeout(ok, LOOK_MS)); // waits on purpose (no event): the gap between two looks at the threads
   let system, cdp, processes = [], listed = 0;
   const running = () => processes.some((id) => {
     let tasks;
@@ -47,7 +47,7 @@ function beats(browser, page) {
         listed = Date.now();
         processes = (await system.send("SystemInfo.getProcessInfo")).processInfo.map((p) => p.id);
       }
-      await pause();
+      await nextLook();
       quiet = running() ? 0 : quiet + 1;
     }
   }

@@ -13,7 +13,7 @@ const PAGE = `<!doctype html><button id="go">go</button><div id="a">.</div><div 
   const a = document.querySelector("#a"), b = document.querySelector("#b"), soon = answers(1), late = answers(300);
   let also = "";
   soon.onmessage = () => { a.textContent += "a"; if (also === "forced") a.offsetWidth; };
-  late.onmessage = () => { b.textContent += "b"; if (also === "next frame") requestAnimationFrame(() => requestAnimationFrame(() => { b.textContent += "b"; })); };
+  late.onmessage = () => { b.textContent += "b"; if (also === "next frame") setTimeout(() => { b.textContent += "b"; }, 200); };
   document.querySelector("#go").onclick = () => { soon.postMessage(0); late.postMessage(0); };
 </script>`;
 
