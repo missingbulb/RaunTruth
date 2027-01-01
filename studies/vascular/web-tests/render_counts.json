@@ -3,14 +3,14 @@
   "10x": 2150,
   "1x": 215
  },
- "recorded": "study-isolation-t16 036ecf1e",
+ "recorded": "study-isolation-base 8c769cac",
  "scenarios": {
   "drag": {
    "10x": {
     "drop": {
      "canvas2d": {
-      "calls": 18,
-      "frames": 3
+      "calls": 12,
+      "frames": 2
      },
      "draws": {
       "drawings/selected": 0,
@@ -22,38 +22,38 @@
       "stack/selected": 0
      },
      "items": {},
-     "layouts": 6,
+     "layouts": 7,
      "loops": 0,
      "mutations": {
       "layer": 0,
       "menu": 0,
       "minimap": 0,
       "summary": 30,
-      "tasks": 36
+      "tasks": 34
      },
-     "recalcs": 19,
+     "recalcs": 18,
      "webgl": {
-      "draws": 45,
-      "frames": 3,
-      "uploads": 24
+      "draws": 29,
+      "frames": 2,
+      "uploads": 43
      }
     },
     "moving": {
      "canvas2d": {
-      "calls": 60,
-      "frames": 10
+      "calls": 80,
+      "frames": 12
      },
      "draws": {
       "drawings/selected": 0,
       "drawings/zoom": 0,
       "gestures/tagging": 0,
-      "sandbox/runtime": 7,
+      "sandbox/runtime": 10,
       "sandbox/summary": 0,
       "sandbox/tasks": 0,
       "stack/selected": 0
      },
      "items": {},
-     "layouts": 13,
+     "layouts": 33,
      "loops": 0,
      "mutations": {
       "layer": 0,
@@ -62,19 +62,19 @@
       "summary": 0,
       "tasks": 0
      },
-     "recalcs": 41,
+     "recalcs": 73,
      "webgl": {
-      "draws": 159,
-      "frames": 10,
-      "uploads": 103
+      "draws": 254,
+      "frames": 12,
+      "uploads": 297
      }
     }
    },
    "1x": {
     "drop": {
      "canvas2d": {
-      "calls": 18,
-      "frames": 3
+      "calls": 12,
+      "frames": 2
      },
      "draws": {
       "drawings/selected": 0,
@@ -86,38 +86,38 @@
       "stack/selected": 0
      },
      "items": {},
-     "layouts": 6,
+     "layouts": 7,
      "loops": 0,
      "mutations": {
       "layer": 0,
       "menu": 0,
       "minimap": 0,
       "summary": 33,
-      "tasks": 36
+      "tasks": 34
      },
      "recalcs": 18,
      "webgl": {
-      "draws": 45,
-      "frames": 3,
-      "uploads": 24
+      "draws": 29,
+      "frames": 2,
+      "uploads": 43
      }
     },
     "moving": {
      "canvas2d": {
-      "calls": 66,
-      "frames": 11
+      "calls": 80,
+      "frames": 12
      },
      "draws": {
       "drawings/selected": 0,
       "drawings/zoom": 0,
       "gestures/tagging": 0,
-      "sandbox/runtime": 9,
+      "sandbox/runtime": 10,
       "sandbox/summary": 0,
       "sandbox/tasks": 0,
       "stack/selected": 0
      },
      "items": {},
-     "layouts": 12,
+     "layouts": 33,
      "loops": 0,
      "mutations": {
       "layer": 0,
@@ -126,11 +126,11 @@
       "summary": 0,
       "tasks": 0
      },
-     "recalcs": 45,
+     "recalcs": 73,
      "webgl": {
-      "draws": 174,
-      "frames": 11,
-      "uploads": 127
+      "draws": 254,
+      "frames": 12,
+      "uploads": 297
      }
     }
    },
@@ -148,20 +148,20 @@
      "gestures/tagging": 0,
      "sandbox/runtime": 1,
      "sandbox/summary": 0,
-     "sandbox/tasks": 0,
+     "sandbox/tasks": 1,
      "stack/selected": 0
     },
     "items": {},
-    "layouts": 14,
+    "layouts": 12,
     "loops": 0,
     "mutations": {
-     "layer": 2444,
+     "layer": 653,
      "menu": 0,
      "minimap": 13,
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 18,
+    "recalcs": 16,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -179,20 +179,20 @@
      "gestures/tagging": 0,
      "sandbox/runtime": 1,
      "sandbox/summary": 0,
-     "sandbox/tasks": 0,
+     "sandbox/tasks": 1,
      "stack/selected": 0
     },
     "items": {},
-    "layouts": 14,
+    "layouts": 12,
     "loops": 0,
     "mutations": {
-     "layer": 2444,
+     "layer": 653,
      "menu": 0,
      "minimap": 13,
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 18,
+    "recalcs": 16,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -273,25 +273,25 @@
      "frames": 0
     },
     "draws": {
-     "drawings/selected": 1,
+     "drawings/selected": 0,
      "drawings/zoom": 0,
      "gestures/tagging": 0,
      "sandbox/runtime": 4,
      "sandbox/summary": 1,
      "sandbox/tasks": 4,
-     "stack/selected": 1
+     "stack/selected": 0
     },
     "items": {},
-    "layouts": 17,
+    "layouts": 13,
     "loops": 0,
     "mutations": {
-     "layer": 35,
+     "layer": 7,
      "menu": 0,
      "minimap": 3,
      "summary": 5,
-     "tasks": 111
+     "tasks": 104
     },
-    "recalcs": 34,
+    "recalcs": 30,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -304,25 +304,25 @@
      "frames": 0
     },
     "draws": {
-     "drawings/selected": 1,
+     "drawings/selected": 0,
      "drawings/zoom": 0,
      "gestures/tagging": 0,
      "sandbox/runtime": 4,
      "sandbox/summary": 1,
      "sandbox/tasks": 4,
-     "stack/selected": 1
+     "stack/selected": 0
     },
     "items": {},
-    "layouts": 17,
+    "layouts": 13,
     "loops": 0,
     "mutations": {
-     "layer": 35,
+     "layer": 7,
      "menu": 0,
      "minimap": 3,
      "summary": 5,
-     "tasks": 111
+     "tasks": 104
     },
-    "recalcs": 35,
+    "recalcs": 30,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -350,7 +350,7 @@
     "layouts": 3,
     "loops": 0,
     "mutations": {
-     "layer": 900,
+     "layer": 218,
      "menu": 0,
      "minimap": 2,
      "summary": 0,
@@ -381,7 +381,7 @@
     "layouts": 3,
     "loops": 0,
     "mutations": {
-     "layer": 900,
+     "layer": 218,
      "menu": 0,
      "minimap": 2,
      "summary": 0,
@@ -399,8 +399,8 @@
   "hover": {
    "10x": {
     "canvas2d": {
-     "calls": 54,
-     "frames": 9
+     "calls": 72,
+     "frames": 12
     },
     "draws": {
      "drawings/selected": 0,
@@ -412,7 +412,7 @@
      "stack/selected": 0
     },
     "items": {},
-    "layouts": 16,
+    "layouts": 28,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -421,17 +421,17 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 36,
+    "recalcs": 72,
     "webgl": {
-     "draws": 171,
-     "frames": 9,
-     "uploads": 78
+     "draws": 252,
+     "frames": 12,
+     "uploads": 90
     }
    },
    "1x": {
     "canvas2d": {
-     "calls": 48,
-     "frames": 8
+     "calls": 72,
+     "frames": 12
     },
     "draws": {
      "drawings/selected": 0,
@@ -443,7 +443,7 @@
      "stack/selected": 0
     },
     "items": {},
-    "layouts": 16,
+    "layouts": 28,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -452,11 +452,11 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 32,
+    "recalcs": 72,
     "webgl": {
-     "draws": 156,
-     "frames": 8,
-     "uploads": 77
+     "draws": 252,
+     "frames": 12,
+     "uploads": 90
     }
    },
    "scales": true
@@ -529,35 +529,35 @@
   "leak": {
    "1x": {
     "canvas2d": {
-     "calls": 84,
-     "frames": 14
+     "calls": 48,
+     "frames": 8
     },
     "draws": {
-     "drawings/selected": 2,
+     "drawings/selected": 0,
      "drawings/zoom": 0,
      "gestures/tagging": 0,
      "sandbox/runtime": 12,
      "sandbox/summary": 4,
      "sandbox/tasks": 12,
-     "stack/selected": 2
+     "stack/selected": 0
     },
     "items": {},
-    "layouts": 54,
+    "layouts": 44,
     "listeners": 0,
     "loops": 0,
     "mutations": {
-     "layer": 6,
+     "layer": 0,
      "menu": 0,
      "minimap": 12,
      "summary": 12,
-     "tasks": 298
+     "tasks": 282
     },
     "nodes": 0,
-    "recalcs": 141,
+    "recalcs": 121,
     "webgl": {
-     "draws": 224,
-     "frames": 14,
-     "uploads": 88
+     "draws": 140,
+     "frames": 8,
+     "uploads": 139
     }
    },
    "scales": true
@@ -587,7 +587,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 48,
+    "recalcs": 60,
     "webgl": {
      "draws": 176,
      "frames": 11,
@@ -618,7 +618,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 48,
+    "recalcs": 60,
     "webgl": {
      "draws": 176,
      "frames": 11,
@@ -653,42 +653,42 @@
       "summary": 0,
       "tasks": 0
      },
-     "recalcs": 8,
+     "recalcs": 11,
      "webgl": {
-      "draws": 44,
+      "draws": 46,
       "frames": 2,
-      "uploads": 24
+      "uploads": 21
      }
     },
     "press": {
      "canvas2d": {
-      "calls": 12,
-      "frames": 2
+      "calls": 6,
+      "frames": 1
      },
      "draws": {
-      "drawings/selected": 1,
+      "drawings/selected": 0,
       "drawings/zoom": 0,
       "gestures/tagging": 0,
       "sandbox/runtime": 2,
       "sandbox/summary": 0,
       "sandbox/tasks": 2,
-      "stack/selected": 1
+      "stack/selected": 0
      },
      "items": {},
-     "layouts": 14,
+     "layouts": 9,
      "loops": 0,
      "mutations": {
       "layer": 0,
       "menu": 0,
       "minimap": 0,
       "summary": 0,
-      "tasks": 59
+      "tasks": 56
      },
-     "recalcs": 28,
+     "recalcs": 20,
      "webgl": {
-      "draws": 48,
-      "frames": 2,
-      "uploads": 25
+      "draws": 24,
+      "frames": 1,
+      "uploads": 26
      }
     }
    },
@@ -717,11 +717,11 @@
       "summary": 0,
       "tasks": 0
      },
-     "recalcs": 8,
+     "recalcs": 11,
      "webgl": {
-      "draws": 44,
+      "draws": 46,
       "frames": 2,
-      "uploads": 24
+      "uploads": 21
      }
     },
     "press": {
@@ -730,29 +730,29 @@
       "frames": 1
      },
      "draws": {
-      "drawings/selected": 1,
+      "drawings/selected": 0,
       "drawings/zoom": 0,
       "gestures/tagging": 0,
       "sandbox/runtime": 2,
       "sandbox/summary": 0,
       "sandbox/tasks": 2,
-      "stack/selected": 1
+      "stack/selected": 0
      },
      "items": {},
-     "layouts": 12,
+     "layouts": 9,
      "loops": 0,
      "mutations": {
       "layer": 0,
       "menu": 0,
       "minimap": 0,
       "summary": 0,
-      "tasks": 59
+      "tasks": 56
      },
-     "recalcs": 22,
+     "recalcs": 20,
      "webgl": {
       "draws": 24,
       "frames": 1,
-      "uploads": 15
+      "uploads": 26
      }
     }
    },
@@ -761,64 +761,64 @@
   "sweep": {
    "10x": {
     "canvas2d": {
-     "calls": 120,
-     "frames": 20
+     "calls": 60,
+     "frames": 10
     },
     "draws": {
-     "drawings/selected": 5,
+     "drawings/selected": 0,
      "drawings/zoom": 0,
      "gestures/tagging": 0,
      "sandbox/runtime": 19,
      "sandbox/summary": 5,
      "sandbox/tasks": 19,
-     "stack/selected": 5
+     "stack/selected": 0
     },
     "items": {},
-    "layouts": 77,
+    "layouts": 67,
     "loops": 0,
     "mutations": {
      "layer": 0,
      "menu": 0,
      "minimap": 11,
      "summary": 20,
-     "tasks": 534
+     "tasks": 503
     },
-    "recalcs": 209,
+    "recalcs": 190,
     "webgl": {
-     "draws": 319,
-     "frames": 20,
-     "uploads": 147
+     "draws": 174,
+     "frames": 10,
+     "uploads": 223
     }
    },
    "1x": {
     "canvas2d": {
-     "calls": 126,
-     "frames": 21
+     "calls": 60,
+     "frames": 10
     },
     "draws": {
-     "drawings/selected": 5,
+     "drawings/selected": 0,
      "drawings/zoom": 0,
      "gestures/tagging": 0,
      "sandbox/runtime": 19,
      "sandbox/summary": 5,
      "sandbox/tasks": 19,
-     "stack/selected": 5
+     "stack/selected": 0
     },
     "items": {},
-    "layouts": 81,
+    "layouts": 70,
     "loops": 0,
     "mutations": {
      "layer": 0,
      "menu": 0,
      "minimap": 11,
      "summary": 21,
-     "tasks": 534
+     "tasks": 503
     },
-    "recalcs": 212,
+    "recalcs": 193,
     "webgl": {
-     "draws": 334,
-     "frames": 21,
-     "uploads": 151
+     "draws": 174,
+     "frames": 10,
+     "uploads": 223
     }
    },
    "scales": true
@@ -848,7 +848,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 44,
+    "recalcs": 56,
     "webgl": {
      "draws": 176,
      "frames": 11,
@@ -879,7 +879,7 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 44,
+    "recalcs": 56,
     "webgl": {
      "draws": 176,
      "frames": 11,
@@ -891,7 +891,7 @@
   "undo": {
    "10x": {
     "canvas2d": {
-     "calls": 13,
+     "calls": 7,
      "frames": 2
     },
     "draws": {
@@ -904,25 +904,25 @@
      "stack/selected": 0
     },
     "items": {},
-    "layouts": 7,
+    "layouts": 6,
     "loops": 0,
     "mutations": {
      "layer": 0,
      "menu": 0,
      "minimap": 3,
      "summary": 34,
-     "tasks": 23
+     "tasks": 22
     },
-    "recalcs": 16,
+    "recalcs": 13,
     "webgl": {
-     "draws": 26,
-     "frames": 2,
-     "uploads": 13
+     "draws": 14,
+     "frames": 1,
+     "uploads": 25
     }
    },
    "1x": {
     "canvas2d": {
-     "calls": 13,
+     "calls": 7,
      "frames": 2
     },
     "draws": {
@@ -935,20 +935,20 @@
      "stack/selected": 0
     },
     "items": {},
-    "layouts": 7,
+    "layouts": 6,
     "loops": 0,
     "mutations": {
      "layer": 0,
      "menu": 0,
      "minimap": 3,
      "summary": 43,
-     "tasks": 23
+     "tasks": 22
     },
-    "recalcs": 16,
+    "recalcs": 13,
     "webgl": {
-     "draws": 26,
-     "frames": 2,
-     "uploads": 13
+     "draws": 14,
+     "frames": 1,
+     "uploads": 25
     }
    },
    "scales": true
@@ -956,64 +956,64 @@
   "verdict": {
    "10x": {
     "canvas2d": {
-     "calls": 26,
+     "calls": 14,
      "frames": 4
     },
     "draws": {
-     "drawings/selected": 1,
+     "drawings/selected": 0,
      "drawings/zoom": 0,
      "gestures/tagging": 0,
      "sandbox/runtime": 4,
      "sandbox/summary": 1,
      "sandbox/tasks": 4,
-     "stack/selected": 1
+     "stack/selected": 0
     },
     "items": {},
-    "layouts": 12,
+    "layouts": 10,
     "loops": 0,
     "mutations": {
      "layer": 0,
      "menu": 0,
      "minimap": 3,
      "summary": 33,
-     "tasks": 86
+     "tasks": 82
     },
-    "recalcs": 34,
+    "recalcs": 28,
     "webgl": {
-     "draws": 99,
-     "frames": 4,
-     "uploads": 41
+     "draws": 38,
+     "frames": 2,
+     "uploads": 46
     }
    },
    "1x": {
     "canvas2d": {
-     "calls": 26,
-     "frames": 5
+     "calls": 14,
+     "frames": 4
     },
     "draws": {
-     "drawings/selected": 1,
+     "drawings/selected": 0,
      "drawings/zoom": 0,
      "gestures/tagging": 0,
      "sandbox/runtime": 4,
      "sandbox/summary": 1,
      "sandbox/tasks": 4,
-     "stack/selected": 1
+     "stack/selected": 0
     },
     "items": {},
-    "layouts": 12,
+    "layouts": 10,
     "loops": 0,
     "mutations": {
      "layer": 0,
      "menu": 0,
      "minimap": 3,
      "summary": 42,
-     "tasks": 86
+     "tasks": 82
     },
-    "recalcs": 34,
+    "recalcs": 28,
     "webgl": {
-     "draws": 99,
-     "frames": 4,
-     "uploads": 41
+     "draws": 38,
+     "frames": 2,
+     "uploads": 46
     }
    },
    "scales": true
@@ -1021,8 +1021,8 @@
   "zoom": {
    "10x": {
     "canvas2d": {
-     "calls": 12,
-     "frames": 2
+     "calls": 6,
+     "frames": 1
     },
     "draws": {
      "drawings/selected": 0,
@@ -1034,7 +1034,7 @@
      "stack/selected": 0
     },
     "items": {},
-    "layouts": 2,
+    "layouts": 1,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -1043,17 +1043,17 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 9,
+    "recalcs": 6,
     "webgl": {
-     "draws": 31,
-     "frames": 2,
-     "uploads": 7
+     "draws": 16,
+     "frames": 1,
+     "uploads": 0
     }
    },
    "1x": {
     "canvas2d": {
-     "calls": 12,
-     "frames": 2
+     "calls": 6,
+     "frames": 1
     },
     "draws": {
      "drawings/selected": 0,
@@ -1065,7 +1065,7 @@
      "stack/selected": 0
     },
     "items": {},
-    "layouts": 2,
+    "layouts": 1,
     "loops": 0,
     "mutations": {
      "layer": 0,
@@ -1074,22 +1074,15 @@
      "summary": 0,
      "tasks": 0
     },
-    "recalcs": 9,
+    "recalcs": 6,
     "webgl": {
-     "draws": 31,
-     "frames": 2,
-     "uploads": 7
+     "draws": 16,
+     "frames": 1,
+     "uploads": 0
     }
    },
    "scales": true
   }
  },
- "study": "vascular",
- "unsteady": [
-  "canvas2d",
-  "draws",
-  "layouts",
-  "recalcs",
-  "webgl"
- ]
+ "study": "vascular"
 }

@@ -3,7 +3,7 @@
   "10x": 1000,
   "1x": 100
  },
- "recorded": "study-isolation-t21 72bb1341",
+ "recorded": "study-isolation-base 8c769cac",
  "scenarios": {
   "drag": {
    "10x": {
@@ -221,7 +221,7 @@
      "tasks": 38
     },
     "nodes": 0,
-    "recalcs": 45,
+    "recalcs": 43,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -380,7 +380,7 @@
      "summary": 0,
      "tasks": 51
     },
-    "recalcs": 85,
+    "recalcs": 80,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -410,7 +410,7 @@
      "summary": 0,
      "tasks": 51
     },
-    "recalcs": 85,
+    "recalcs": 80,
     "webgl": {
      "draws": 0,
      "frames": 0,

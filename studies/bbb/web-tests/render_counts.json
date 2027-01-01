@@ -3,7 +3,7 @@
   "10x": 2000,
   "1x": 200
  },
- "recorded": "study-isolation-t21 72bb1341",
+ "recorded": "study-isolation-base 8c769cac",
  "scenarios": {
   "area": {
    "10x": {
@@ -27,7 +27,7 @@
      "layer": 2,
      "menu": 0,
      "summary": 0,
-     "tasks": 30
+     "tasks": 32
     },
     "recalcs": 19,
     "webgl": {
@@ -57,7 +57,7 @@
      "layer": 2,
      "menu": 0,
      "summary": 0,
-     "tasks": 30
+     "tasks": 32
     },
     "recalcs": 19,
     "webgl": {
@@ -440,9 +440,9 @@
      "layer": 5,
      "menu": 0,
      "summary": 0,
-     "tasks": 26
+     "tasks": 25
     },
-    "recalcs": 13,
+    "recalcs": 12,
     "webgl": {
      "draws": 0,
      "frames": 0,
@@ -470,9 +470,9 @@
      "layer": 5,
      "menu": 0,
      "summary": 0,
-     "tasks": 26
+     "tasks": 25
     },
-    "recalcs": 13,
+    "recalcs": 12,
     "webgl": {
      "draws": 0,
      "frames": 0,
