@@ -223,4 +223,22 @@ const told = async (line, warned, body = adds(line)) => {
   const said = await told("", /not the study's to change/, testStudyFile("web/logic.js").replace("viewState = {", "viewState = { zoom: 3,"));
   check(said.some((l) => l.includes("Ignored a message from the study: not the study's to change")), "a study declaring the shell's key as its own is refused", said);
 }
+
+// ---- a panel in before the logic has said what the study's own view state is
+{
+  const late = `await new Promise((ok) => setTimeout(ok, 1500));\n${testStudyFile("web/logic.js").replace("viewState = {", "viewState = { early: null,")}`;
+  const writes = tasksModule.replace("const $ = shell.$", 'shell.watched.set({ early: shell.watched.get().study.truth === null ? "written" : "too soon" }); const $ = shell.$');
+  check(writes !== tasksModule, "the tasks' module, as served, writes as it is mounted");
+  const page = await open(true, { arranging: (d) => d.servesTestStudyFile("web/logic.js", late).servesTestStudyFile("web/ground-truth-tasks/tasks.js", writes) });
+  await idle(page);
+  const [early, said] = [await look(page, () => window.shellForTests.watched.get().study.early), await logged(page)];
+  check(early === "written" && !said.some((l) => l.includes("Ignored a message")), "what it writes of that state as it is mounted is taken", { early, said });
+  await deviceOf(page).close();
+}
+{
+  const page = await open(true, { arranging: (d) => d.servesTestStudyFile("web/logic.js", "export function mount() {}\n") });
+  await idle(page);
+  check(!!await panel(page, "tasks").$("#fx-done"), "the panels of a study whose logic says nothing of its state are there all the same");
+  await deviceOf(page).close();
+}
 await done(0);

@@ -5171,6 +5171,8 @@ nobody has decided: what the page does there is not a requirement yet.
     (`req/shell/image/toolbar`). The shell keeps each toggle as the user left it, for each study, on the device (set by the
     owner on 2026-12-31, missingbulb/RaunTruth#1879).
   - A part may watch how many edits the image's log counts, for a line that says so.
+  - A panel is mounted once the logic has said what the study's own view state is, so it never finds a key of it missing
+    and nothing it writes of it is lost.
   - One table says who writes each key of the view state, the same for a study's code on the page. A write of another's
     key is refused whole, with what came with it, and so is an action while the user is not annotating, or before there
     is a model.

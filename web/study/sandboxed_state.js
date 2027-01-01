@@ -87,7 +87,8 @@ function crossings(zooms, zoomOf) {
  * @param {{ step(key: string, done: boolean): void, status(text: string): void, draws3d(on: boolean): void, busy(on: boolean, text?: string): void }} deps.page
  */
 export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, page, zoom3d = () => null, looks = () => NONE, toggles = () => NONE, choices = () => NONE, algorithm = () => null, mask = () => NONE }) {
-  /** @typedef {{ models: ReturnType<typeof heldModels>, off?: () => void }} Part */
+  /** @typedef {{ models: ReturnType<typeof heldModels>, off?: () => void, waits?: boolean }} Part waits: for the logic, to be given its first state */
+  /** @typedef {{ watches: string[], view?: Fields, truth?: SaidOfTruth, zooms?: number[], zooms3d?: number[], on3d?: boolean }} Declared */
   /** @type {Map<Role, Part>} the parts in the sandbox now */
   let parts = new Map();
   /** @type {SaidOfTruth | null} */
@@ -140,26 +141,42 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
     return model;
   }
 
+  // a part's first state, and from then on what changes of it
+  /** @param {Declared} p @param {Role} role */
+  function begins({ watches, view, truth, zooms = [], zooms3d = [], on3d }, role) {
+    const part = partOf(role), w = watched();
+    const reads = watches.map((key) => /** @type {const} */ ([key, readerOf(key, zooms, zooms3d)]));
+    if (view) { try { w.declare(view); } catch { throw refused(WHY.FORBIDDEN); } }
+    if (role === "runtime") { said = truth ?? null; if (on3d !== undefined) page.draws3d(on3d); arrive(); }
+    const events = watches.includes("why");
+    const pick = (/** @type {Snap} */ s) => /** @type {Fields} */ ({ ...Object.fromEntries(reads.map(([key, read]) => [key, read(s)])), ...(events ? { [EVENT]: s.why ? s : null } : {}) });
+    const first = pick(w.get());
+    let sent = first;
+    part.off = w.watch(`sandbox/${role}`, pick, (now) => {
+      const was = sent;
+      sent = now;
+      if (shallow(now, was)) return;
+      const p = changes(part, now, was);
+      if (Object.keys(p.set).length || p.models) tell(role, "snapshot", p);
+    }, { same: shallow });
+    return changes(part, first);
+  }
+
   const takes = {
-    /** @param {{ watches: string[], view?: Fields, truth?: SaidOfTruth, zooms?: number[], zooms3d?: number[], on3d?: boolean }} p @param {Role} role */
-    declare({ watches, view, truth, zooms = [], zooms3d = [], on3d }, role) {
-      const part = partOf(role), w = watched();
-      if (part.off || (role !== "runtime" && (view || truth))) throw refused(WHY.FORBIDDEN);
-      const reads = watches.map((key) => /** @type {const} */ ([key, readerOf(key, zooms, zooms3d)]));
-      if (view) { try { w.declare(view); } catch { throw refused(WHY.FORBIDDEN); } }
-      if (role === "runtime") { said = truth ?? null; if (on3d !== undefined) page.draws3d(on3d); arrive(); }
-      const events = watches.includes("why");
-      const pick = (/** @type {Snap} */ s) => /** @type {Fields} */ ({ ...Object.fromEntries(reads.map(([key, read]) => [key, read(s)])), ...(events ? { [EVENT]: s.why ? s : null } : {}) });
-      const first = pick(w.get());
-      let sent = first;
-      part.off = w.watch(`sandbox/${role}`, pick, (now) => {
-        const was = sent;
-        sent = now;
-        if (shallow(now, was)) return;
-        const p = changes(part, now, was);
-        if (Object.keys(p.set).length || p.models) tell(role, "snapshot", p);
-      }, { same: shallow });
-      return changes(part, first);
+    // a panel is given no state, and so is not mounted, until the logic has said what the study's own view state is: what
+    // it wrote of that before would be refused
+    /** @param {Declared} p @param {Role} role */
+    declare(p, role) {
+      const part = partOf(role);
+      if (part.off || part.waits) throw refused(WHY.FORBIDDEN);
+      if (role === "runtime") return begins(p, role);
+      if (p.view || p.truth) throw refused(WHY.FORBIDDEN);
+      part.waits = true;
+      return there.promise.then(() => {
+        if (parts.get(role) !== part) throw ended("left");
+        part.waits = false;
+        return begins(p, role);
+      });
     },
     /** @param {{ patch: Fields, preview?: Offered | null }} p @param {Role} role */
     "view.set"({ patch, preview }, role) {
@@ -210,6 +227,9 @@ export function sandboxedState({ watched, gt, makesTruth, ask, tell, failed, pag
       if (now !== at3d) { at3d = now; watched().touch(); }
     },
     truth: askedTruth({ ask: asks, models: () => partOf("runtime").models, ready: () => there.promise, told: () => said, failed }),
+    // a part of the study is in: the logic, where it had no word to say of its state
+    /** @param {Role} role */
+    mounted(role) { if (role === "runtime") arrive(); },
     // the study's frames as they come and go: new ones hold nothing yet, a study that is in without a word of its state
     // has none, and once they are gone whatever waited for them ends
     /** @param {"starting" | "ready" | "stopped" | "left"} state */
