@@ -1184,7 +1184,7 @@ async function inventory() {
   /** @type {Map<string, { name: string, whats: Set<string>, keys: string[], size: number, dels?: (() => unknown)[] }>} */
   const selections = new Map();
   for (const k of keys) {
-    if (OWN_SETTINGS[k]) { settings += bytesOf(k); continue; }
+    if (OWN_SETTINGS[k] || FOLLOWS.includes(k)) { settings += bytesOf(k); continue; }
     const masked = summaryMasks.keyOf(k);
     if (masked) {
       if (masked.study === manifest?.id) {
