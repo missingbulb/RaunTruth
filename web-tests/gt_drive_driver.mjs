@@ -99,6 +99,8 @@ for (const offline of [true, false]) {
       said = await covering(page, "tagger.access", "verdict", "offline", async () => {
         await unsettled(page).click("#annotate-scratch");
         await asked.asked;
+        // the study's panels in before: their scripts are the page's own, kept by it, which WebKit as driven here cuts too
+        for (const [name, its] of [["tasks", "#fx-add"], ["summary", "#fx-sum"]]) await panel(page, name).waitForSelector(its, { state: "attached" });
         await deviceOf(page).goesOffline(page, { cutting: true });
         w.driveHolds(null);
         asked.release();
