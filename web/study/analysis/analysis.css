@@ -98,7 +98,6 @@
 #gt-submit[data-state=part] .gt-ico { color: var(--gt-part); animation: gt-pulse 2s ease-in-out infinite; }
 #gt-submit[data-state=todo] .gt-ico { color: var(--no); animation: gt-pulse 2s ease-in-out infinite; }
 @keyframes gt-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .55; transform: scale(.9); } }
-@media (prefers-reduced-motion: reduce) { #gt-submit .gt-ico { animation: none !important; } }
 /* the summary's mask (req/shell/summary/mask): its borders as a pulsing dashed line, its inside tinted only when areas
    overlap or nest, and the lasso as it is drawn; over a stack in 3D, an overlay following the view */
 #overlay .mask-marks, #mask-3d { pointer-events: none; }
@@ -107,7 +106,6 @@
 .mask-marks .edge.under { stroke: var(--black); stroke-dasharray: none; stroke-width: 2.5; stroke-opacity: .5; animation: none; }
 .mask-marks .fill { fill: var(--white); fill-opacity: .07; stroke: none; }
 @keyframes mask-pulse { from { stroke-opacity: 1; } to { stroke-opacity: .3; } }
-@media (prefers-reduced-motion: reduce) { .mask-marks .edge { animation-duration: 6s; } }
 .lasso-live { fill: var(--fill-faint); stroke: var(--look-area-drawing, var(--white)); stroke-width: var(--look-area-drawing-w, 1.5px); stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
 #mask-3d .lasso-live { fill: none; }
 #mask-3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: var(--z-image-draw); overflow: visible; }

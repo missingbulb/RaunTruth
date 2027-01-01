@@ -183,9 +183,18 @@ export function focusReturn() {
     if (!now || now === document.body || /** @type {HTMLDialogElement} */ (e.target).contains(now)) target(from)?.focus();
   }, true);
 
-  // a menu closing with the keyboard inside it, by Escape or a choice, leaves it on the menu's own button
+  // a menu the keyboard leaves closes; a popup or a dialog opened from it stands over it
+  document.addEventListener("focusin", (e) => {
+    const on = /** @type {Element} */ (e.target);
+    if (on.closest(":popover-open")) return;
+    for (const m of /** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll("details.menu[open]"))) if (!m.contains(on)) m.open = false;
+  });
+  // a menu closing with the keyboard inside it, by Escape or a choice, leaves it on the menu's own button. Escape closes one
+  // open with the keyboard elsewhere too: Safari's click on its button gives the button no keyboard
   document.addEventListener("keydown", (e) => {
-    const menu = e.key === "Escape" && !e.defaultPrevented && /** @type {HTMLDetailsElement | null} */ (/** @type {Element} */ (e.target).closest?.("details.menu[open]"));
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    const on = /** @type {Element} */ (e.target);
+    const menu = /** @type {HTMLDetailsElement | null} */ (on.closest?.("details.menu[open]") ?? (on.closest?.("dialog, :popover-open") ? null : document.querySelector("details.menu[open]")));
     if (menu) { menu.open = false; /** @type {HTMLElement | null} */ (menu.querySelector(":scope > summary"))?.focus(); }
   });
   document.addEventListener("toggle", (e) => {

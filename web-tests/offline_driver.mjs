@@ -78,7 +78,7 @@ const { origin, server } = await serveSite({
     if (down || (pyDown && u.endsWith(".py"))) return CUT;
     if (u === "/app/offline.json") {
       const list = servedList(releasedList(site));
-      if (!release) return { type: "application/json", headers: HEADERS[u], body: JSON.stringify(list) };
+      if (!release) return { type: "application/json", headers: HEADERS(u), body: JSON.stringify(list) };
       list.files = [...list.files, { path: "slow.js", sha256: "0".repeat(64) }];
       return { type: "application/json", body: JSON.stringify(list) };
     }

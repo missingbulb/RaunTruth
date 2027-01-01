@@ -13,11 +13,19 @@
 // browser's launch settings, read from the run's environment, and the case it rules out is said as not checked there;
 // and the store cells it claims are proven by the store_cells instrument, which says how it measures them.
 import { createHash } from "node:crypto";
-import { standIn, unfoldTo, unfold, idle, check, asksWhereToSave, filePickerOf, expecting, NETWORK_GONE, held, unsettled, look,
+import { standIn, unfoldTo, unfold, idle, check, asksWhereToSave, filePickerOf, expecting, NETWORK_GONE, held, unsettled, look, act,
   answersDialog, download, downloadsDuring, DRIVE_FILE, keptOn, cachedIn, cachedOn, countedAt } from "./world.mjs";
 import { BLOBS_READ_OFFLINE, ENGINE } from "./engine.mjs";
 import { areasName } from "../web/formats/image_names.js";
 import { covering } from "./instruments/store_cells.mjs";
+
+// Enter as the field hears it when it ends a word composed by an input method (Japanese, Chinese, Korean): while composing, and
+// Safari's, which comes just after; whether the page took each for its own
+const composedEnter = (page, field) => act(page, (sel) => [{ isComposing: true }, { keyCode: 229 }].map((how) => {
+  const e = new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true, ...how });
+  document.querySelector(sel).dispatchEvent(e);
+  return e.defaultPrevented;
+}), field);
 
 const [answers, studies, rootDir] = process.argv.slice(2);
 const { w, tester, root, ROOT, EMAIL, studyFile, settings, open, deviceOf, done } = await standIn({ answers, studies, rootDir });
@@ -199,6 +207,8 @@ b = await box(page);
 check(b.drawn.damaged === 1 && b.drawn.interest === 0, "its eye open again, Damaged areas are drawn again", b.drawn);
 let w0 = studyWrites();
 await page.fill("#file-tags-add", "Batch 2");
+check((await composedEnter(page, "#file-tags-add")).every((x) => x === false) && await page.inputValue("#file-tags-add") === "Batch 2",
+  "Enter ending a composed word in the tag field is left to the field, and adds no tag");
 await page.click("#file-tags-go");
 await idle(page);
 check(JSON.stringify(record()) === JSON.stringify({ tags: ["batch-2", "slide-one"] }) && areasFile("acme.png").damaged.length === 1 && areasFile("acme.png").interest.length === 1 && !areasWrites("acme.png"),

@@ -6,6 +6,7 @@ import { depthPickers } from "../../shell/depth_pickers.js";
 import { resolve } from "../../formats/channels.js";
 import { after, settle } from "../../base/pacing.js";
 import { work } from "../../base/pending.js";
+import { composing } from "../../base/composing.js";
 import { HEAD, guessFrom, headFacts } from "../../formats/image_guess.js";
 import { AT_ONCE, limiter } from "../../storage/in_flight.js";
 // el is the panel's own element, as in every panel
@@ -89,7 +90,7 @@ export function panel(lent) {
     input.oninput = (e) => typed(/** @type {HTMLInputElement} */ (e.currentTarget).value.trim());
     // Safari gives Enter to the names a field offers and tells of no change: told here once the key has done its own
     input.onkeydown = (e) => {
-      if (e.key !== "Enter" || e.isComposing) return;
+      if (e.key !== "Enter" || composing(e)) return;
       const on = /** @type {HTMLInputElement} */ (e.currentTarget), over = work.begin("a channel's field entered");
       after(0, () => {
         if (on.value.trim() !== (declared[k][key] ?? "")) on.dispatchEvent(new Event("change", { bubbles: true }));

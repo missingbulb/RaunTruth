@@ -4,6 +4,7 @@
 // in one request, and the Data folder's folders only for someone who may add them.
 "use strict";
 import { work } from "../../base/pending.js";
+import { composing } from "../../base/composing.js";
 // el is the panel's own element, as in every panel
 import { el as el_, html, setHTML } from "../../base/dom.js";
 import { facts, link as githubLink, label as githubLabel } from "../../storage/github.js";
@@ -91,7 +92,7 @@ export function panel({ $, systems, remote, account, place, calls, stageAllows, 
     await change({ add: [ref.id] }, shared === false ? `Added. It is not shared as "${remote.sharing.general.link.name}", so a viewer cannot read its images: share it so in ${remote.label}.` : "");
   }
   add.onclick = addLink;
-  link.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); addLink(); } };
+  link.onkeydown = (e) => { if (e.key === "Enter" && !composing(e)) { e.preventDefault(); addLink(); } };
 
   const nameOf = (/** @type {string | null} */ id) => (id && names.get(id)) || DASH;
 

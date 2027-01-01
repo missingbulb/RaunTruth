@@ -679,6 +679,13 @@ nobody has decided: what the page does there is not a requirement yet.
   `study.json`'s `view.hide`, for images in a camera's colours with nothing to unmix.
   </details>
 
+- `req/shell/controls/composing` Enter ending a word an input method composes (Japanese, Chinese, Korean) is the field's: it sends, adds and opens nothing.
+  <details>
+
+  Set by the owner on 2027-01-01, for the study switcher's search, the tag fields, a new study's name and folder, and Study
+  Setup's fields. Test: `web-tests/test_study_directory_page.py`, `web-tests/test_image_study_data_page.py`.
+  </details>
+
 - `req/shell/controls/one-look` The page's controls of one kind share one look for their place: two button heights, one icon button, one field, one link.
   <details>
 
@@ -1277,6 +1284,14 @@ nobody has decided: what the page does there is not a requirement yet.
   menu item whose menu closed, a button its list redrew), it goes to the one that leads back to it: the
   menu's own button, or the redrawn button in its place. One shared piece of the shell does this, so a
   new dialog or menu does it too. Test: `web-tests/test_dialog_focus_page.py`.
+  </details>
+
+- `req/shell/dialogs/menu-left` A menu the keyboard leaves closes, and Escape closes an open menu wherever the keyboard is.
+  <details>
+
+  Set by the owner on 2027-01-01: a menu left open behind the keyboard keeps the image's keys from working. The keyboard
+  stays where it went; a popup opened from the menu is not leaving it, and Escape in a dialog or a popup is that one's own.
+  Test: `web-tests/test_dialog_focus_page.py`.
   </details>
 
 - `req/shell/dialogs/open-from-button` A popup dialog a button opens grows out of that button.
@@ -4037,8 +4052,9 @@ nobody has decided: what the page does there is not a requirement yet.
   does not sweep the image, no button shines or glows (one that would looks plain, with no light or
   halo frozen on it), the status
   bar's digits change without rolling and a sharp rise does not flash. A spinner still turns, since
-  it is what says the page is working rather than stuck. Test: `web-tests/test_status_bar_page.py`,
-  `web-tests/test_account_page.py`.
+  it is what says the page is working rather than stuck. Someone whose system asks for reduced motion gets the same, whatever
+  the checkbox says, from the moment the system's setting changes (owner, 2027-01-01). Test: `web-tests/test_status_bar_page.py`,
+  `web-tests/test_account_page.py`, `web-tests/test_idle_tips_page.py`.
   </details>
 
 - `req/shell/resources-dialog/unload-python` An "Unload Python after each run" checkbox beside Animations in the resources dialog's CPU tab trades speed for memory.
@@ -4083,6 +4099,15 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-11-02. The build writes both: the sitemap lists the site's own pages;
   `robots.txt` names the sitemap and disallows `/app/`, the app and every study's address in it,
   leaving the site's pages open to crawlers. Test: `web-tests/test_published_site.py`.
+  </details>
+
+- `req/shell/site/headers` Every address of the site tells the browser to come by https alone, to take each file as the type stated, and to let no other site frame it.
+  <details>
+
+  Set by the owner on 2027-01-01. The build writes them for Cloudflare to add: https alone for a year from each visit, for
+  the name visited (the site's two names each say it, no other name under them is bound by it); no guessing of a file's
+  type; frames of the site's own pages alone; and a link away tells the other site's server the site's name, never the page's
+  address. Sending an `http://` address on to https is a setting of Cloudflare's. Test: `web-tests/test_published_site.py`.
   </details>
 
 - `req/shell/site/icons` The site, the app and each study show their own icon in the tab and their own poster and description in a shared link.

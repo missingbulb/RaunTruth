@@ -11,6 +11,7 @@ import { writeToUs } from "./write_to_us.js";
 import { wordsOf } from "./sign_in_failure.js";
 import { studyStore } from "../storage/study_store.js";
 import { work } from "../base/pending.js";
+import { composing } from "../base/composing.js";
 import { settle } from "../base/pacing.js";
 /** @import { Query } from "./page.js" */
 /** @import { Account } from "./account.js" */
@@ -269,11 +270,11 @@ export function studyRequest({ $, systems, signIn }) {
   });
 
   $("#request-name").oninput = draw;
-  $("#request-name").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (name()) $("#request-root").focus(); } };
+  $("#request-name").onkeydown = (e) => { if (e.key === "Enter" && !composing(e)) { e.preventDefault(); if (name()) $("#request-root").focus(); } };
   let pasted = false;
   $("#request-root").onpaste = () => { pasted = true; };
   $("#request-root").oninput = () => { rootTyped(pasted); pasted = false; };
-  $("#request-root").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); check(); } };
+  $("#request-root").onkeydown = (e) => { if (e.key === "Enter" && !composing(e)) { e.preventDefault(); check(); } };
   $("#request-check").onclick = check;
   $("#request-switch").onclick = async () => { const mine = asked; if (await signedIn(mine) && mine === asked) check(); };
   $("#request-share").onclick = share;

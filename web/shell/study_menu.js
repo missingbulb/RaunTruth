@@ -8,6 +8,7 @@
 import { members, readers, offers, released } from "./members.js";
 import { kept, keep, usable, overlaid, lacking, differs, valuesOf, listing, refreshed } from "./study_directory.js";
 import { work } from "../base/pending.js";
+import { composing } from "../base/composing.js";
 import { answersAnyone } from "../storage/store_facts.js";
 import { redraw } from "../base/redrawn.js";
 import { html, setHTML, nodeOf } from "../base/dom.js";
@@ -301,6 +302,7 @@ export function studyMenu({ $, calls, signIn, systems, HOME, addressOf, goTo, cu
   });
   $("#study-search").oninput = filterStudies;
   $("#study-search").onkeydown = (e) => {
+    if (composing(e)) return;
     const list = rows(), at = list.findIndex((a) => a.classList.contains("active"));
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();

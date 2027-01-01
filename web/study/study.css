@@ -46,7 +46,6 @@ body.resizing #layout { transition: none; }
 /* the four on show and their icon are one group, with no bar between them */
 #statusbar #sb-res:is([data-mode=open], [data-mode=auto]:is(.raised, :hover)) #sb-res-icon { --sep: 6px; padding-left: 11px; border-left-width: 0; }
 html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: none; }
-@media (prefers-reduced-motion: reduce) { #sb-res-items, #statusbar #sb-res-icon { transition: none; } }
 #usage-dlg .res-mode { display: flex; align-items: center; gap: 6px; font-size: var(--fs-6); color: var(--dim); white-space: nowrap; }
 /* too little room: what the page is doing and the four give way; the right-hand items stay whole */
 #sb-res { flex: 0 1 auto; }
@@ -74,7 +73,6 @@ html[data-motion=off] :is(#sb-res-items, #statusbar #sb-res-icon) { transition: 
   box-shadow: 0 0 60px 20px rgba(120, 255, 170, .18); animation: copier 2.4s ease-in-out infinite alternate; }
 @keyframes copier { from { transform: translateX(0); } to { transform: translateX(calc(100cqw + 90px)); } }
 #busy.scan { container-type: inline-size; }
-@media (prefers-reduced-motion: reduce) { #busy.scan #scan-light { animation-duration: 8s; } }
 /* a box that folds: its title opens and closes it */
 .box.foldable > .sec-head h2 { display: flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; min-width: 0; }
 /* the left bar's three boxes, apart, each its own border all round (req/shell/left-bar/folding); its left edge in the

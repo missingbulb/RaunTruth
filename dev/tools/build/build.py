@@ -351,9 +351,13 @@ def robots():
 
 
 def headers():
-    """Cloudflare's _headers: the app's service worker allowed to serve the app's address with no slash too, which
+    """Cloudflare's _headers, where an address takes the lines of every rule it matches: on every address, what keeps a
+    browser to https, to the types the site states and to frames of the site's own, and the address a link away tells
+    (req/shell/site/headers); and the app's service worker allowed to serve the app's address with no slash too, which
     the site redirects to the app's own (req/shell/offline/default)."""
-    return f'/{APP}/sw.js\n  Service-Worker-Allowed: /{APP}\n'
+    return ('/*\n  Strict-Transport-Security: max-age=31536000\n  X-Content-Type-Options: nosniff\n'
+            '  X-Frame-Options: SAMEORIGIN\n  Referrer-Policy: strict-origin-when-cross-origin\n'
+            f'/{APP}/sw.js\n  Service-Worker-Allowed: /{APP}\n')
 
 
 def offline_list(out):

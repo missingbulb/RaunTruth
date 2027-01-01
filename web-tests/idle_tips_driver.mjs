@@ -5,7 +5,7 @@
 // teaches, used, closes that tip; and the card is gone once an image is open.
 // Exits 1 on a failed check, 2 when it cannot run.
 //   node web-tests/idle_tips_driver.mjs ANSWERS IMAGE.png STUDIES
-import { testWorld, check, idle, until, look, copied } from "./world.mjs";
+import { testWorld, check, idle, until, orMissed, look, copied } from "./world.mjs";
 import { STEP } from "./deadlines.mjs";
 
 const [answers, image, studies] = process.argv.slice(2);
@@ -168,6 +168,27 @@ await ready(page);
 const plain = await look(page, () => ({ card: document.querySelector("#idle-tip").checkVisibility(), middle: document.querySelector("#empty").innerText.trim() }));
 check(!plain.card && !plain.middle, "a device holding tips off shows no card and nothing in its place", plain);
 await idle(page);
+await device.close();
+
+// someone whose system asks for reduced motion, the page's own Animations left on: every tip stands still, as with them off,
+// and the system's setting changed while the page is open holds at once, each way
+device = w.device().with({ reducedMotion: "reduce" }).signedInAs(someone());
+page = await device.opens("teststudy");
+await ready(page);
+const playing = () => look(page, () => document.querySelector("#idle-tip").getAnimations({ subtree: true }).length);
+const moving = [];
+for (const n of tips) {
+  while (await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== String(n)) await page.click("#idle-tip-next");
+  if (await playing()) moving.push(n);
+}
+check(!moving.length, "with reduced motion asked of the system, every tip stands still", moving);
+while (await look(page, () => document.querySelector("#idle-tip").dataset.tip) !== "34") await page.click("#idle-tip-next");
+// the browser tells the page of the change as it draws its next frame
+const plays = (on) => orMissed(until(page, (on) => document.querySelector("#idle-tip").getAnimations({ subtree: true }).length > 0 === on, on));
+await page.emulateMedia({ reducedMotion: "no-preference" });
+check(await plays(true), "the system's setting let go with the page open, the tip on show plays");
+await page.emulateMedia({ reducedMotion: "reduce" });
+check(await plays(false), "asked for again, it stands still");
 await device.close();
 
 // with an image opened here lately, the tip on recent images shows

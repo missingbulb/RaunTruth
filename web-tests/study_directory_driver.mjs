@@ -3,9 +3,17 @@
 // when the device last read it; the page reads those files, and only then, on a first visit or when something no longer
 // matches. Exits 1 on a failed check.
 //   node web-tests/study_directory_driver.mjs
-import { testWorld, check, expecting, idle, orMissed, unsettled, held, look } from "./world.mjs";
+import { testWorld, check, expecting, idle, orMissed, unsettled, held, look, act } from "./world.mjs";
 import { STEP } from "./deadlines.mjs";
 import { covering } from "./instruments/store_cells.mjs";
+
+// Enter as the field hears it when it ends a word composed by an input method (Japanese, Chinese, Korean): while composing, and
+// Safari's, which comes just after; whether the page took each for its own
+const composedEnter = (page, field) => act(page, (sel) => [{ isComposing: true }, { keyCode: 229 }].map((how) => {
+  const e = new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true, ...how });
+  document.querySelector(sel).dispatchEvent(e);
+  return e.defaultPrevented;
+}), field);
 
 const KEPT = "rauntruth-study-directory";
 const w = await testWorld();
@@ -178,6 +186,9 @@ try {
     await settled(page, Object.keys(SAYS).sort());
     check(JSON.stringify(await found()) === JSON.stringify([C]) && await page.isHidden("#study-none"), "once they land, the open switcher shows the rows the typed search finds, and no others", await found());
     check(await look(page, () => document.querySelector("#study-list a.active")?.dataset.id) === C, "and marks the first of them", await look(page, () => document.querySelector("#study-list a.active")?.dataset.id ?? null));
+    // the Enter that ends a word composed in Japanese, say: the word is taken, and the study found is not opened
+    check((await composedEnter(page, "#study-search")).every((x) => x === false), "Enter ending a composed word in the search is left to the field");
+    check(await page.inputValue("#study-search") === "gamma" && await look(page, () => document.querySelector("#study-menu").open), "and opens no study");
     await device.close();
   }
 

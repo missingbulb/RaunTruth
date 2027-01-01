@@ -8,11 +8,20 @@ SITE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 HEADERS = open(os.path.join(SITE, '_headers')).read() if os.path.isfile(os.path.join(SITE, '_headers')) else ''
 
 
+def headers_at(said, at):
+    """The headers a _headers file's text adds to the address at: those of every rule it matches, a rule ending in * matching
+    each address under it."""
+    out = {}
+    for rule, lines in re.findall(r'^(/\S*)\n((?:[ \t]+.*\n?)*)', said, re.M):
+        if at == rule or (rule.endswith('*') and at.startswith(rule[:-1])):
+            out.update(line.strip().split(': ', 1) for line in lines.splitlines())
+    return out
+
+
 class Site(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
-        for at, name, value in re.findall(r'^(/\S*)\n[ \t]+([\w-]+):\s*(.*)$', HEADERS, re.M):
-            if self.path.split('?')[0] == at:
-                self.send_header(name, value)
+        for name, value in headers_at(HEADERS, self.path.split('?')[0]).items():
+            self.send_header(name, value)
         super().end_headers()
 
     def translate_path(self, path):
