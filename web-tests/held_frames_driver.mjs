@@ -14,7 +14,7 @@ const PAGE = `<!doctype html><button id="go">go</button><div id="a">.</div><div 
   const a = document.querySelector("#a"), b = document.querySelector("#b"), soon = answers(1), late = answers(300);
   let also = "";
   soon.onmessage = () => { a.textContent += "a"; if (also === "forced") a.offsetWidth; };
-  late.onmessage = () => { b.textContent += "b"; if (also === "next frame") requestAnimationFrame(() => requestAnimationFrame(() => { b.textContent += "b"; })); };
+  late.onmessage = () => { b.textContent += "b"; if (also === "next frame") requestAnimationFrame(() => requestAnimationFrame(() => { b.textContent += "b"; })); }; // waits on purpose (no event): the later draw is what is tested
   document.querySelector("#go").onclick = () => { soon.postMessage(0); late.postMessage(0); };
 </script>`;
 
@@ -44,7 +44,7 @@ try {
   check(redrawn === 2, "a write left to a later frame is counted", redrawn);
   await page.evaluate(() => {
     const go = document.querySelector("#go");
-    go.onclick = () => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { go.textContent = "drawn"; })));
+    go.onclick = () => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => { go.textContent = "drawn"; }))); // waits on purpose (no event): the later draw is what is tested
   });
   await settled(page);
   await page.click("#go");

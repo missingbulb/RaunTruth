@@ -243,7 +243,7 @@ const told = async (line, warned, body = adds(line)) => {
 
 // ---- a panel in before the logic has said what the study's own view state is
 {
-  const late = `await new Promise((ok) => setTimeout(ok, 1500));\n${testStudyFile("web/logic.js").replace("viewState = {", "viewState = { early: null,")}`;
+  const late = `await new Promise((ok) => setTimeout(ok, 1500));\n${testStudyFile("web/logic.js").replace("viewState = {", "viewState = { early: null,")}`; // waits on purpose (a slow computer): the logic is late to say what its state is
   const writes = tasksModule.replace("const $ = shell.$", 'shell.watched.set({ early: shell.watched.get().study.truth === null ? "written" : "too soon" }); const $ = shell.$');
   check(writes !== tasksModule, "the tasks' module, as served, writes as it is mounted");
   const page = await open(true, { arranging: (d) => d.servesTestStudyFile("web/logic.js", late).servesTestStudyFile("web/ground-truth-tasks/tasks.js", writes) });

@@ -192,7 +192,7 @@ web-tests/test_ruler_page.py: playwright-aaa, 5 devices, 5 page loads
 web-tests/test_sandbox_not_stood_in.py: repo-scan
 web-tests/test_sandbox_page.py: playwright-other, 3 devices, 3 page loads
 web-tests/test_sandboxed_state_js.py: node-unit
-web-tests/test_sandboxed_state_page.py: playwright-other, 5 devices, 5 page loads
+web-tests/test_sandboxed_state_page.py: playwright-other, 8 devices, 8 page loads
 web-tests/test_saves_checked.py: playwright-other, 1 devices, 0 page loads
 web-tests/test_saves_crossing.py: node-unit
 web-tests/test_saves_meeting.py: node-unit
