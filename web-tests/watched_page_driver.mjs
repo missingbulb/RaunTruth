@@ -138,7 +138,7 @@ check(!s.draws["summary-box/counts"] && !s.draws["ground-truth-tasks/counts"], "
 check(await page.evaluate((b) => window.teststudy.model().marks[2] === window.teststudy.model().marks[2] && window.teststudy.model().marks[2].x === b.x, before),
   "the model is untouched while it moves", before);
 await idle(page);
-const ringMoved = await page.evaluate(() => { const r = document.querySelector('#overlay [data-layer="study:selected"] circle'), c = document.querySelector('[data-layer="study:marks"] circle[data-id="m3"]'); return r && r.getAttribute("cx") === c.getAttribute("cx"); });
+const ringMoved = await page.evaluate(() => { const r = document.querySelector('#overlay [data-layer="marked"] > [data-id="selected"] circle'), c = document.querySelector('[data-layer="study:marks"] circle[data-id="m3"]'); return r && r.getAttribute("cx") === c.getAttribute("cx"); });
 check(ringMoved, "the ring follows the dragged mark", ringMoved);
 await reset();
 await page.mouse.up();
