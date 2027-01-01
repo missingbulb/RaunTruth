@@ -150,7 +150,7 @@ web-tests/test_model_lock_page.py: playwright-other, 3 devices, 2 page loads
 web-tests/test_model_to_lock_saga.py: playwright-other, 4 devices, 4 page loads
 web-tests/test_module_preloads.py: process
 web-tests/test_motion_pace.py: node-unit
-web-tests/test_offline_page.py: playwright-other, 2 devices, 7 page loads
+web-tests/test_offline_page.py: playwright-other, 2 devices, 10 page loads
 web-tests/test_offline_progress_page.py: playwright-other, 1 devices, 2 page loads
 web-tests/test_old_worker_page.py: playwright-other, 1 devices, 4 page loads
 web-tests/test_onedrive_setup_saga.py: playwright-aaa, 2 devices, 2 page loads
