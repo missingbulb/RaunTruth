@@ -1,7 +1,7 @@
 // Drives the Image Viewer in headless Chromium, signed in, against the fakes of Google's sign-in and of a Drive
 // holding one private folder only the user's token reaches. Checks req/shell/drive/renewal: with the token run out, a
-// click that reads Drive renews it once, silently, and the read goes on with the new token; a click in the token's
-// last ten minutes renews it while the read goes on at once; a click with a fresh token asks nothing; a read with no
+// click that reads Drive renews it once, silently, and the read goes on with the new token, as do two reads of one
+// click; a click in the token's last ten minutes renews it while the read goes on at once; a click with a fresh token asks nothing; a read with no
 // click behind it opens nothing and waits for the user to sign back in (req/shell/account/sign-in-again), as does one
 // whose click Google's window answered with no token, Google's window opening where Google's script places it
 // (Chromium alone reports where a page asked a window to open). And req/shell/account/flicker: after a renewal, "Why
@@ -57,7 +57,9 @@ async function session(left, { clock = left < 0 } = {}) {
       // the module in before any click: the page does not count its loading as work, so a click would end with nothing read
       const drive = import(location.origin + "/web/storage/systems/drive.js");
       drive.then(() => { b.dataset.ready = ""; });
-      b.onclick = () => drive.then(({ drive: remote }) => remote.list(folder, ".png").orThrow()).then((l) => (b.dataset.got = l.map((f) => f.name).join()), (e) => (b.dataset.got = "error: " + e.message));
+      // data-reads: how many reads the click makes at once, each of its own ending
+      b.onclick = () => drive.then(({ drive: remote }) => Promise.all([".png", ".tif"].slice(0, Number(b.dataset.reads || 1)).map((end) => remote.list(folder, end).orThrow())))
+        .then((ls) => (b.dataset.got = ls.flat().map((f) => f.name).join()), (e) => (b.dataset.got = "error: " + e.message));
       document.body.append(b);
     });
   }, PRIVATE);
@@ -112,6 +114,16 @@ async function click(page) {
   // counted from the click, the slide open among them: a slow machine takes the three seconds to get here, and it is sliding shut already
   check(!!(await orMissed(page.waitForFunction((n) => window.cssMotions.slice(n).filter((m) => m.name === "max-width" && m.ended).length > 1, slid))), "sliding shut");
   check(await page.evaluate(() => $("#why-flicker").hidden), "and hidden once it has");
+  await ctx.close();
+}
+{
+  // two reads in one click: the second meets the run-out token while Google's window is being opened for the first, as
+  // Firefox lets what waits go on within window.open
+  const { ctx, page, reads } = await session(-3600e3);
+  await page.evaluate(() => { $("#test-read").dataset.reads = "2"; });
+  const { got, asked } = await click(page);
+  check(got === "private.png" && asked.length === 1, "with the token run out, one click that reads Drive twice at once asks Google once", { got, asked });
+  check(reads().length === 2 && reads().every((t) => t === NEW), "and both reads carry the renewed token", reads());
   await ctx.close();
 }
 {

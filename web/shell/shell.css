@@ -282,10 +282,11 @@ html.offline #sb-online :is(.off, .word) { display: block; }
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
 .guide-pointer::before { content: ""; position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); opacity: 0;
   animation: guide-click 13.5s linear calc((var(--turn) - 3) * 4.5s) infinite; }
+/* undimmed is brightness(1), never none: WebKit's page process dies animating a filter between none and a function */
 @keyframes guide-turn {
   0% { z-index: var(--z-float); filter: brightness(.6); transform: none; }
-  3%, 32% { filter: none; transform: scale(1.04); }
-  33.3% { z-index: var(--z-float); filter: none; transform: none; }
+  3%, 32% { filter: brightness(1); transform: scale(1.04); }
+  33.3% { z-index: var(--z-float); filter: brightness(1); transform: none; }
   33.4% { z-index: var(--z-over); }
   36%, 100% { z-index: var(--z-over); filter: brightness(.6); transform: none; }
 }
