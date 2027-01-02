@@ -42,6 +42,8 @@ export function registry(all) {
     // what a device kept before entries said their system is of the first, the only one there was
     /** @param {{ kind?: string }} entry */
     ofKept: (entry) => (entry.kind === undefined ? all[0] : ofKind(entry.kind)),
+    /** @param {string | undefined} kind the first system's where there is none */
+    orFirst: (kind) => ofKind(kind) ?? all[0],
     // a system's storage layer, the same one whoever asks
     store,
     // the names of the systems this site has, joined, where one line is about them all

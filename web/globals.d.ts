@@ -16,6 +16,8 @@ interface SiteConfig {
   };
   // the Dropbox app a person connects their Dropbox to; empty, or in a config of before, Dropbox is off
   readonly dropbox?: { readonly appKey: string };
+  // the Microsoft app a person signs in to; empty, or in a config of before, Microsoft is off
+  readonly microsoft?: { readonly clientId: string };
 }
 
 // the File System Access pickers' options, as far as the page passes them

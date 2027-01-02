@@ -4,22 +4,24 @@
 // words saying what went wrong, empty when nothing did; repeats(), whether another click may ask again before it settles; logOut().
 "use strict";
 import { redrawHTML } from "../base/redrawn.js";
+import { sayFailure } from "./sign_in_failure.js";
+/** @import { Failure } from "./sign_in_failure.js" */
 
 /**
  * @param {HTMLDialogElement} dialog
- * @param {{ logo: () => import("../base/dom.js").Markup, again: () => Promise<string>, repeats: () => boolean, logOut: () => void }} deps
+ * @param {{ logo: () => import("../base/dom.js").Markup, again: () => Promise<string | Failure>, repeats: () => boolean, logOut: () => void }} deps
  */
 export function signInAgain(dialog, { logo, again, repeats, logOut }) {
   const go = /** @type {HTMLButtonElement} */ (dialog.querySelector("#sign-in-again")), failed = /** @type {HTMLElement} */ (dialog.querySelector("#sign-in-again-failed"));
-  /** @param {string} text */
-  const say = (text) => { failed.textContent = text; failed.hidden = !text; };
+  /** @param {string | Failure} why */
+  const say = (why) => sayFailure(failed, why);
   let wanted = false, clicks = 0;
   // a browser that closes a modal dialog on a second Escape whatever the page says: it comes back while still wanted
   dialog.addEventListener("close", () => { if (wanted && !dialog.open) dialog.showModal(); });
   go.addEventListener("click", () => {
     say(""); go.disabled = !repeats(); go.classList.add("working");
     const mine = ++clicks, last = () => mine === clicks;
-    again().then((why) => { if (last()) say(why); }, (e) => { if (last()) say(e?.message || String(e)); }).finally(() => { if (last()) { go.disabled = false; go.classList.remove("working"); } });
+    again().then((why) => { if (last()) say(why); }, (e) => { if (last()) say(e?.message ? e : String(e)); }).finally(() => { if (last()) { go.disabled = false; go.classList.remove("working"); } });
   });
   /** @type {HTMLElement} */ (dialog.querySelector("#sign-in-again-out")).addEventListener("click", logOut);
   return {

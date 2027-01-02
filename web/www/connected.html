@@ -7,9 +7,14 @@
 <!-- Where a storage system's own window comes back to once the person answered it: what it said is handed to the page that
      asked, which the system's window cut off from this one, and the window closes. -->
 <script>
-  new BroadcastChannel("rauntruth-connected").postMessage(Object.fromEntries(new URLSearchParams(location.search)));
+  const answer = Object.fromEntries(new URLSearchParams(location.search));
+  new BroadcastChannel("rauntruth-connected").postMessage(answer);
   history.replaceState(null, "", location.pathname);
-  window.close();
+  if (!answer.admin_consent) window.close();
 </script>
-<p>You can close this window.</p>
+<p><span id="said"></span> You can close this window.</p>
+<script>
+  // an organization's administrator comes back here from approving the site, in a window no page of the site opened
+  if (answer.admin_consent) document.getElementById("said").textContent = answer.error ? "RaunTruth was not approved." : "RaunTruth is approved for your organization. Its people can now sign in with Microsoft.";
+</script>
 </html>

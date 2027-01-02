@@ -14,6 +14,7 @@ import os
 import pytest
 import re
 import sys
+import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..'))
@@ -99,7 +100,7 @@ def test_the_repo_around_the_site_never_ships():
 
 def test_assembling_copies_the_set_under_the_published_tree(tmp_path):
     tracked = open(os.path.join(ROOT, 'web', 'config.js')).read()
-    build.assemble(ROOT, str(tmp_path), {'GOOGLE_API_KEY': 'k'})
+    build.assemble(ROOT, str(tmp_path), {'GOOGLE_API_KEY': 'k', 'MICROSOFT_CLIENT_ID': 'acme-app'})
     on_disk = {os.path.relpath(os.path.join(d, f), tmp_path) for d, _, fs in os.walk(tmp_path) for f in fs}
     assert {build.served(p) for p in published()} <= on_disk
     assert '"apiKey": "k"' in open(tmp_path / 'app' / 'config.js').read()
@@ -213,6 +214,30 @@ def test_the_privacy_policy_terms_and_license_are_published_at_the_top_and_linke
     privacy = (tmp_path / 'privacy.html').read_text()
     # Google's consent screen requires the policy to say Google user data is used under its Limited Use rules
     assert 'https://developers.google.com/terms/api-services-user-data-policy' in privacy and 'Limited Use' in privacy
+
+
+def test_an_administrators_page_opens_microsofts_approval_of_this_site(tmp_path):
+    """req/shell/onedrive/approval: the page is the site's own where Microsoft is on, and asks for what the sign-in asks for."""
+    build.assemble(ROOT, str(tmp_path), {})
+    assert not (tmp_path / 'microsoft-approval.html').exists(), 'published with no Microsoft app to approve'
+    build.assemble(ROOT, str(tmp_path), {'GOOGLE_API_KEY': 'k', 'MICROSOFT_CLIENT_ID': 'acme-app'})
+    page = (tmp_path / 'microsoft-approval.html').read_text()
+    [link] = re.findall(r'href="(https://login\.microsoftonline\.com/[^"]+)"', page)
+    asked = urllib.parse.parse_qs(urllib.parse.urlsplit(markup.unescape(link)).query)
+    assert asked['client_id'] == ['acme-app'] and asked['redirect_uri'] == [build.SITE_URL + '/connected'] and 'acme-app</code>' in page
+    asks = signing_in_asks()
+    assert len(asks) >= 5 and sorted(s.split('/')[-1] for s in asked['scope'][0].split()) == sorted(asks)
+    for scope in asks:
+        assert f'<code>{scope}</code>' in page, f'the page does not say that {scope} is asked for'
+    # served without .html, the app and the sitemap naming it so
+    assert build.SITE_URL + '/microsoft-approval<' in (tmp_path / 'sitemap.xml').read_text()
+
+
+def signing_in_asks():
+    """What signing in with Microsoft asks for, by the page's own code."""
+    signing, store = (open(os.path.join(ROOT, 'web', *p.split('/'))).read() for p in ('shell/identity/microsoft.js', 'storage/systems/onedrive.js'))
+    asked = re.search(r'const scopes = `([^`$]+)\$\{access\.write\}`', signing).group(1).split()
+    return [*asked, re.search(r'write: "([^"]+)"', store).group(1).split('/')[-1]]
 
 
 def words(html):

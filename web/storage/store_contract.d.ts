@@ -42,8 +42,9 @@ export type StoreLink = { kind: "file" | "folder"; id: string };
 /** The parts of a study's study.json that name the store */
 export type StoreManifest = { root?: string; files?: { from?: string[] }; thumbs?: string };
 /** Who an item is shared with: anyone with its link, edits whether the link may change it and grant what takes the link off
- * (null for no link), and those named on it, role what the store calls what they may do */
-export type Sharing = { link: { edits: boolean; grant: string } | null; people: { email: string | null; name: string | null; edits: boolean; role: string }[] };
+ * (null for no link), and those named on it, role what the store calls what they may do;
+ * address: the link is the very one the item is known by, so taking it off loses the item; partial: the system tells this account of itself alone */
+export type Sharing = { link: { edits: boolean; grant: string; address?: boolean } | null; people: { email: string | null; name: string | null; edits: boolean; role: string }[]; partial?: boolean };
 /** A folder and the names looked for in it */
 export type NamedAsk = { folder: string; names: readonly string[] };
 /** What a look in several folders answers: each folder's entries of those names, or why it was not listed, and whether each
@@ -95,6 +96,8 @@ export type StoreWords = {
 export type StoreSharing = {
   apart(id: string): boolean; narrows: boolean;
   link(kind: "file" | "folder", id: string): string; check: string; open: string; refused: string;
+  /** why a link the item is known by is not taken off here; that the account is told of itself alone: where the system has either */
+  address?: string; partial?: string;
   general: { link: { name: string; view: string; edit: string; viewer: string; editor: string }; named: { name: string; says: string } };
   pictures: Record<"link" | "named" | "editor", string[]>;
 };
@@ -109,7 +112,8 @@ export interface StoreWriter {
   ours(id: string): Pending<ReadOutcome<boolean>>;
   /** over: the revision the new contents were made from, which a store able to refuses the write for where the file has moved on (changed) */
   replace(id: string, blob: Blob, options?: { keepForever?: boolean; over?: string }): Pending<ReadOutcome<Written> | Changed>;
-  share(id: string): Pending<ReadOutcome<void>>;
+  /** the link that opens it now, where that is another than the one it was asked of */
+  share(id: string): Pending<ReadOutcome<string | void>>;
   unshare(id: string, grant: string): Pending<ReadOutcome<void>>;
   trash(id: string): Pending<ReadOutcome<void>>;
 }

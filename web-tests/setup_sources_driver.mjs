@@ -61,7 +61,7 @@ await expecting(/not read|not listed|not saved|not synced|offline|disconnected/i
   await back();
   // the save itself met by the network going
   await covering(page, "sources.folders", "copy", "offline", async () => {
-    back = await cutUnder((c) => c.kind === "write" && c.id === settingsFile.id, () => unsettled(page).click('[data-panel="sources"] li[data-id="' + alpha.id + '"] button[aria-label="Remove from study"]'),
+    back = await cutUnder((c) => c.kind === "write" && c.id === settingsFile.id, async () => { await page.click('[data-panel="sources"] li[data-id="' + alpha.id + '"] button[aria-label="Remove from study"]'); await unsettled(page).click("#folder-dlg-go"); },
       () => until(page, () => document.querySelector('[data-panel="sources"] [role=status]').classList.contains("err")));
     await check(/offline|internet/i.test(await status()), "offline as a folder is taken out: the section says so", await status());
   });
@@ -82,12 +82,14 @@ studyFile({ folders: [alpha.id] });
   const more = w.folder("Theirs too", { in: "someone" }).public();
   studyFile({ folders: [...was, theirs.id, elsewhere.id, more.id] });
   await page.click(`[data-panel="sources"] li[data-row="data"][data-id="${elsewhere.id}"] button[aria-label="Remove from study"]`);
+  await page.click("#folder-dlg-go");
   await check(JSON.stringify(saved()) === JSON.stringify([...was, theirs.id, more.id]), "and as one is taken out here", saved());
 }
 // the settings file renamed elsewhere since the page read it: the save stops, saying so
 w.renameFile(settingsFile, "renamed.json");
 await covering(page, "sources.folders", "copy", "renamed", async () => {
   await page.click('[data-panel="sources"] li[data-id="' + alpha.id + '"] button[aria-label="Remove from study"]');
+  await page.click("#folder-dlg-go");
   await check(/renamed or moved/.test(await status()) && JSON.parse(settingsFile.bytes.toString()).folders.includes(alpha.id), "the settings file renamed elsewhere: Remove from study writes nothing and says why", await status());
 });
 w.renameFile(settingsFile, "rauntruth-study.json");
@@ -104,7 +106,8 @@ await expecting(/signed out|not saved|webmanifest|401/i, async () => {
   await covering(page, "sources.folders", "copy", "signed-out", async () => {
     const h = held();
     w.driveHolds((c) => (c.kind === "write" && c.id === settingsFile.id ? h.hold() : null));
-    await unsettled(page).click('[data-panel="sources"] li[data-id="' + alpha.id + '"] button[aria-label="Remove from study"]');
+    await page.click('[data-panel="sources"] li[data-id="' + alpha.id + '"] button[aria-label="Remove from study"]');
+    await unsettled(page).click("#folder-dlg-go");
     await h.asked;
     await w.device().signedOutElsewhere(page, { cutting: true });
     w.driveHolds(null); h.release();
@@ -130,7 +133,8 @@ await expecting(/not listed|404|cannot see this sharing/i, async () => {
 await covering(page, "sources.folders", "copy", "trashed", async () => {
   const h = held();
   w.driveHolds((c) => (c.kind === "write" && c.id === settingsFile.id ? h.hold() : null));
-  await unsettled(page).click('[data-panel="sources"] li[data-id="' + alpha.id + '"] button[aria-label="Remove from study"]');
+  await page.click('[data-panel="sources"] li[data-id="' + alpha.id + '"] button[aria-label="Remove from study"]');
+  await unsettled(page).click("#folder-dlg-go");
   await h.asked;
   w.trashFile(settingsFile);
   w.driveHolds(null); h.release();

@@ -204,6 +204,8 @@ export function dataMode(ctx) {
   /** @type {Map<string, { sha: string, modified: string | null }>} */
   const contents = new Map();
   let found = false, cutShort = false;
+  // the epoch whose folders are all listed
+  let listedOf = -1;
   /** @param {FolderFile[]} files */
   const known = (files) => { for (const f of files) { const c = f.sha ? null : contents.get(f.id); if (c && c.modified === f.modified) f.sha = c.sha; } return files; };
   /** @param {FolderFile} f @param {unknown} sha */
@@ -284,6 +286,7 @@ export function dataMode(ctx) {
       await Promise.all(listing.values());
       if (of !== epoch) return;
       cellsensPairs();
+      listedOf = of;
       // a study folder's own name, which its listing does not give
       const unnamed = roots.filter((id) => nodes.has(id) && !folderNames.has(id));
       /** @param {unknown} error */
@@ -302,6 +305,16 @@ export function dataMode(ctx) {
       await catchUp(of);
       await indexFound(of);
     } finally { slot.done(); } })(), "the study's folders listed"));
+  }
+  // how many images are in the study by the listed folder id alone: those under it and under no other listed folder; null where
+  // the folders are not all listed
+  /** @param {string} id @returns {number | null} */
+  function imagesOnlyBy(id) {
+    /** @param {string[]} from */
+    const under = (from) => { const all = new Set(from); for (const at of all) for (const f of nodes.get(at)?.folders ?? []) all.add(f); return all; };
+    if (listedOf !== epoch || cutShort) return null;
+    const others = under(roots.filter((r) => r !== id)), leaving = [...under([id])].filter((f) => !others.has(f)).map((f) => nodes.get(f));
+    return leaving.some((n) => !n || n.error) ? null : leaving.reduce((sum, n) => sum + imagesOf(/** @type {FolderNode} */ (n)).length, 0);
   }
   // a cellSens image's _<name>_ folder is part of the image, not a folder of the study (req/shell/image/cellsens): it
   // leaves the list, and its .vsi carries the .ets in it and the pair's size
@@ -996,6 +1009,7 @@ export function dataMode(ctx) {
     },
     // the stage changed, by a promotion or a move back: what it opens and closes of the data shows at once
     stageChanged() { showFrozen(); draw(); },
+    onlyBy: imagesOnlyBy,
     // the study's TIFFs, once its folders are listed
     async tiffs() { await load(); return [...nodes.values()].flatMap(imagesOf).filter((f) => /\.tiff?$/i.test(f.name)).map(({ id, name }) => ({ id, name })); },
     // whether the previews know of a stack

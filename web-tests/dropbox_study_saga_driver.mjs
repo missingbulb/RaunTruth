@@ -1,6 +1,7 @@
 // The saga of a study kept in Dropbox, in headless Chromium against the fakes of Google and Dropbox: a tagger signed in with Google
 // opens it, is told which sign-in it needs and signs in with Dropbox in its window, opens an image, annotates it from nothing and hands
-// the model in; their token runs out and is given again in a click; they sign out, and the study asks again.
+// the model in; their token runs out and is given again in a click; they sign out, the study asks
+// again, and signed in again they find their settings.
 //   node web-tests/dropbox_study_saga_driver.mjs ANSWERS STUDIES IMAGE [SHOTS]
 import fs from "node:fs";
 import path from "node:path";
@@ -105,6 +106,9 @@ await idle(back);
 await back.close();
 
 // signed out, the study comes in anew and asks
+await page.click("#theme");
+await idle(page);
+const theme = () => look(page, () => document.documentElement.dataset.theme), chosen = await theme();
 await page.click("#user-menu summary");
 await shot(page, shots, "menu");
 check(await look(page, () => $("#who-where").textContent) === ADA && (await page.textContent("#sign-in")).includes("Switch Account"), "the user menu says who is signed in, and offers to switch");
@@ -120,5 +124,12 @@ const before = w.dropbox.calls().length;
 await pressDrive(page);
 await asksForDropbox(page);
 check(w.dropbox.calls().length === before, "put aside, it is asked again by the click that needs it, Dropbox asked nothing meanwhile");
+
+// signing in opens the study afresh, before their settings are read again
+await page.click("#needs-sign-in");
+await until(page, () => !document.querySelector("#needs-dlg").open && document.documentElement.dataset.stage === "Analyze");
+await idle(page);
+check(chosen === "dark" && await theme() === chosen, "signed in again, their settings are as they left them", await theme());
+check(await look(page, () => document.activeElement?.matches("#user-menu > summary")), "and the keyboard is on their own menu, not lost with the page read afresh", await look(page, () => document.activeElement?.outerHTML.slice(0, 80)));
 
 await w.end();
