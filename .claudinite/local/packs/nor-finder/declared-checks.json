@@ -644,5 +644,22 @@
         "unlessLineMatches": "/^\\s*(\\/\\/|\\*|\\/\\*)/"
       }
     ]
+  },
+  {
+    "id": "version-history-word-cap",
+    "on_fail": "block",
+    "since": "2026-12-30",
+    "scope": "action",
+    "failureMessage": "an over-long Version-history line is otherwise refused only after its commit, and costs one more commit to reword it",
+    "guardToolCalls": [
+      {
+        "tool": "Bash",
+        "inputField": "command",
+        "inputMatches": "/\\bcommit\\b/",
+        "match": "/(^|[\"'])Version-history:([ \\t]+([^\\s(\"']|[\"']\\w|\\(([^\\st\"']|t[^\\si\"']))([^\\s\"']|[\"']\\w)*){21}/m",
+        "what": "a commit whose Version-history line runs past 20 words: \"{match}\"",
+        "fix": "say it in at most 20 words before committing, a closing \"(tip 34)\" not counted"
+      }
+    ]
   }
 ]

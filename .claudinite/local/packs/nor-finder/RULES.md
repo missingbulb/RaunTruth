@@ -153,6 +153,12 @@ every repo gets it.
   focus, several seeds, each bug fixed test-first, each owner's call asked with its screenshots.
   (exploring-the-ui)
 
+## The owner's ideas
+
+- **Reporting on work the owner opened with an idea of their own** - say for each idea whether it
+  was built, and keep one left out, for whatever reason, among the open items with that reason until
+  they drop it; work done beside it never stands in for it. (owner-idea-accounted)
+
 ## Telling of a test run
 
 - **Telling the owner how a test run went** - account for every test in one line, never only those
@@ -219,6 +225,15 @@ every repo gets it.
   the lab's or CI's: what is called, when, by whom, how often; a scope, a picker, a share) - put
   each one to the owner as its own approval question before building it, never folded into an
   approved plan. (network-calls-approved)
+
+- **Planning how the page uses another outside service for a job one already does** (a storage
+  system, a sign-in) - start from what each step a person takes needs and the best way the new
+  service's own documents offer for it (a batch, a richer listing), never from the calls made to the
+  first service. (new-service-from-the-need)
+
+- **Reporting that an outside service cannot do what the page needs** - first check every route its
+  documents list and find others hitting the same wall on its forum, since a limit nobody complains
+  of is likely misread. (others-hit-the-wall)
 
 ## The page's controls
 

@@ -38,3 +38,28 @@
   page-python-imports. Version-history conflicts, requirement-number conflicts and a test's own
   route losing to the harness's were removed by #750, #652 and #1033.
 - **Actor:** @missingbulb (owner), asking for growth from every session since the last growth run.
+
+## 2026-12-30 · declined · a rule or guard against starting two page-test runs at once
+- **Source:** the captured sessions of 2026-12-29, by hash: 61ff897352117ad5, 8cc60ef15b2b3153,
+  ffec8f0aa61467e5.
+- **Reason:** each put the failure down to two runs building dev/build/site at once, which nothing
+  locks (dev/tools/build/pytest_ci.py). A lock there removes the case; a rule would only teach going
+  round it. Four builds started together on 2026-12-30 all passed, so it is not reproduced.
+- **Actor:** claudinite/growth-extract (#1858).
+- **Model:** claude-opus-5-6
+
+## 2026-12-31 · declined · again, a rule or guard against two page-test runs at once, now reproduced
+- **Source:** the captured sessions of 2026-12-30, by hash: 61f2db7e174dfcfe, 00c70d4af6d5c493,
+  b71c1e3e0fe17153; and four builds started together in a scratch clone, three rounds.
+- **Reason:** no longer unreproduced: in one round two of the four builds died on a file another had
+  just removed from dev/build/site. The verdict stands: a lock in dev/tools/build/build.py removes
+  the case, outside this run's write scope, and a rule would only teach going round it.
+- **Actor:** claudinite/growth-extract (#1898).
+- **Model:** claude-opus-5-6
+
+## 2026-12-31 · declined · a rule to find the cause before asking to raise a recorded draw count
+- **Source:** the captured session of 2026-12-31, by hash: 00c70d4af6d5c493 (#1903).
+- **Reason:** one instance; the owner's question led to the cause, and the count stayed.
+  `req/checks/render-cost` already lets no count rise unseen, and the rise in #1907 was a real one.
+- **Actor:** claudinite/growth-extract (#1918).
+- **Model:** claude-opus-5-6
