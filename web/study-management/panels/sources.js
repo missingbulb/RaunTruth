@@ -11,6 +11,7 @@ import { SETTINGS, IMAGES, setFolders } from "../../storage/study_root.js";
 import { reapply } from "../../formats/save_policy.js";
 import { etsPath, isVsi } from "../../formats/vsi.js";
 import { redraw } from "../../base/redrawn.js";
+import { linkRefused } from "../../shell/support_request.js";
 /** @import { Lent, Panel, SetupStudy } from "../setup_parts.js" */
 /** @import { ModelFormat } from "../../storage/github.js" */
 /** @import { StudySettings } from "../../storage/study_root.js" */
@@ -28,7 +29,7 @@ const DASH = "—";
  * @param {Lent} lent
  * @returns {Panel}
  */
-export function panel({ $, systems, remote, account, place, calls, stageAllows, status, failed, foldersChanged }) {
+export function panel({ $, systems, remote, account, place, calls, stageAllows, status, failed, foldersChanged, images }) {
   const el = $('[data-panel="sources"]');
   let /** @type {SetupStudy | null} */ manifest = null, started = false, epoch = 0, managing = false, /** @type {StoreRows | null} */ last = null;
   // the names the store gave, by id: a name is asked for once
@@ -57,8 +58,8 @@ export function panel({ $, systems, remote, account, place, calls, stageAllows, 
   link.setAttribute("aria-label", "A folder's link, to add it to the study"); link.dataset.needsNetwork = "";
   const add = el_("button", { type: "button", "data-log": "folder-add", textContent: "Add folder" });
   add.dataset.needsNetwork = "";
-  /** @param {string} text @param {boolean} [err] */
-  const say = (text, err) => { message.textContent = text; message.classList.toggle("err", !!err); };
+  /** @param {string | (string | Node)[]} said @param {boolean} [err] */
+  const say = (said, err) => { redraw(message, ...[said].flat()); message.classList.toggle("err", !!err); };
 
   // the study's folders written into the study file, and the section drawn again from what the store then holds
   const change = work.counting("the study's folders changed", async (/** @type {{ add?: string[], drop?: string[] }} */ { add: joins, drop }, /** @type {string} */ said = "") => {
@@ -80,7 +81,7 @@ export function panel({ $, systems, remote, account, place, calls, stageAllows, 
     const ref = remote.parse(link.value || "");
     if (ref?.kind !== "folder") {
       const other = systems.ofLink(link.value)?.system;
-      return say(other && other.kind !== remote.kind ? `This study is in ${remote.label}: paste the link of a ${remote.label} folder.` : "Paste the link of a folder.", true);
+      return say(other && other.kind !== remote.kind ? `This study is in ${remote.label}: paste the link of a ${remote.label} folder.` : linkRefused(link.value, "Paste the link of a folder.", systems), true);
     }
     if (/** @type {StoreRows} */ (last).listed.includes(ref.id)) return say("That folder is in the study already.");
     /** @returns {boolean | null} */
@@ -94,6 +95,21 @@ export function panel({ $, systems, remote, account, place, calls, stageAllows, 
 
   const nameOf = (/** @type {string | null} */ id) => (id && names.get(id)) || DASH;
 
+  // a folder taken out is asked about first: which it is, and what leaves the study with it
+  const ask = /** @type {HTMLDialogElement} */ ($("#folder-dlg"));
+  /** @type {string | null} */
+  let leaving = null;
+  /** @param {string} id */
+  function askToDrop(id) {
+    leaving = id;
+    const n = images.onlyBy(id), whose = n === 0 ? "No image leaves the study with it." : `${n === null ? "Its images leave" : n === 1 ? "Its 1 image leaves" : `Its ${n} images leave`} the study.`;
+    $("#folder-dlg-title").textContent = `Take ${names.get(id) ?? "this folder"} out of the study?`;
+    $("#folder-dlg-says").textContent = `${whose} The folder and its files stay in ${remote.label}.`;
+    ask.showModal();
+  }
+  $("#folder-dlg-cancel").onclick = () => ask.close();
+  $("#folder-dlg-go").onclick = () => { ask.close(); if (leaving) change({ drop: [leaving] }); };
+
   /** @param {StoreRows} d */
   function drawStore(d) {
     last = d;
@@ -105,7 +121,7 @@ export function panel({ $, systems, remote, account, place, calls, stageAllows, 
       const b = el_("button", { type: "button", className: "unlist icon", "data-log": "folder-remove" });
       b.setAttribute("aria-label", "Remove from study"); b.dataset.help = "Remove from study: take this folder out of the study's folders"; b.dataset.needsNetwork = "";
       setHTML(b, html`<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>`);
-      b.onclick = () => change({ drop: [/** @type {string} */ (li.dataset.id)] });
+      b.onclick = () => askToDrop(/** @type {string} */ (li.dataset.id));
       li.append(b);
     }
     const out = can ? (d.unlisted ?? []).map((f) => {

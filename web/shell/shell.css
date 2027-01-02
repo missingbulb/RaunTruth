@@ -131,6 +131,8 @@ header > #open-setup .word { overflow-x: clip; text-overflow: ellipsis; }
 #sb-now { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
 #sb-now #status { overflow: hidden; text-overflow: ellipsis; }
 #status-fix { flex: none; padding: 2px 10px; }
+#sb-now > a { flex: none; color: var(--accent); text-decoration: none; }
+#sb-now > a:hover { text-decoration: underline; }
 #statusbar .sb-item, #statusbar .sb-item svg { transition: color 1s; }
 #statusbar .sb-item.spike, #statusbar .sb-item.spike svg { animation: spike 4s; }
 @keyframes spike { 0%, 75% { color: var(--warn); } }

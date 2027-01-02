@@ -5,8 +5,10 @@ import type { Guide } from "../guide.js";
 
 /** Who someone is at the company they signed in with; id: null where the company's emails name its accounts */
 export type User = { id?: string | null; name: string; email: string; picture: string | null };
-/** scopes: what the token may do, as the company said; asked: what it was asked for */
-export type Tokens = { token: string; until: number; scopes: string; asked: string };
+/** What has another token with no window, and until when it does */
+export type Renews = { by: string; until: number };
+/** scopes: what the token may do, as the company said; asked: what it was asked for; renews: null where only the window renews it */
+export type Tokens = { token: string; until: number; scopes: string; asked: string; renews?: Renews | null };
 /** A request in the person's name: the company's answer, or an Error with its status; writes: whether it changes anything there */
 export type Send = (url: string, init?: RequestInit & { headers?: Record<string, string> }, o?: { writes?: boolean }) => Promise<Response>;
 /** The one file of a person's settings, in their own storage (req/shell/account/settings-apart); read and replace meet one gone with a status of 404 */
@@ -38,7 +40,10 @@ export interface Identity {
   silent: boolean;
   /** in the person's click: its window. first: they are not known yet; anew: asked for the permissions again; another: they are known, and want
    *  to choose another account; fails with the words that say why */
-  ask(o: { first?: boolean; anew?: boolean; another?: boolean; email?: string }): Promise<Tokens>;
+  ask(o: { first?: boolean; anew?: boolean; another?: boolean; email?: string }): Promise<Tokens & { user?: User }>;
+  /** another token with no window, where the company gives one so; fails with its status where it will not any more */
+  renew?(by: Renews): Promise<Tokens>;
+  /** asked where its window's answer did not say */
   who(send: Send): Promise<User>;
   /** whether the permissions a token has are what the page asks for now */
   enough(t: { scopes?: string; asked?: string }): boolean;

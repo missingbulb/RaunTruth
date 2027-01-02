@@ -147,7 +147,7 @@ w.restoreFile(indexRecord());
 // change, and reads the study's folder before it says so
 await covering(page, "data.index", "copy", "renamed", async () => {
   const index = indexRecord(), remove = `[data-panel="sources"] li[data-id="${added.id}"] button[aria-label="Remove from study"]`;
-  await changedAt((c) => c.kind === "write" && c.id === index.id, () => unsettled(page).click(remove), () => {
+  await changedAt((c) => c.kind === "write" && c.id === index.id, async () => { await page.click(remove); await unsettled(page).click("#folder-dlg-go"); }, () => {
     const doc = JSON.parse(index.bytes.toString());
     w.rewriteFile(index, JSON.stringify({ ...doc, folders: doc.folders.filter((f) => f.id !== added.id) }));
     w.renameFile(settings, "renamed.json");
@@ -346,8 +346,12 @@ const modelled = async (f) => {
   return made;
 };
 // the study's folders loaded again, by Z added to the study or taken out of it
-const relist = (how = page) => page.$(`[data-panel="sources"] [data-row="data"][data-id="${z.id}"] .unlist`)
-  .then((out) => how.click(out ? `[data-panel="sources"] [data-row="data"][data-id="${z.id}"] .unlist` : `[data-panel="sources"] [data-row="unlisted"][data-id="${z.id}"] button.add`));
+const relist = async (how = page) => {
+  const out = `[data-panel="sources"] [data-row="data"][data-id="${z.id}"] .unlist`;
+  if (!await page.$(out)) return how.click(`[data-panel="sources"] [data-row="unlisted"][data-id="${z.id}"] button.add`);
+  await page.click(out);
+  return how.click("#folder-dlg-go");
+};
 const relistHeld = () => relist(unsettled(page));
 // that load begun outside a case and held at the call at picks, its listing of the folder with the new model or its read of the
 // model: the load goes on once the answer it returns is called, in the case

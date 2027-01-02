@@ -63,7 +63,8 @@ nobody has decided: what the page does there is not a requirement yet.
   button from coming back, kept among the tips the user closed (`req/shell/account/sign-in`'s settings that follow
   the user), so clearing those brings it back. Test: `web-tests/test_drive_renewal_page.py`.
 
-  Since 2026-12-31 each company's sign-in gives its own reasons: Dropbox's key lasts four hours.
+  Since 2026-12-31 each company's sign-in gives its own reasons: Dropbox's key lasts four hours. Microsoft's is renewed
+  with no window for a day (`req/shell/onedrive/sign-in`), so nothing flickers there.
   </details>
 
 - `req/shell/account/settings` The avatar's menu opens Settings: every setting that follows the user, to change and save.
@@ -106,7 +107,9 @@ nobody has decided: what the page does there is not a requirement yet.
   owner on 2026-11-02, **Kept on this device only**: every other setting the page keeps here, the
   shell's and the study on show's, each with its size and a tick to clear to forget it, and a link
   that clears them all, since the Storage tab no longer lists them (`req/shell/storage/manage`). Save writes what changed,
-  the theme at once, and when signed in saves the user's settings file; Cancel changes nothing. Test:
+  the theme at once, and when signed in saves the user's settings file; Cancel changes nothing. Set by the owner on
+  2026-12-31, the header's switch between dark and light goes back to following the system when it lands on what the
+  system uses anyway. Test:
   `web-tests/test_account_page.py`.
   </details>
 
@@ -117,7 +120,8 @@ nobody has decided: what the page does there is not a requirement yet.
   reached through
   Google's Drive API, but the settings are in the hidden folder Google keeps for the site, under a permission of its
   own (`drive.appdata`). Each company's settings file has one module of its own (`web/shell/google_settings.js`,
-  `web/shell/dropbox_settings.js`) that finds, makes, reads and replaces that one file and can do
+  `web/shell/dropbox_settings.js`, `web/shell/microsoft_settings.js`)
+  that finds, makes, reads and replaces that one file and can do
   nothing else: it is given no study, folder or store, so a study kept elsewhere cannot carry the settings with it. The
   sign-in (`web/shell/account.js`) names no store either; what a store needs of the token comes from the
   store. A study's store that answers nothing keeps no setting from being saved, and saving a study's files
@@ -1704,7 +1708,7 @@ nobody has decided: what the page does there is not a requirement yet.
   Set by the owner on 2026-12-30: asked for the images in view and the next 10, more as the list scrolls, in a
   folder's list and in Study Setup's Images & Models, each once a visit. A TIFF's comes from its folder's
   previews file, as in Drive (`req/shell/drive/previews`). Test: `web-tests/test_dropbox_setup_saga.py`,
-  `studies/viewer/web-tests/test_dropbox_link.py`.
+  `studies/viewer/web-tests/test_stores_link.py`.
   </details>
 
 - `req/shell/dropbox/sharing` A Fix closes or opens a Dropbox study folder's link.
@@ -3576,6 +3580,66 @@ nobody has decided: what the page does there is not a requirement yet.
   and `web-tests/test_offline_progress_page.py` for the progress.
   </details>
 
+- `req/shell/onedrive` A study, and an image opened by its link, may be in OneDrive, personal or of an organization.
+  <details>
+
+  Set by the owner on 2026-12-31. As for Dropbox (`req/shell/dropbox`), what the page does for a study is the same;
+  the store answers for what differs. The owner asked not to "find one-to-one replacement for existing API calls",
+  but to serve each process in the way that suits Microsoft: questions asked at one moment go out as one request, up
+  to 20 together; opening a study asks its root, what is in it and what the person may change there at once; a file's
+  version, sum and place come with every listing. A file is read and saved by a request of its own. OneDrive tells a
+  file's contents by a sum of its own, met as Dropbox's is (`req/shell/dropbox/checksums`), and refuses a save made
+  from an older file.
+
+  A shared folder is first looked at without being added to what the person has opened; its link is taken up for good
+  only when something in it is not reached otherwise. Test: `web-tests/test_store_contract.py`,
+  `web-tests/test_onedrive_store.py`, `web-tests/test_store_traffic.py`.
+  </details>
+
+- `req/shell/onedrive/approval` A person whose organization must approve the site is given a page to send its administrator.
+  <details>
+
+  Asked for by the owner on 2026-12-31. Where an organization lets only its administrator approve a site, the page says
+  so wherever they signed in, with a link to rauntruth.com/microsoft-approval: how to approve it, opening Microsoft's
+  own approval for the organization, what it asks for and why, where files go, and how to limit or undo it. It asks for
+  what signing in asks for. It is published where the site has a Microsoft app, and listed in the sitemap. An
+  administrator who approved it comes back to a page of the site that says so. Test:
+  `web-tests/test_published_site.py`, `web-tests/test_onedrive_study_saga.py`.
+  </details>
+
+- `req/shell/onedrive/pictures` A photo in OneDrive shows OneDrive's small picture of it.
+  <details>
+
+  Set by the owner on 2026-12-31, by the call Microsoft keeps after 2027-04-01: "Let's not implement something that
+  will only live for 4 months." Until then a browser may be refused the picture, and the photo shows none. Asked for as
+  Dropbox's are (`req/shell/dropbox/pictures`); a TIFF's comes from its folder's previews file. Test:
+  `web-tests/test_onedrive_setup_saga.py`.
+  </details>
+
+- `req/shell/onedrive/sharing` A Fix makes or takes off a OneDrive study folder's link open to anyone.
+  <details>
+
+  Set by the owner on 2026-12-31. OneDrive makes a link for one audience and deletes it, and never changes it to
+  another, so a new link is a new address and the study is known by the old one. The link the study is found by
+  is not taken off here, and Study Setup says why, with an email that sends us the new one. A link made here for a study
+  found by another is shown with an email that sends us its address; Add my Study puts it in place of the one pasted.
+  This is not made smoother, on purpose: the owner means the coming work on how studies are found to replace both
+  lines and their emails (2026-12-31).
+
+  OneDrive tells whom a folder is shared with to its owner alone; to anyone else Study Setup says so, and offers no Fix
+  for a link they are not told of; a row whose sharing could not be read never says OK. Test: `web-tests/test_onedrive_setup_saga.py`.
+  </details>
+
+- `req/shell/onedrive/sign-in` A person may sign in with Microsoft, personal or work, for their studies and settings.
+  <details>
+
+  Set by the owner on 2026-12-31, as Dropbox's is (`req/shell/dropbox/sign-in`): one sign-in at a time, bringing its
+  own storage. Microsoft's key lasts an hour and is renewed with no window for a day from the sign-in; the page then
+  asks for a click. The
+  settings are one file in the person's own OneDrive, `Apps/RaunTruth/rauntruth-settings.json`. Test:
+  `web-tests/test_onedrive_study_saga.py`, `web-tests/test_settings_question.py`.
+  </details>
+
 - `req/shell/page-state` The shell's controls are drawn from one page state, and change only it.
   <details>
 
@@ -4790,9 +4854,11 @@ nobody has decided: what the page does there is not a requirement yet.
   words approved by the owner on 2026-12-09. The lines:
   1. Study name, with no explanation (removed by the owner on 2026-12-09), its empty field reading "e.g. Retina Layer
      Thickness"; any name passes it, with no Next to press (set by the owner on 2026-12-09).
-  2. Root folder, beside the Google Drive logo, its empty field reading "Google Drive folder link" (set by the owner on
-     2026-12-09: the root is on Drive, said where it is asked for): the link of a Google Drive folder, checked as it is pasted or typed, with no button to press (set by the
-     owner on 2026-12-09). The check lists that folder once
+  2. Root folder, beside the Google Drive logo, its empty field reading "Google Drive folder link" (set by the
+     owner on 2026-12-09: the root is on Drive, said where it is asked for; someone signed in with Dropbox or
+     Microsoft is asked for their own storage's, beside its logo): the link of a Google Drive folder, checked
+     as it is pasted or typed, with no button to press (set by the owner on 2026-12-09).
+     The check lists that folder once
      with the signed-in user's token, finding Data and Literature by name in any case, and asks with the site's key
      whether the root opens by its link (one read). Data and Literature say beside their checks how many files they hold,
      "12 images" and "3 articles", counted two levels deep, one listing of each and of each folder in it, and "12+ images"
@@ -4819,6 +4885,11 @@ nobody has decided: what the page does there is not a requirement yet.
   Literature's links, whether the study file was written or already there, the summary document's name and link, and the
   requester's email. A write Drive refuses says why and sends nothing. Each Drive call here was approved by the owner on
   2026-12-09.
+  Set by the owner on 2026-12-31: a link of another company's storage than the person is signed in with is checked all the
+  same, as anyone may read it, with nothing asked of them first. Where the folder is not found so, its row says "Not
+  found", and the form offers Switch Account at its end, saying on hover that the folder may be private and which
+  company the person is signed in with. Dropbox and OneDrive show nothing to someone not signed in with them, so there it is not
+  found without asking. Send then writes no study file, and the email says so.
   Offline, the item and the button say so in their tooltip and do nothing (`req/shell/offline/default`). Test:
   `web-tests/test_study_request_page.py` with `web-tests/study_request_driver.mjs`, and `web-tests/test_study_request.py`
   (the dialog is one on both pages).
@@ -5065,6 +5136,31 @@ nobody has decided: what the page does there is not a requirement yet.
   image with an area of interest starts with it as its mask (`req/shell/data/area-of-interest`), and a mask the
   viewer draws is theirs, kept as above. Test: `web-tests/test_study_contract.py`,
   `web-tests/test_study_index_page.py`.
+  </details>
+
+- `req/shell/support-requests` Where a person meets something the site is known to lack, one click opens an email saying
+  they would use it but for that.
+  <details>
+
+  Set by the owner on 2027-01-01: "it's very important to allow users who stumble upon our app to be able to send us
+  notes saying that because of one missing feature, they won't use us. And to simplify and streamline this feedback
+  process." The email opens in the person's own mail program, addressed, its subject and one sentence written; the
+  page sends nothing itself. It is offered only where the lack is met, so it intrudes on nobody else. The words and
+  places were approved by the owner that day:
+  1. The landing page, "(no Box yet: request)" beside the companies a person may sign in with, and "request" beside
+     phones and tablets and beside other browsers, whose email leaves the browser for the person to name.
+  2. A Box link pasted where a link is asked for (Add my Study's root folder, signed in or not, the Image Viewer's
+     link box, Study Setup's Add folder): "Box is not supported yet. Tell us you need it", the second sentence the
+     link. A web link of any other service the page does not know keeps the refusal it had and adds "Ask for new
+     storage system support", whose email leaves the service for the person to name ("without us recognizing a
+     specific service"). No email holds the pasted link.
+  3. Tip 37, on where a study is kept: "Box is not supported yet: ask for it now".
+  4. An image that does not open because the page has no reader for its kind (BigTIFF, a compression, a tiled
+     cellSens image): "Tell us you need it" beside the status line's message, its email naming the kind and never
+     the file. A broken file offers nothing.
+  Supporting Box itself was weighed the same day and left out. Test: `web-tests/test_support_request_js.py`,
+  `web-tests/test_study_request_page.py`, `web-tests/test_setup_study_saga.py`, `web-tests/test_idle_tips_page.py`,
+  `studies/viewer/web-tests/test_image_browser.py`.
   </details>
 
 - `req/shell/tools/ruler` A Ruler beside Zoom measures a distance on the image, in µm when the file gives a scale.
@@ -6217,7 +6313,10 @@ nobody has decided: what the page does there is not a requirement yet.
   section, while the stage lets the study's data change. Approved by the owner on 2026-12-18 (missingbulb/RaunTruth#1422): the sections' heads read Google Drive and
   GitHub; each row is a name and, where it has one, a value (the files accepted, the model format's title); adding a
   folder keeps the controls it had (the folders of the Data folder not listed, each with Add to study, a listed one
-  with Remove from study, except the study's top Data folder, which has none, and a pasted link). **Tentative, for the owner to approve as network calls**: when the sub-tab is
+  with Remove from study, except the study's top Data folder, which has none, and a pasted link). Set by the owner on
+  2026-12-31, Remove from study asks first, naming the folder and how many images leave the study with it: those no
+  other listed folder holds; the number is left out while the folders are still being listed.
+  **Tentative, for the owner to approve as network calls**: when the sub-tab is
   first chosen, the names of the root, the data folders and the Literature folder are asked of Drive in one batched
   request, whatever their number, and a name is asked for once in a visit; the Data folder is listed, for its folders to
   add, only for someone the stage and Drive let add one, and again after each change of the folders. Test:

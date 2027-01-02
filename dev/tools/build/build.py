@@ -52,6 +52,10 @@ PAGES_NOT_LISTED = {'index.html', 'connected.html'}
 WEB = os.path.join(ROOT, 'web')
 # the site's own pages, published at its top rather than under app/
 WWW = 'web/www/'
+# the page an organization's administrator approves the site from (req/shell/onedrive/approval), published where Microsoft is on, and what
+# Microsoft is asked there to approve: what its sign-in asks for
+APPROVAL = 'microsoft-approval.html'
+APPROVED = 'openid profile email offline_access https://graph.microsoft.com/Files.ReadWrite'
 OUT = os.path.join(WEB, 'vendor')
 SITE = os.path.join(ROOT, 'dev', 'build', 'site')
 # what the build writes into web/ and the page reads, published under app/
@@ -132,9 +136,21 @@ def config_js(env):
     if not env.get('GOOGLE_API_KEY'):
         return None
     settings = {'google': {'apiKey': env['GOOGLE_API_KEY'], 'clientId': env.get('GOOGLE_CLIENT_ID', '')},
-                'dropbox': {'appKey': env.get('DROPBOX_APP_KEY', '')}}
-    return ('// written by dev/tools/build/build.py from the repository variables GOOGLE_API_KEY, GOOGLE_CLIENT_ID and DROPBOX_APP_KEY\n'
+                'dropbox': {'appKey': env.get('DROPBOX_APP_KEY', '')},
+                'microsoft': {'clientId': env.get('MICROSOFT_CLIENT_ID', '')}}
+    return ('// written by dev/tools/build/build.py from the repository variables GOOGLE_API_KEY, GOOGLE_CLIENT_ID, DROPBOX_APP_KEY and MICROSOFT_CLIENT_ID\n'
             f'window.RAUNTRUTH_CONFIG = {json.dumps(settings)};\n')
+
+
+def approval(path, client):
+    """The page at path with the site's Microsoft app in it, or none of it where the site has none."""
+    if not client:
+        os.remove(path)
+        return
+    asked = urllib.parse.urlencode({'client_id': client, 'scope': APPROVED, 'redirect_uri': f'{SITE_URL}/connected'}, quote_via=urllib.parse.quote)
+    text = open(path).read().replace('{APPROVE}', escape(f'https://login.microsoftonline.com/organizations/v2.0/adminconsent?{asked}')).replace('{CLIENT}', escape(client))
+    with open(path, 'w') as f:
+        f.write(text)
 
 
 def shell_ships(rel):
@@ -249,6 +265,7 @@ def assemble(root, out, env, listing=None):
     text = list_browsers(open(landing).read(), json.load(open(os.path.join(root, 'web', 'browsers.json')))['supported'])
     with open(landing, 'w') as f:
         f.write(text)
+    approval(os.path.join(out, APPROVAL), env.get('MICROSOFT_CLIENT_ID'))
     for d, _, fs in os.walk(out):
         for f in fs:
             if f.endswith('.html'):

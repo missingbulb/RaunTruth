@@ -1,9 +1,9 @@
-// The Image Viewer opening images of Dropbox beside Google Drive's (req/shell/dropbox, req/shell/load/from), in headless Chromium against
-// both fakes: its drop-down names each place; Dropbox chosen asks to connect it, once; a folder's link pasted lists it and its image
+// The Image Viewer opening images of Dropbox and OneDrive beside Google Drive's (req/shell/dropbox, req/shell/onedrive, req/shell/load/from), in
+// headless Chromium against their fakes: its drop-down names each place; Dropbox chosen asks to connect it, once; a folder's link pasted lists it and its image
 // opens, then says where it is kept; a Drive link pasted in the same box opens Drive's; the images opened lately each carry their own
-// store's logo and open again from it, and Dropbox not connected leaves Drive's opening as they do.
+// store's logo and open again from it; and OneDrive's do the same once signed in with Microsoft in Dropbox's place.
 // How it works: besides a person's acts, the folder's shared link is asked of the Dropbox fake itself, which alone makes one.
-//   node studies/viewer/web-tests/dropbox_link_driver.mjs [SHOTS]
+//   node studies/viewer/web-tests/stores_link_driver.mjs [SHOTS]
 import { testWorld, check, expecting, idle, until, look, shot, unfoldTo, image } from "../../../web-tests/world.mjs";
 import { dropboxIn } from "../../../web-tests/fakes/dropbox.mjs";
 import { worldOf } from "../../../web-tests/harness.mjs";
@@ -14,6 +14,7 @@ w.site.withGoogle();
 const ADA = "ada@acme.example";
 const boxed = w.dropbox.folder("Scans").public(), there = boxed.holds(image.png("boxed.png"));
 const driven = w.folder("Drive scans").public(); driven.holds(image.png("driven.png"));
+const shared = w.oneDrive.folder("Shared scans").public(); shared.holds(image.png("shared.png"));
 const BOX = dropboxIn(worldOf(w.browser)).linkOf(boxed.record), DRIVE = `https://drive.google.com/drive/folders/${driven.id}`;
 
 const page = await w.device().signedInAs(ADA).opensTabs().opens(undefined, { until: "title" });
@@ -30,7 +31,7 @@ const recents = () => look(page, () => [...document.querySelectorAll("#recent .r
 const button = () => look(page, () => `${$("#load-remote").getAttribute("aria-label")} ${$("#load-remote use").getAttribute("href")}`);
 
 await page.click("#load-more");
-check(JSON.stringify(await ways()) === '["Google Drive","Dropbox","This computer"]', "the drop-down lists Google Drive, Dropbox and this computer", await ways());
+check(JSON.stringify(await ways()) === '["Google Drive","Dropbox","OneDrive","This computer"]', "the drop-down lists each storage system and this computer", await ways());
 await shot(page, shots, "ways");
 await page.click("#load-more");
 check(await button() === "Open from Google Drive #remote-logo", "Google Drive leads", await button());
@@ -79,5 +80,26 @@ await page.click("#manage-storage");
 await until(page, () => /boxed\.png/.test(document.querySelector("#storage-list").textContent));
 const kept = await look(page, () => $("#storage-list").textContent.replace(/\s+/g, " "));
 check(/boxed\.png ?Image from Dropbox/.test(kept) && /driven\.png ?Image from Google Drive/.test(kept), "Manage storage says which store each kept image is from", kept);
+await page.keyboard.press("Escape");
+
+// OneDrive's, by the sign-in that takes Dropbox's place
+await from("onedrive");
+await until(page, () => document.querySelector("#needs-dlg").open);
+await expecting(/404/, async () => {
+  await page.click("#needs-sign-in");
+  await until(page, () => document.querySelector("#remote-dlg").open);
+  await idle(page);
+}, { maybe: true });
+// what Dropbox's account changed here may be theirs too
+await until(page, () => document.querySelector("#whose-dlg").open);
+await shot(page, shots, "whose");
+await page.click("#whose-go");
+await idle(page);
+await pastes(w.oneDrive.linkOf(shared));
+await until(page, () => !!document.querySelector("#remote-list .item .pic img"));
+await shot(page, shots, "onedrive");
+await opensRow("shared.png");
+await page.click("#image-pick");
+check((await recents())[0] === "shared.png #onedrive-logo", "an image of a OneDrive folder opens by the folder's link, and is OneDrive's among those opened lately", await recents());
 
 await w.end();

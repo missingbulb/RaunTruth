@@ -7,9 +7,11 @@ import { standIn, idle, look, fromScratch } from "./world.mjs";
 
 const [answers, rootDir] = process.argv.slice(2);
 const { studyFile, open, deviceOf, check, done } = await standIn({ answers, rootDir });
+// the theme the page shows, its own or, following the computer, the computer's
+const shown = (page) => look(page, () => document.documentElement.dataset.theme ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
 // the looks' properties as the page resolves them in a theme, switched to with the header's button
 const looks = async (page, theme) => {
-  for (let k = 0; k < 2 && await look(page, () => document.documentElement.dataset.theme ?? null) !== theme; k++) await page.click("#theme");
+  if (await shown(page) !== theme) await page.click("#theme");
   return look(page, () => {
     const css = getComputedStyle(document.documentElement);
     return Object.fromEntries(["--look-fx-mark", "--look-fx-mark-w", "--look-fx-pen", "--look-fx-pen-w", "--look-fx-card"].map((k) => [k, css.getPropertyValue(k).trim()]));

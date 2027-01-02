@@ -19,7 +19,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { listen, expecting, NETWORK_GONE } from "../harness.mjs";
-import { idle } from "../page_until.mjs";
+import { idle, orMissed } from "../page_until.mjs";
 import { frames, viewDrawn } from "../page_frames.mjs";
 import { read } from "../page_elements.mjs";
 import { STEP } from "../deadlines.mjs";
@@ -69,7 +69,9 @@ function shellOracle() {
 
 // the page done with what the step set off: loaded, its own work over and drawn, its motions ended; true, or why not.
 // A page not of the site at origin (the browser's own, telling the network is gone) has no work of the site's to wait on
-async function settle(page, origin) {
+// what a browser says of a page asked about while another takes its place
+const LEFT = /Execution context was destroyed|createTreeWalker/;
+async function settle(page, origin, again = 2) {
   try {
     await page.waitForLoadState("load", { timeout: STEP });
     const at = await page.evaluate(() => location.href);
@@ -83,7 +85,9 @@ async function settle(page, origin) {
     else await frames(page);
     return true;
   } catch (e) {
-    return String(e.message ?? e).split("\n")[0];
+    const said = String(e.message ?? e).split("\n")[0];
+    // the page read itself afresh meanwhile, as when who is signed in changes what a study may show
+    return again && LEFT.test(said) ? settle(page, origin, again - 1) : said;
   }
 }
 
@@ -121,13 +125,17 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
   page.on("requestfinished", (q) => { const id = readOf(q); if (id) studyRead.set(id, true); });
   page.on("requestfailed", (q) => { const id = readOf(q); if (id) studyRead.set(id, false); });
   // a tab is the step's that opened it, told as the browser opens it, before its page has come in
-  ctx.on("page", async (p) => {
-    if (p === page) return;
+  // the tabs opened, each until it is closed: a step ends once a sign-in window has answered
+  const tabs = [];
+  ctx.on("page", (p) => { if (p !== page) tabs.push(shut(p)); });
+  const shut = async (p) => {
     const into = seen, k = into.popups.push(p.url()) - 1;
     await p.waitForLoadState("domcontentloaded", { timeout: STEP / 4 }).catch((e) => into.dialogs.push("popup: " + e.message));
     into.popups[k] = p.url();
+    // a company's own sign-in window opens empty, answers the page and closes itself; a person lets it
+    if (/^about:blank$|\/authorize\?|\/connected\?/.test(p.url())) await orMissed(p.isClosed() ? Promise.resolve() : p.waitForEvent("close", { timeout: STEP / 4 }));
     await p.close();
-  });
+  };
   const rnd = seeded(seed), tried = new Map(), steps = [], findings = new Map();
   // the files steps that write have written
   const written = new Set();
@@ -206,6 +214,7 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     const settled = await expecting(allow, async () => {
       const go = async () => {
         try { said = await perform(w, action, prepared.files); } catch (e) { error = String(e.message ?? e).split("\n")[0]; }
+        await Promise.all(tabs.splice(0));
         return settle(page, w.origin);
       };
       return driver ? driver.around(go) : go();
@@ -215,7 +224,9 @@ export async function walk({ world, worldPath, seed, budget, focus, plants, out,
     if (["expireToken", "signedOutElsewhere"].includes(action.event)) tokensWhenEnded = google.tokens.size;
     if (before.vars.signedIn && google.tokens.size > marks.tokens) renewedAt = Date.now();
     let after;
-    try { after = await look(page); } catch (e) { error = (error ? error + "; " : "") + "the page could not be read: " + e.message.split("\n")[0]; after = before; }
+    try {
+      after = await look(page).catch(async (e) => { if (!LEFT.test(e.message)) throw e; await settle(page, w.origin); return look(page); });
+    } catch (e) { error = (error ? error + "; " : "") + "the page could not be read: " + e.message.split("\n")[0]; after = before; }
     const nowOffline = !after.vars.online;
     seen.writes = drive.writes.slice(marks.writes);
     if ([before.url, after.url].some((u) => /^\/web\/setup\b/.test(u))) onSetup = true;

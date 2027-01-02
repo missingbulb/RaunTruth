@@ -23,9 +23,9 @@ def settings(text):
 
 def test_the_deploy_variables_become_the_page_settings():
     got = settings(build.config_js({'GOOGLE_API_KEY': 'AIza"x'}))
-    assert got == {'google': {'apiKey': 'AIza"x', 'clientId': ''}, 'dropbox': {'appKey': ''}}
-    got = settings(build.config_js({'GOOGLE_API_KEY': 'AIza"x', 'GOOGLE_CLIENT_ID': 'acme.apps.googleusercontent.com', 'DROPBOX_APP_KEY': 'acme-key'}))
-    assert got == {'google': {'apiKey': 'AIza"x', 'clientId': 'acme.apps.googleusercontent.com'}, 'dropbox': {'appKey': 'acme-key'}}
+    assert got == {'google': {'apiKey': 'AIza"x', 'clientId': ''}, 'dropbox': {'appKey': ''}, 'microsoft': {'clientId': ''}}
+    got = settings(build.config_js({'GOOGLE_API_KEY': 'AIza"x', 'GOOGLE_CLIENT_ID': 'acme.apps.googleusercontent.com', 'DROPBOX_APP_KEY': 'acme-key', 'MICROSOFT_CLIENT_ID': 'acme-app'}))
+    assert got == {'google': {'apiKey': 'AIza"x', 'clientId': 'acme.apps.googleusercontent.com'}, 'dropbox': {'appKey': 'acme-key'}, 'microsoft': {'clientId': 'acme-app'}}
 
 
 def test_a_local_preview_keeps_the_committed_settings():

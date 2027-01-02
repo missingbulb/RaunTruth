@@ -175,6 +175,17 @@ let before = w.driveCalls().length;
 await page.fill("#request-root", "my folder");
 await check((await rows(page)).root === "fail" && /does not look like a .* folder link/.test(await says(page, "root")) && !w.driveCalls().slice(before).some((c) => c.kind === "list"),
   "a link that is no folder's says so on the root's row and asks Drive nothing", await says(page, "root"));
+// a link of a storage system the page lacks is said to be that, and one click emails that it is needed (req/shell/support-requests)
+const asks = (page) => look(page, () => document.querySelector('#request-lines [data-line="root"] .verdict a')?.textContent ?? null);
+await check((await asks(page)) === null, "a text that is no link offers no email");
+await page.fill("#request-root", "https://app.box.com/s/acme123");
+await check((await rows(page)).root === "fail" && /^Box is not supported yet/.test(await says(page, "root")) && (await asks(page)) === "Tell us you need it" && !w.driveCalls().slice(before).some((c) => c.kind === "list"),
+  "a Box link is said to be not supported yet, with a link to say so, and asks Drive nothing", await says(page, "root"));
+await page.click('#request-lines [data-line="root"] .verdict a');
+const needs = (await mailsOf(page)).splice(0);
+await check(needs.length === 1 && /Box/.test(needs[0].subject) && /Box/.test(needs[0].body), "which opens an email asking for Box", needs);
+await page.fill("#request-root", "https://cloud.acme.example/share/1");
+await check(/does not look like a .* folder link/.test(await says(page, "root")) && /storage system/.test(await asks(page)), "a link of a service the page does not know offers to ask for it", await says(page, "root"));
 // a root with no Literature folder: Data ticked, Literature not, the summary waiting; Check stands to check again
 await page.fill("#request-root", link(half));
 await check(same(await rows(page), { root: "pass", data: "pass", literature: "fail", summary: "pending" }) && (await says(page, "literature")) === MISSING_LIT && (await lines(page)).summary === "waiting:disabled" && listings(half) === 1,
@@ -237,7 +248,7 @@ await idle(page);
 const made = ours.study();
 await check(made && made.format && made.data === data.id && made.stage === "Setup" && made.set_by === EMAIL && made.set_at && ours.studyFile().mine,
   "Send writes the root's study file, the page's own, with every key a new study needs", made);
-let mailed = await mailsOf(page);
+let mailed = (await mailsOf(page)).slice(needs.length);
 let m = mailed.length === 1 && mailed[0];
 await check(m && m.to === "ariel@rauntruth.com" && m.subject === "New study request: Widget census", "then opens one email to ariel@rauntruth.com, its subject naming the study", mailed);
 await check(m && [link(ours), link(data), link(literature), "Widget census summary", `/file/d/${oursSummary.id}`, EMAIL, "Widget census"].every((s) => m.body.includes(s)) && /written/i.test(m.body),

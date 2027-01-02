@@ -42,6 +42,8 @@ const ada = w.user("ada@acme.example").named("Ada Lovelace").pictured(origin + "
 const settings = () => google.settings[0] || null;
 // what the settings file says each setting is, without whose it says they are
 const file = () => { const { "rauntruth-settings": _, ...said } = JSON.parse(settings()?.body ?? "null") ?? {}; return settings() ? said : null; };
+// what a press of the header's switch keeps where it lands on what the computer uses anyway, light here
+const followsComputer = () => !!file() && !("rauntruth-theme" in file());
 // the tips closed in the file, among them any a click on the page retired by itself (req/shell/image/tips)
 const closedTips = () => JSON.parse(file()?.["rauntruth-tips-closed"] ?? "[]");
 const seen = () => [...google.calls, ...drive.calls.map((c) => `${c.method} ${c.url}`)];
@@ -157,9 +159,10 @@ try {
   await unsettled(a.page).click("#theme");
   check(await a.page.evaluate(() => shellForTests.work.doing.join()).then((d) => /settings/.test(d)), "... and until it has, the save still owed counts as the page's work");
   await idle(a.page);
-  check(file()?.["rauntruth-theme"] === "light" && (await signedIn(a.page)).changed.length === 0,
+  check(followsComputer() && (await signedIn(a.page)).changed.length === 0,
     "and once the page is idle the save has reached the file and the page has taken its answer", { file: file()?.["rauntruth-theme"], changed: (await signedIn(a.page)).changed });
-  check(await until(() => file()?.["rauntruth-theme"] === "light"), "switching to light while signed in saves it to the file");
+  check(await a.page.evaluate(() => document.documentElement.dataset.theme === undefined && localStorage.getItem("rauntruth-theme") === null),
+    "switched to what the computer uses anyway, the page follows the computer again");
   check(await until(() => a.page.evaluate(() => !/settings/.test(shellForTests.work.doing.join()))), "... no longer once it is saved");
 
   // req/shell/account/settings: Settings, from the avatar's menu
@@ -182,7 +185,7 @@ try {
       text: !!v('input[type="text"]'), tips: [...d.querySelectorAll('input[name="rauntruth-tips-closed"]')].map((i) => i.closest("label").textContent.trim()) };
   });
   check(listed.title === "Settings" && /Google Drive/.test(listed.where), "Settings opens from the avatar's menu and says they are kept in the user's Google Drive", listed);
-  check(listed.theme === "light" && listed.tip === true && !listed.thumbs && !listed.memory && listed.motion === true && listed.link === true && listed.seen,
+  check(listed.theme === "" && listed.tip === true && !listed.thumbs && !listed.memory && listed.motion === true && listed.link === true && listed.seen,
     "it lists every setting that follows the user, as this device holds it, a popup never dismissed and Show thumbnails not among them", listed);
   check(JSON.stringify(listed.groups) === JSON.stringify([["Your other accounts", "whose-settings"], ["Looks", "rauntruth-theme,rauntruth-resources,rauntruth-tips-off"],
     ["Keys on the image", "rauntruth-keys-look,rauntruth-keys-size,rauntruth-keys-clear"],
@@ -224,7 +227,7 @@ try {
   await a.page.click("#settings-cancel");
   check(await local(a.page, "rauntruth-theme") === "dark" && file()["rauntruth-theme"] === "dark", "Cancel changes nothing");
   await a.page.click("#theme"); // back to light, as the rest of this test expects
-  await until(() => file()?.["rauntruth-theme"] === "light");
+  await until(() => followsComputer());
   // a setting changed while the save before it is on its way is saved too: another tab, opened before it is,
   // keeps it rather than taking Drive's copy
   {
@@ -245,10 +248,10 @@ try {
     await tab.waitForFunction(() => document.querySelector("#sign-out")?.hidden === false);
     // its sync done: Drive's copy taken, or this device's change kept and saved
     await orMissed(Promise.race([tab.waitForFunction(() => document.documentElement.dataset.theme === "dark"), untilHeard(() => writes() > before + 2, () => google.next())]));
-    check(await tab.evaluate(() => document.documentElement.dataset.theme) === "light", "a setting changed while the save before it was on its way stays, in another tab too");
+    check(await tab.evaluate(() => document.documentElement.dataset.theme) === undefined, "a setting changed while the save before it was on its way stays, in another tab too");
     google.hold = () => null;
     for (const ok of gates.splice(0)) ok();
-    await until(() => file()?.["rauntruth-theme"] === "light");
+    await until(() => followsComputer());
     await tab.close();
   }
   // the tip closed again, as the rest of this test expects of the file, once the page has ended what it was doing
@@ -289,12 +292,12 @@ try {
   await b.page.waitForFunction(() => !document.querySelector("#sign-out").hidden);
   // settings of somebody not signed in are kept here too: none of them are this user's
   await b.page.waitForSelector("#whose-dlg[open]"); await b.page.click("#whose-go");
-  check(await shows(b.page, () => document.documentElement.dataset.theme === "light"), "signing in there brings the user's theme at once");
+  check(await shows(b.page, () => document.documentElement.dataset.theme === undefined), "signing in there brings the user's theme at once");
   check(await local(b.page, "rauntruth-tips-closed") === JSON.stringify(["recent-files"]), "and the tips they closed elsewhere");
   check(await b.page.evaluate(() => document.documentElement.dataset.motion === "off" && !document.querySelector("#motion").checked),
     "and their animations turned off elsewhere, at once");
   check(await local(b.page, "rauntruth-bars-v1") === JSON.stringify({ left: 400 }), "and leaves this device's left bar alone");
-  check(file()["rauntruth-theme"] === "light", "bringing the file's settings does not overwrite the file");
+  check(followsComputer(), "bringing the file's settings does not overwrite the file");
 
   const asks = await b.page.evaluate(() => window.tokenClient.asked.length);
   const kept = await b.page.evaluate(() => ({ ...localStorage }));
@@ -328,13 +331,13 @@ try {
   const before = seen().length;
   // to light, by a script, once the user activation a test's evaluate itself carries (5 s) is over
   await b.page.evaluate(() => setTimeout(() => document.querySelector("#theme").click(), 5500)); // waits on purpose (user activation): the browser's 5 s user activation lapses, which no clock moves
-  await shows(b.page, () => document.documentElement.dataset.theme === "light", undefined, 10000);
-  check(await local(b.page, "rauntruth-theme") === "light" && await askedNow() === 0 && file()["rauntruth-theme"] === "dark", "a change no user made asks Google for nothing");
+  await shows(b.page, () => document.documentElement.dataset.theme === undefined, undefined, 10000);
+  check(await local(b.page, "rauntruth-theme") === null && await askedNow() === 0 && file()["rauntruth-theme"] === "dark", "a change no user made asks Google for nothing");
   const calls = await googleCalls(b.page);
   await b.page.mouse.click(8, 8);
   check(await askedNow() === 0 && await googleCalls(b.page) === calls && seen().length === before, "with the token run out, neither the page's own writes nor a click beside the overlay open anything or reach Drive");
   await b.page.click("#sign-in-again");
-  check(await until(() => file()?.["rauntruth-theme"] === "light"), "signing back in renews the token in that click and saves the setting changed meanwhile");
+  check(await until(() => followsComputer()), "signing back in renews the token in that click and saves the setting changed meanwhile");
   const renewal = (await b.page.evaluate(() => window.tokenClient.asked))[0];
   check(await askedNow() === 1 && renewal?.prompt === "" && renewal.login_hint === "ada@acme.example", "renewing asks Google once, silently, for the same user");
 
