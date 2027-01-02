@@ -239,11 +239,18 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
   };
 
 
+  // whether the company's window is being opened right now: Firefox lets what waits go on within window.open, so a read
+  // may ask for a token in the middle of another's asking
+  let opening = false;
   // in the user's click: the company's window asked for a token, and what follows once it gave one. A first one says who they are, and
   // takes the place of whoever was signed in; nobody is signed out by a window that gives none
   /** @param {Identity} c @param {{ first?: boolean, anew?: boolean, another?: boolean }} how @returns {Promise<string>} */
   async function asked(c, { first = false, anew = false, another = false }) {
-    const before = me, { user: told, ...got } = await c.ask({ first, anew, another, email: before?.user.email });
+    const before = me;
+    opening = true;
+    let /** @type {ReturnType<Identity["ask"]>} */ answer;
+    try { answer = c.ask({ first, anew, another, email: before?.user.email }); } finally { opening = false; }
+    const { user: told, ...got } = await answer;
     if (!first && told && told.id !== before?.user.id) throw new Error(`That is another account, ${told.email}. Sign in as ${before?.user.email}, or use Switch Account.`);
     if (first) {
       const user = told ?? await work.during(c.who(async (...ask) => fine(c, await sent(c, got.token, ask))), "the account's details")
@@ -293,11 +300,14 @@ export function account({ with: all, keys, menu, applied, changed = () => {}, re
   const fresh = () => !!(me && me.token && Date.now() < me.until - EARLY_MS) && at.enough(me);
   // byWindow: by the window even where another token may be had without it
   const renew = (byWindow = false) => {
-    if (renewal && !at.silent) return true;
+    if (opening || (renewal && !at.silent)) return true;
     if (!byWindow && !fresh() && quietly()) return true;
     if (!me || fresh() || !at.loaded() || !navigator.userActivation?.isActive || document.documentElement.classList.contains("offline")) return false;
     failure = "";
-    const mine = renewal = asked(at, {}).catch((e) => { if (!e.cancelled) failure = e; return null; }).finally(() => { if (renewal === mine) renewal = null; });
+    // there to be waited on before the window is asked for
+    let /** @type {(token: Promise<string | null>) => void} */ settle = () => {};
+    const mine = renewal = new Promise((ok) => { settle = ok; });
+    settle(asked(at, {}).catch((e) => { if (!e.cancelled) failure = e; return null; }).finally(() => { if (renewal === mine) renewal = null; }));
     return true;
   };
 
