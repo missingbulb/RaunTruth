@@ -4,7 +4,6 @@
   the page alone. Challenged to find others objecting to that limit, the run turned up a sign-in route
   it had missed. The verdict held, but only after the challenge was it checked.
 - **Actor:** claudinite/growth-extract (#1939).
-- **Model:** claude-opus-5-6
 - **Mechanism:** a RULES.md bullet: the rule applies when a conclusion is about to be reported, which
   no file edit or tool call marks.
 - **Retire when:** a canon pack carries a rule for checking a negative finding about a service.
