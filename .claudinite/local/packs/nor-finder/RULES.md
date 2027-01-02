@@ -231,6 +231,10 @@ every repo gets it.
   service's own documents offer for it (a batch, a richer listing), never from the calls made to the
   first service. (new-service-from-the-need)
 
+- **Reporting that an outside service cannot do what the page needs** - first check every route its
+  documents list and find others hitting the same wall on its forum, since a limit nobody complains
+  of is likely misread. (others-hit-the-wall)
+
 ## The page's controls
 
 - **Placing items that are always there beside ones that come and go** (a list row's size, date,
